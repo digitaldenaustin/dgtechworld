@@ -183,8 +183,8 @@ export default function AuthCallbackPage() {
       <div className="card mx-auto max-w-md p-8">
         {status === "confirm" ? (
           <>
-            <h1 className="text-3xl font-black">Confirm it&rsquo;s you</h1>
-            <p className="mt-3 text-slate-600">
+            <h1 className="text-[26px] font-bold tracking-tight">Confirm it&rsquo;s you</h1>
+            <p className="mt-3 text-[var(--text-2)]">
               {setsPassword
                 ? "Click Continue to verify this secure link and set your password."
                 : "Click Continue to verify this secure link and sign in."}{" "}
@@ -206,11 +206,11 @@ export default function AuthCallbackPage() {
           </>
         ) : status === "error" ? (
           <>
-            <h1 className="text-3xl font-black">Link problem</h1>
+            <h1 className="text-[26px] font-bold tracking-tight">Link problem</h1>
             <p className="mt-4 rounded-xl bg-red-50 p-3 font-bold text-red-700">
               {error}
             </p>
-            <p className="mt-4 text-slate-600">
+            <p className="mt-4 text-[var(--text-2)]">
               This link may have expired or already been used — each link
               works only once. Go to the login page and use “Forgot
               password” to get a fresh link, or ask for a new invitation.
@@ -222,8 +222,8 @@ export default function AuthCallbackPage() {
           </>
         ) : (
           <>
-            <h1 className="text-3xl font-black">Signing you in…</h1>
-            <p className="mt-3 text-slate-600">
+            <h1 className="text-[26px] font-bold tracking-tight">Signing you in…</h1>
+            <p className="mt-3 text-[var(--text-2)]">
               Verifying your secure link and setting up your session…
             </p>
           </>

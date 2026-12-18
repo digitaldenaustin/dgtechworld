@@ -77,9 +77,9 @@ export default function SetPasswordPage() {
   return (
     <div className="container py-16">
       <div className="card mx-auto max-w-md p-8">
-        <h1 className="text-3xl font-black">Set your password</h1>
+        <h1 className="text-[26px] font-bold tracking-tight">Set your password</h1>
         {state === "checking" && (
-          <p className="mt-3 text-slate-600">Checking your session…</p>
+          <p className="mt-3 text-[var(--text-2)]">Checking your session…</p>
         )}
         {state === "no-session" && (
           <>
@@ -94,7 +94,7 @@ export default function SetPasswordPage() {
         )}
         {state === "ready" && (
           <>
-            <p className="mt-3 text-slate-600">
+            <p className="mt-3 text-[var(--text-2)]">
               {email ? (
                 <>
                   Creating a password for <strong>{email}</strong>. You will

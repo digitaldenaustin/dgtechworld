@@ -1,0 +1,40 @@
+{
+  "name": "Digital Den OS",
+  "short_name": "Digital Den",
+  "description": "Digital Den Austin \u2014 inventory, sales and profit, plus the North Austin storefront.",
+  "id": "/admin",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0c10",
+  "theme_color": "#101828",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add product",
+      "url": "/admin/inventory#quick-add"
+    },
+    {
+      "name": "Inventory",
+      "url": "/admin/inventory"
+    },
+    {
+      "name": "Record sale",
+      "url": "/admin/sales#record-sale"
+    }
+  ]
+}

@@ -81,8 +81,8 @@ export function SellForm() {
   }
   const mailto = "mailto:digitaldenaustin@gmail.com?subject="+encodeURIComponent("Device submission");
   if (state==="done") return <div className="card mt-9 p-7">
-    <h2 className="text-2xl font-black">Thanks — submission noted.</h2>
-    <p className="mt-3 text-slate-600">{msg}</p>
+    <h2 className="text-2xl font-semibold">Thanks — submission noted.</h2>
+    <p className="mt-3 text-[var(--text-2)]">{msg}</p>
     <a href={mailto} className="btn mt-5">Email device details</a></div>;
   return (
     <form onSubmit={onSubmit} className="card mt-9 grid gap-4 p-7 md:p-10">
@@ -113,8 +113,8 @@ export function SellForm() {
       <label className="grid gap-1"><span className="label">Photos</span>
         <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="input"
           onChange={e=>setPhotos(Array.from(e.target.files??[]).slice(0,6))}/>
-        {photos.length>0 && <span className="text-sm text-slate-500">{photos.map(f=>f.name).join(", ")}</span>}
-        <span className="text-xs text-slate-500">Up to 6 photos, 5MB each. Photos are stored privately and only seen by Digital Den Austin.</span></label>
+        {photos.length>0 && <span className="text-sm text-[var(--text-3)]">{photos.map(f=>f.name).join(", ")}</span>}
+        <span className="text-xs text-[var(--text-3)]">Up to 6 photos, 5MB each. Photos are stored privately and only seen by Digital Den Austin.</span></label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
         className="hidden" placeholder="Leave blank"/>
       <label className="grid gap-1"><span className="label">Anything else we should know?</span>
@@ -130,7 +130,7 @@ export function SellForm() {
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}
       <button disabled={state==="sending"} className="btn justify-center py-4 disabled:opacity-60">
         {state==="sending"?"Sending…":"Submit device"}</button>
-      <p className="text-center text-sm text-slate-500">Prefer email?{" "}
-        <a className="font-bold text-blue-600" href={mailto}>digitaldenaustin@gmail.com</a></p>
+      <p className="text-center text-sm text-[var(--text-3)]">Prefer email?{" "}
+        <a className="font-bold text-[var(--brand)]" href={mailto}>digitaldenaustin@gmail.com</a></p>
     </form>);
 }

@@ -9,7 +9,7 @@ export function SupabaseLogin() {
     e.preventDefault(); setBusy(true); setMsg(""); setOk(false);
     const f=new FormData(e.currentTarget);
     const sb=createClient();
-    if(!sb){setMsg("Supabase is not configured.");setBusy(false);return;}
+    if(!sb){setMsg("Sign-in isn't available right now.");setBusy(false);return;}
     const { error } = await sb.auth.signInWithPassword({
       email:String(f.get("email")), password:String(f.get("password")) });
     if (error) { setMsg(error.message); setBusy(false); return; }
@@ -19,7 +19,7 @@ export function SupabaseLogin() {
     setMsg(""); setOk(false);
     if(!email.trim()){setMsg("Enter your admin email above first, then tap Forgot password.");return;}
     const sb=createClient();
-    if(!sb){setMsg("Supabase is not configured.");return;}
+    if(!sb){setMsg("Sign-in isn't available right now.");return;}
     setBusy(true);
     const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/auth/callback`,
@@ -34,12 +34,12 @@ export function SupabaseLogin() {
       autoComplete="email" value={email} onChange={(e)=>setEmail(e.target.value)}/>
     <input name="password" type="password" required className="input" placeholder="Password"
       autoComplete="current-password"/>
-    {msg && <p className={`rounded-xl p-3 font-bold ${ok?"bg-emerald-50 text-emerald-700":"bg-red-50 text-red-700"}`}>{msg}</p>}
-    <button disabled={busy} className="btn justify-center py-3 disabled:opacity-60">
+    {msg && <p className={`rounded-2xl p-3.5 text-sm font-medium ${ok?"bg-[var(--success-soft)] text-[var(--success)]":"bg-[var(--danger-soft)] text-[var(--danger)]"}`}>{msg}</p>}
+    <button disabled={busy} className="btn w-full" style={{minHeight:52}}>
       {busy?"Working…":"Sign in"}</button>
     <button type="button" onClick={forgotPassword} disabled={busy}
-      className="justify-self-center font-bold text-blue-700 underline disabled:opacity-60">
+      className="justify-self-center py-1 font-semibold text-[var(--brand)] disabled:opacity-60">
       Forgot password?</button>
-    <p className="text-sm text-slate-500">Only allowlisted admin emails can access the dashboard.</p>
+    <p className="text-sm text-[var(--text-3)]">Only the owner account can access the dashboard.</p>
   </form>);
 }

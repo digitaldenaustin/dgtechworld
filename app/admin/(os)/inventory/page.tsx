@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Download, LayoutGrid, List, Package } from "lucide-react";
 import { useAdminData, uid, syncProduct, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
-import { formatPrice, slugify } from "@/lib/format";
+import { formatPrice, slugify, statusLabel, sourceLabel } from "@/lib/format";
 import { money, productAging, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
 import { generateListing, generateDescription, PLATFORMS } from "@/lib/listing";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
@@ -32,6 +33,19 @@ export default function InventoryAdmin() {
   const [platform,setPlatform]=useState(PLATFORMS[0]);
   const [listing,setListing]=useState(""); const [msg,setMsg]=useState("");
   const [calc,setCalc]=useState({sale:750,cost:670,ship:25,target:100,expenses:15});
+  const [showForm,setShowForm]=useState(false);
+  const [showListing,setShowListing]=useState(false);
+  // Deep links: #quick-add opens the add sheet, #listing-generator the listing sheet,
+  // ?status=pending_verification pre-filters (dashboard alert).
+  useEffect(()=>{ const open=()=>{ if(location.hash==="#quick-add")setShowForm(true);
+      if(location.hash==="#listing-generator")setShowListing(true); };
+    open(); addEventListener("hashchange",open);
+    const q=new URLSearchParams(location.search).get("status"); if(q)setStatus(q);
+    return ()=>removeEventListener("hashchange",open); },[]);
+  const openAdd=()=>{ setForm(blank()); setEditing(null); setShowForm(true); };
+  const openEdit=(prod:Product)=>{ setForm(prod); setEditing(prod.id); setShowForm(true); };
+  const openListing=(prod?:Product)=>{ if(prod)setListing(generateListing(prod,platform));
+    setShowListing(true); };
   const list = useMemo(()=>{ let l=data.products.filter(p=>
     (!cat||p.category===cat)&&(!status||p.status===status)&&
     (!search||`${p.title} ${p.brand} ${p.category} ${p.slug}`.toLowerCase().includes(search.toLowerCase())));
@@ -50,7 +64,7 @@ export default function InventoryAdmin() {
     const dupWarnings=findDuplicates(p,data.products);
     const hardDup=dupWarnings.some(w=>w.startsWith("Slug")||w.startsWith("Serial"));
     if(dupWarnings.length && !confirm(`Duplicate warning:\n${dupWarnings.join("\n")}\n\nSave anyway?`))return;
-    if(hardDup) setMsg("Saved with duplicate warning — slug/serial uniqueness is also enforced in the database.");
+    if(hardDup) setMsg("Saved with a duplicate warning — check the slug/serial is unique.");
     const products=editing?data.products.map(x=>x.id===p.id?p:x):[p,...data.products];
     let purchases=data.purchases;
     if(!editing&&p.purchaseCost!=null) purchases=[{id:uid(),productId:p.id,
@@ -73,20 +87,19 @@ export default function InventoryAdmin() {
       purchaseErr=pr.error;
     }
     const err=res.error||purchaseErr;
-    setMsg(err?`Saved locally; Supabase sync failed: ${err}`
-      :`Saved “${p.title}”${source==="supabase"?" to Supabase":" locally (dev mode)"}.`);
+    setMsg(err?`Saved on this device — sync didn't go through (${err}).`:`Saved “${p.title}”.`); setShowForm(false);
     setForm(blank()); setEditing(null);
   }
   async function togglePublish(p:Product){
     if(p.isTestData&&!p.isPublished){
-      setMsg("TEST records can never be published to the storefront.");return;}
+      setMsg("Test items can never be published to the storefront.");return;}
     const next={...p,isPublished:!p.isPublished,
       status:!p.isPublished&&p.status==="testing"?"available" as const:p.status};
     update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
     const res=await syncProduct(next);
-    setMsg(res.error?`Supabase sync failed: ${res.error}`
-      :next.isPublished?`“${p.shortTitle}” prepared/published to storefront catalog.`
-      :`“${p.shortTitle}” unpublished — removed from storefront catalog.`);
+    setMsg(res.error?`Saved on this device — sync didn't go through (${res.error}).`
+      :next.isPublished?`“${p.shortTitle}” is now live on the storefront.`
+      :`“${p.shortTitle}” removed from the storefront.`);
   }
   async function markSold(p:Product){
     const priceStr=prompt(`Sale price for ${p.title}?`,String(p.price??""));
@@ -102,7 +115,7 @@ export default function InventoryAdmin() {
     update({...data,sales:[sale,...data.sales],
       products:data.products.map(x=>x.id===p.id?sold:x)});
     const res=await syncSale(sale,sold);
-    setMsg(res.error?`Sale recorded locally; Supabase sync failed: ${res.error}`
+    setMsg(res.error?`Sale saved on this device — sync didn't go through (${res.error}).`
       :`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
   }
   async function onPhotos(files:FileList|null){
@@ -131,21 +144,32 @@ export default function InventoryAdmin() {
       imagePaths:[...(f.imagePaths??f.images),...paths]}));
   }
   const ebay=ebayProfit(calc.sale,calc.cost,calc.ship);
-  return (<div className="grid gap-6">
-    <div><h1 className="text-3xl font-black">Inventory</h1>
-      <p className="text-sm font-bold text-slate-500">{source==="supabase"
-        ?"Supabase connected — changes sync to the products table."
-        :"Local dev mode — data in this browser only, seed/test items labeled."}</p></div>
-    <div><button className="btn-ghost" onClick={()=>downloadCsv("inventory.csv",
-      data.products.map(p=>({title:p.title,slug:p.slug,status:p.status,published:p.isPublished,
-        price:p.price??"",cost:p.purchaseCost??"",listing_date:p.listingDate??""})))}>Export inventory CSV</button></div>
-    {msg&&<p className="rounded-xl bg-blue-50 p-3 font-bold text-blue-800 dark:bg-slate-800 dark:text-blue-200">{msg}</p>}
+  return (<div className="grid gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="text-[28px] font-bold tracking-tight md:text-[32px]">Inventory</h1>
+        <p className="faint text-sm font-medium">{data.products.length} item{data.products.length===1?"":"s"} · {data.products.filter(p=>p.isPublished).length} live on storefront</p></div>
+      <div className="flex gap-2">
+        <button className="btn-ghost btn-sm" onClick={()=>downloadCsv("inventory.csv",
+          data.products.map(p=>({title:p.title,slug:p.slug,status:p.status,published:p.isPublished,
+            price:p.price??"",cost:p.purchaseCost??"",listing_date:p.listingDate??""})))}>
+          <Download size={15}/>Export</button>
+        <button className="btn btn-sm" onClick={openAdd}><Plus size={16}/>Add product</button>
+      </div>
+    </div>
+    {msg&&<p role="status" className="rounded-2xl bg-[var(--brand-soft)] p-4 text-sm font-medium text-[var(--brand)]">{msg}</p>}
 
-    <form id="quick-add" onSubmit={save} className="card grid gap-3 p-5 scroll-mt-24 dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="text-xl font-black">{editing?"Edit product":"Quick-add product"}</h2>
+    {showForm&&(<>
+    <div className="sheet-backdrop" onClick={()=>setShowForm(false)}/>
+    <form id="quick-add" onSubmit={save} className="sheet grid gap-4" role="dialog" aria-modal="true"
+      aria-label={editing?"Edit product":"Add product"}>
+      <div className="sheet-grab"/>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight">{editing?"Edit product":"Add product"}</h2>
+        <button type="button" className="icon-btn" aria-label="Close" onClick={()=>setShowForm(false)}><X size={20}/></button>
+      </div>
       <div className="flex flex-wrap gap-2">{Object.keys(PRESETS).map(c=>(
         <button type="button" key={c} className="btn-ghost"
-          onClick={()=>setForm(f=>({...f,category:c,...PRESETS[c]}))}>{c} preset</button>))}</div>
+          onClick={()=>setForm(f=>({...f,category:c,...PRESETS[c]}))}>{c}</button>))}</div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid gap-1 sm:col-span-2"><span className="label">Title *</span>
           <input required className="input" value={form.title}
@@ -168,7 +192,7 @@ export default function InventoryAdmin() {
             {["Excellent","Good","Fair","Defective / parts"].map(c=><option key={c}>{c}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Status</span>
           <select className="input" value={form.status} onChange={e=>set("status",e.target.value)}>
-            {STATUSES.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+            {STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Purchase cost $ (private)</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.purchaseCost??""}
             onChange={e=>set("purchaseCost",num(e.target.value))}/></label>
@@ -229,15 +253,15 @@ export default function InventoryAdmin() {
         <label className="grid gap-1"><span className="label">Photos (tap to add from phone — multiple OK)</span>
           <input type="file" accept="image/*" multiple className="input"
             onChange={e=>onPhotos(e.target.files)}/>
-          <span className="text-xs text-slate-500">First photo is the cover. Uploads go to private Supabase Storage; only published products' photos get signed public links.</span></label>
+          <span className="faint flex items-center gap-1.5 text-xs"><ImagePlus size={14}/>First photo is the cover. Photos stay private until the item is published.</span></label>
       </div>
       {form.images.length>0&&<div className="flex gap-2 overflow-x-auto pb-1">
         {form.images.map((src,i)=>(
           <span key={i} className="relative shrink-0">
             <img src={src} alt="" className="h-20 w-20 rounded-xl object-cover"/>
-            {i===0&&<span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-black text-white">COVER</span>}
+            {i===0&&<span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">COVER</span>}
             <button type="button" aria-label="Remove photo"
-              className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-black text-white"
+              className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-semibold text-white"
               onClick={()=>setForm(f=>({...f,
                 images:f.images.filter((_,j)=>j!==i),
                 imagePaths:(f.imagePaths??f.images).filter((_,j)=>j!==i)}))}>×</button>
@@ -256,8 +280,7 @@ export default function InventoryAdmin() {
               setForm(f=>({...f,description:d,summary:f.summary||d}));}}>
             Generate description</button>
           <button type="button" className="btn-ghost"
-            onClick={()=>setListing(generateListing(
-              {...form,slug:form.slug||slugify(form.title)},platform))}>
+            onClick={()=>openListing({...form,slug:form.slug||slugify(form.title)})}>
             Preview marketplace listing</button>
         </div>
       </div>
@@ -292,7 +315,7 @@ export default function InventoryAdmin() {
         <label className="flex items-center gap-2 font-bold">
           <input type="checkbox" checked={form.isPublished}
             onChange={e=>set("isPublished",e.target.checked)}/>
-          Publish to storefront (available/pending only)</label>
+          Publish to storefront</label>
         <label className="flex items-center gap-2 font-bold">
           <input type="checkbox" checked={form.boxIncluded??false}
             onChange={e=>set("boxIncluded",e.target.checked)}/>
@@ -307,98 +330,155 @@ export default function InventoryAdmin() {
       {form.price!=null&&form.purchaseCost!=null&&
         <p className="font-bold">Expected local profit: {money(form.price-form.purchaseCost-(form.repairCost??0)-(form.accessoriesCost??0)-(form.transportCost??0)-(form.advertisingCost??0))}
           {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost)/form.price*100):0}% margin)</p>}
-      <div className="flex gap-2">
-        <button className="btn">{editing?"Save changes":"Add product"}</button>
-        {editing&&<button type="button" className="btn-ghost"
-          onClick={()=>{setForm(blank());setEditing(null);}}>Cancel edit</button>}
+      <div className="sticky bottom-0 -mx-1 flex gap-2 bg-[var(--surface)] px-1 pb-1 pt-3">
+        <button className="btn flex-1" style={{minHeight:52}}>{editing?"Save changes":"Add product"}</button>
+        <button type="button" className="btn-ghost" onClick={()=>setShowForm(false)}>Cancel</button>
       </div>
-    </form>
+    </form></>)}
 
-    <div className="card grid gap-3 p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-[1fr_auto_auto_auto_auto]">
-      <input className="input" placeholder="Search inventory…" value={search}
-        onChange={e=>setSearch(e.target.value)}/>
-      <select className="input" value={cat} onChange={e=>setCat(e.target.value)}>
-        <option value="">All categories</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
-      <select className="input" value={status} onChange={e=>setStatus(e.target.value)}>
-        <option value="">All statuses</option>{STATUSES.map(s=><option key={s} value={s}>{s}</option>)}</select>
-      <select className="input" value={sort} onChange={e=>setSort(e.target.value)}>
-        <option value="new">Newest</option><option value="price-asc">Price ↑</option>
-        <option value="price-desc">Price ↓</option><option value="aging">Oldest listing</option></select>
-      <div className="flex gap-1">
-        {(["cards","table"] as const).map(v=>(
-          <button key={v} onClick={()=>setView(v)}
-            className={view===v?"btn":"btn-ghost"}>{v}</button>))}
+    <div className="grid gap-2.5">
+      <label className="relative block">
+        <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-3)]"/>
+        <input className="input !pl-11" placeholder="Search inventory…" value={search}
+          onChange={e=>setSearch(e.target.value)} aria-label="Search inventory"/>
+      </label>
+      <div className="grid grid-cols-[1fr_1fr_auto] gap-2.5">
+        <select className="input" value={status} onChange={e=>setStatus(e.target.value)} aria-label="Status">
+          <option value="">All statuses</option>
+          {STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select>
+        <select className="input" value={cat} onChange={e=>setCat(e.target.value)} aria-label="Category">
+          <option value="">All categories</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
+        <div className="flex overflow-hidden rounded-xl border border-[var(--line-strong)]" role="group" aria-label="View">
+          <button onClick={()=>setView("cards")} aria-pressed={view==="cards"} aria-label="Card view"
+            className={`grid w-11 place-items-center ${view==="cards"?"bg-[var(--brand-soft)] text-[var(--brand)]":"bg-[var(--surface)] text-[var(--text-3)]"}`}>
+            <LayoutGrid size={18}/></button>
+          <button onClick={()=>setView("table")} aria-pressed={view==="table"} aria-label="Table view"
+            className={`grid w-11 place-items-center ${view==="table"?"bg-[var(--brand-soft)] text-[var(--brand)]":"bg-[var(--surface)] text-[var(--text-3)]"}`}>
+            <List size={18}/></button>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="faint text-sm font-medium">{list.length} of {data.products.length} items</span>
+        <select className="input !min-h-[38px] w-auto !py-1.5 text-sm" value={sort}
+          onChange={e=>setSort(e.target.value)} aria-label="Sort">
+          <option value="new">Newest</option><option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option><option value="aging">Oldest listing</option></select>
       </div>
     </div>
 
-    {view==="cards"?(
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {list.map(p=>{const a=productAging(p);return (
-        <div key={p.id} className="card grid gap-2 p-4 dark:border-slate-800 dark:bg-slate-900">
-          {p.images[0]&&<img src={p.images[0]} alt={p.title} className="h-40 w-full rounded-2xl object-cover"/>}
-          <div className="flex flex-wrap gap-1 text-xs font-black uppercase">
-            <span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{p.status}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{p.isPublished?"Published":"Unpublished"}</span>
-            {p.isTestData&&<span className="rounded-full bg-amber-100 px-2 py-1 text-amber-800">Test/seed</span>}
-            {(!p.costVerified||!p.availabilityVerified)&&<span className="rounded-full bg-amber-100 px-2 py-1 text-amber-800">Unverified{p.source?` · ${p.source}`:""}</span>}
-            {(a.days??0)>=7&&<span className="rounded-full bg-red-100 px-2 py-1 text-red-700">{a.label}</span>}
+    {list.length===0
+      ? <div className="card grid justify-items-center gap-3 px-6 py-14 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--surface-2)] text-[var(--text-3)]">
+            <Package size={26} strokeWidth={1.7}/></span>
+          <h2 className="text-lg font-semibold tracking-tight">
+            {data.products.length?"Nothing matches":"No inventory yet"}</h2>
+          <p className="muted max-w-sm text-sm">
+            {data.products.length?"Try a different search or filter.":"Add your first product — photos, cost and price take under a minute."}</p>
+          <button className="btn mt-1" onClick={openAdd}><Plus size={16}/>Add product</button>
+        </div>
+      : view==="cards"?(
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {list.map(p=>{const a=productAging(p);
+          const basis=(p.purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
+          const expected=p.price!=null&&p.purchaseCost!=null?p.price-basis:null;
+          return (
+        <article key={p.id} className="card flex flex-col gap-3 p-4">
+          <div className="flex gap-3.5">
+            {p.images[0]
+              ? <img src={p.images[0]} alt="" className="h-[72px] w-[72px] shrink-0 rounded-[14px] bg-[var(--surface-2)] object-cover"/>
+              : <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[14px] bg-[var(--surface-2)] text-[var(--text-3)]">
+                  <Package size={26} strokeWidth={1.6}/></span>}
+            <div className="min-w-0 flex-1">
+              <b className="line-clamp-2 leading-snug tracking-tight">{p.title}</b>
+              <div className="faint mt-0.5 truncate text-[13px]">{p.category} · {p.condition}{p.source?` · ${sourceLabel(p.source)}`:""}</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <span className={`chip ${p.status==="available"?"chip-success":p.status==="pending_verification"?"chip-warning":p.status==="sold"?"chip-brand":""}`}>
+                  {statusLabel(p.status)}</span>
+                {p.isPublished&&<span className="chip chip-success">Live</span>}
+                {p.isTestData&&<span className="chip chip-warning">Test item</span>}
+                {(!p.costVerified||!p.availabilityVerified)&&p.status!=="pending_verification"&&
+                  <span className="chip chip-warning">Unverified</span>}
+              </div>
+            </div>
           </div>
-          <b>{p.title}</b>
-          <div className="text-sm text-slate-500">{p.category} · {p.condition} · {a.label}: {a.action}</div>
-          <div className="font-black">{formatPrice(p.price)}
-            {p.purchaseCost!=null&&p.price!=null&&
-              <span className="ml-2 text-sm text-emerald-600">profit {money(p.price-p.purchaseCost)}</span>}</div>
-          <label className="grid gap-1"><span className="label">Status (tap to update)</span>
-            <select className="input" value={p.status} onChange={async e=>{
+          <dl className="grid grid-cols-4 gap-2 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-center">
+            <div><dt className="faint text-[11px] font-semibold uppercase tracking-wide">Asking</dt>
+              <dd className="mt-0.5 font-bold tracking-tight">{formatPrice(p.price)}</dd></div>
+            <div><dt className="faint text-[11px] font-semibold uppercase tracking-wide">Cost</dt>
+              <dd className="mt-0.5 font-semibold">{p.purchaseCost==null?"Unknown":money(p.purchaseCost)}</dd></div>
+            <div><dt className="faint text-[11px] font-semibold uppercase tracking-wide">Profit</dt>
+              <dd className="mt-0.5 font-semibold" style={expected!=null?{color:expected<0?"var(--danger)":"var(--success)"}:undefined}>
+                {expected==null?"—":money(expected)}</dd></div>
+            <div><dt className="faint text-[11px] font-semibold uppercase tracking-wide">Age</dt>
+              <dd className="mt-0.5 font-semibold" style={(a.days??0)>=14?{color:"var(--danger)"}:(a.days??0)>=7?{color:"var(--warning)"}:undefined}>
+                {a.days==null?"—":`${a.days}d`}</dd></div>
+          </dl>
+          <div className="mt-auto grid grid-cols-4 gap-1.5">
+            <button className="btn-ghost btn-sm !px-2" onClick={()=>openEdit(p)}><Pencil size={15}/>Edit</button>
+            <button className="btn-ghost btn-sm !px-2" onClick={()=>togglePublish(p)}>
+              <Globe size={15}/>{p.isPublished?"Unlist":"Publish"}</button>
+            <button className="btn-ghost btn-sm !px-2" onClick={()=>openListing(p)}><FileText size={15}/>Listing</button>
+            {p.status!=="sold"
+              ? <button className="btn btn-sm !px-2" onClick={()=>markSold(p)}><HandCoins size={15}/>Sell</button>
+              : <span className="chip chip-brand justify-center !py-2">Sold</span>}
+          </div>
+          <label className="grid gap-1"><span className="sr-only">Change status for {p.title}</span>
+            <select className="input !min-h-[40px] !py-2 text-sm" value={p.status} onChange={async e=>{
               const next={...p,status:e.target.value as Product["status"],
                 isPublished:e.target.value==="sold"?false:p.isPublished};
               update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
               const res=await syncProduct(next);
-              setMsg(res.error?`Status saved locally; sync failed: ${res.error}`:`“${p.shortTitle}” → ${next.status}.`);}}>
-              {STATUSES.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-          <div className="flex flex-wrap gap-1">
-            <button className="btn-ghost" onClick={()=>{setForm(p);setEditing(p.id);window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button>
-            <button className="btn-ghost" onClick={()=>togglePublish(p)}>{p.isPublished?"Unpublish":"Publish"}</button>
-            <button className="btn-ghost" onClick={()=>{setListing(generateListing(p,platform));}}>Listing</button>
-            {p.status!=="sold"&&<button className="btn" onClick={()=>markSold(p)}>Mark sold</button>}
-          </div>
-        </div>);})}
+              setMsg(res.error?`Saved on this device — sync didn't go through (${res.error}).`
+                :`“${p.shortTitle}” is now ${statusLabel(next.status)}.`);}}>
+              {STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
+        </article>);})}
       </div>):(
-      <div className="card overflow-x-auto dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead><tr className="border-b dark:border-slate-800">
-            {["Product","Status","Price","Cost","Profit","Age","Actions"].map(h=>
-              <th key={h} className="p-3">{h}</th>)}</tr></thead>
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead><tr className="border-b border-[var(--line)] border-[var(--line)] text-[var(--text-3)]">
+            {["Product","Status","Asking","Cost","Expected profit","Age",""].map(h=>
+              <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
           <tbody>{list.map(p=>{const a=productAging(p);return (
-            <tr key={p.id} className="border-b dark:border-slate-800">
-              <td className="p-3"><b>{p.shortTitle}</b>{p.isTestData?" (test)":""}</td>
-              <td className="p-3">{p.status}{p.isPublished?" · published":""}</td>
-              <td className="p-3">{formatPrice(p.price)}</td>
-              <td className="p-3">{p.purchaseCost==null?"—":money(p.purchaseCost)}</td>
-              <td className="p-3">{p.price!=null&&p.purchaseCost!=null?money(p.price-p.purchaseCost):"—"}</td>
-              <td className="p-3">{a.label}</td>
-              <td className="p-3"><div className="flex gap-1">
-                <button className="btn-ghost" onClick={()=>{setForm(p);setEditing(p.id);}}>Edit</button>
-                {p.status!=="sold"&&<button className="btn" onClick={()=>markSold(p)}>Sold</button>}
+            <tr key={p.id} className="border-b border-[var(--line)] border-[var(--line)] last:border-0">
+              <td className="px-4 py-3"><span className="flex items-center gap-3">
+                {p.images[0]
+                  ? <img src={p.images[0]} alt="" className="h-10 w-10 rounded-[10px] object-cover"/>
+                  : <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-[var(--surface-2)] text-[var(--text-3)]"><Package size={17}/></span>}
+                <b className="tracking-tight">{p.shortTitle}</b>{p.isTestData&&<span className="chip chip-warning">Test</span>}</span></td>
+              <td className="px-4 py-3">{statusLabel(p.status)}{p.isPublished?" · Live":""}</td>
+              <td className="px-4 py-3 font-semibold">{formatPrice(p.price)}</td>
+              <td className="px-4 py-3">{p.purchaseCost==null?"Unknown":money(p.purchaseCost)}</td>
+              <td className="px-4 py-3">{p.price!=null&&p.purchaseCost!=null?money(p.price-p.purchaseCost):"—"}</td>
+              <td className="px-4 py-3">{a.days==null?"—":`${a.days} days`}</td>
+              <td className="px-4 py-3"><div className="flex justify-end gap-1.5">
+                <button className="btn-ghost btn-sm" onClick={()=>openEdit(p)}>Edit</button>
+                {p.status!=="sold"&&<button className="btn btn-sm" onClick={()=>markSold(p)}>Sell</button>}
               </div></td></tr>);})}</tbody>
         </table>
       </div>)}
 
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div id="listing-generator" className="card grid gap-3 p-5 scroll-mt-24 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-xl font-black">Listing generator</h2>
-        <select className="input" value={platform} onChange={e=>setPlatform(e.target.value)}>
-          {PLATFORMS.map(p=><option key={p}>{p}</option>)}</select>
-        <p className="text-sm text-slate-500">Pick “Listing” on a product, then copy. Duplicate check:
-          one draft per product+platform in the database (unique constraint).</p>
-        <textarea rows={10} className="input" value={listing} readOnly
-          placeholder="Generated listing appears here…"/>
-        <button className="btn justify-center" disabled={!listing}
-          onClick={async()=>{await navigator.clipboard.writeText(listing);setMsg("Listing copied to clipboard.");}}>
-          Copy listing</button>
+    {showListing&&(<>
+    <div className="sheet-backdrop" onClick={()=>setShowListing(false)}/>
+    <div id="listing-generator" className="sheet grid gap-4" role="dialog" aria-modal="true" aria-label="Listing generator">
+      <div className="sheet-grab"/>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight">Marketplace listing</h2>
+        <button className="icon-btn" aria-label="Close" onClick={()=>setShowListing(false)}><X size={20}/></button>
       </div>
-      <div className="card grid gap-3 p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-xl font-black">Profit calculator</h2>
+      <label className="grid gap-1.5"><span className="label">Platform</span>
+        <select className="input" value={platform} onChange={e=>setPlatform(e.target.value)}>
+          {PLATFORMS.map(p=><option key={p}>{p}</option>)}</select></label>
+      <textarea rows={12} className="input" value={listing} readOnly
+        placeholder="Tap “Listing” on a product to generate copy-ready text here."/>
+      <button className="btn w-full" style={{minHeight:52}} disabled={!listing}
+        onClick={async()=>{await navigator.clipboard.writeText(listing);setMsg("Listing copied — paste it into the marketplace app.");}}>
+        Copy listing</button>
+    </div></>)}
+
+    <details className="card group">
+      <summary className="cursor-pointer list-none px-5 py-4 font-semibold tracking-tight">
+        Profit calculator</summary>
+      <div className="grid gap-3 px-5 pb-5">
         <div className="grid grid-cols-2 gap-3">
           {([["sale","Sale price $"],["cost","Purchase cost $"],["ship","Shipping $"],
              ["target","Target profit $"],["expenses","Other expenses $"]] as const).map(([k,label])=>(
@@ -406,13 +486,13 @@ export default function InventoryAdmin() {
               <input type="number" className="input" value={calc[k]}
                 onChange={e=>setCalc({...calc,[k]:Number(e.target.value)})}/></label>))}
         </div>
-        <ul className="grid gap-1 font-bold">
+        <ul className="grid gap-1.5 font-medium">
           <li>Local profit: {money(localProfit(calc.sale,calc.cost,calc.expenses))}</li>
           <li>eBay est. profit (13.6% + $0.40, 8.25% tax basis): {money(ebay.profit)}
             {" "}(fee {money(ebay.fee)}, payout {money(ebay.payout)})</li>
           <li>Max buy @ target profit: {money(maxBuy(calc.sale,calc.target,calc.expenses))}</li>
         </ul>
       </div>
-    </div>
+    </details>
   </div>);
 }

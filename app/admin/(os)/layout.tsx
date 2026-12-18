@@ -2,19 +2,23 @@ import { redirect } from "next/navigation";
 import { getAuthState } from "@/lib/auth";
 import { AdminShell } from "@/components/AdminShell";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Admin", robots: { index:false, follow:false } };
-export default async function AdminLayout({ children }:{children:React.ReactNode}) {
+export const metadata = { title: "Admin", robots: { index: false, follow: false } };
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const auth = await getAuthState();
-  if (auth.mode==="setup") return (
-    <div className="container py-16"><div className="card mx-auto max-w-2xl p-8">
-      <h1 className="text-3xl font-black">Admin setup required</h1>
-      <p className="mt-4 leading-7 text-slate-600">No Supabase project is connected and no
-      local dev passcode is set, so the admin dashboard is locked. To use it locally, set
-      <code className="mx-1 rounded bg-slate-100 px-1">ADMIN_DEV_PASSCODE</code> in
-      <code className="mx-1 rounded bg-slate-100 px-1">.env.local</code> (never in production),
-      or connect Supabase per <code className="rounded bg-slate-100 px-1">supabase/README.md</code>
-      and add your email to the admin allowlist.</p>
-    </div></div>);
-  if (auth.mode==="login") redirect("/admin/login");
+  if (auth.mode === "setup") return (
+    <div className="container" style={{ paddingTop: 72, paddingBottom: 72 }}>
+      <div className="card mx-auto max-w-lg p-8 text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-[13px] text-lg font-bold text-white"
+          style={{ background: "linear-gradient(145deg,#2563eb,#1e40af)" }}>D</span>
+        <h1 className="mt-5 text-2xl font-bold tracking-tight">Digital Den OS isn&apos;t set up yet</h1>
+        <p className="muted mt-3 leading-7">
+          The dashboard is locked until the owner account is connected.
+          {process.env.NODE_ENV === "development" && (
+            <> For local development, set <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-sm">ADMIN_DEV_PASSCODE</code> in
+            <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-sm">.env.local</code>,
+            or connect the database per <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-sm">supabase/README.md</code>.</>)}
+        </p>
+      </div></div>);
+  if (auth.mode === "login") redirect("/admin/login");
   return <AdminShell email={auth.email} mode={auth.mode}>{children}</AdminShell>;
 }

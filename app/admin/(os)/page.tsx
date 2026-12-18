@@ -1,125 +1,179 @@
 "use client";
 import Link from "next/link";
+import { Plus, TriangleAlert, Clock, Download, ChevronRight, PackageCheck } from "lucide-react";
 import { useAdminData, uid } from "@/lib/store";
 import { money, saleNetProfit, productAging, profitSummaries } from "@/lib/calc";
 import { downloadCsv } from "@/lib/csv";
 import { BarChart } from "@/components/Charts";
+import { statusLabel } from "@/lib/format";
 import type { Product } from "@/lib/types";
+
+const isDev = process.env.NODE_ENV === "development";
+
 export default function Dashboard() {
-  const { data, update, ready, source, error } = useAdminData();
-  if (!ready) return <p className="font-bold">Loading dashboard…</p>;
-  const isVerified = (p:typeof data.products[0]) =>
-    p.status!=="pending_verification" && p.costVerified && p.availabilityVerified;
-  const avail = data.products.filter(p=>p.status==="available"&&isVerified(p));
-  const unverified = data.products.filter(p=>!isVerified(p)&&p.status!=="sold"&&p.status!=="archived");
-  const invValue = avail.reduce((s,p)=>s+(p.price??0),0);
-  const unverifiedValue = unverified.reduce((s,p)=>s+(p.price??0),0);
-  const costValue = data.products.filter(p=>p.status!=="sold"&&isVerified(p))
-    .reduce((s,p)=>s+(p.purchaseCost??0),0);
-  const revenue = data.sales.reduce((s,x)=>s+x.salePrice,0);
-  const profit = data.sales.reduce((s,x)=>s+saleNetProfit(x),0);
-  const expenses = data.expenses.reduce((s,x)=>s+x.amount,0);
-  const adSpend = data.ads.reduce((s,x)=>s+x.amount,0);
-  const byMonth = (fn:(s:typeof data.sales[0])=>number) => {
-    const m=new Map<string,number>();
-    data.sales.forEach(s=>{const k=s.saleDate.slice(0,7);m.set(k,(m.get(k)??0)+fn(s));});
-    return [...m.entries()].sort().slice(-6).map(([label,value])=>({label,value})); };
-  const aging = data.products.filter(p=>["available","pending","pending_verification"].includes(p.status))
-    .map(p=>({p,a:productAging(p)}))
-    .filter(x=>(x.a.days??0)>=3).sort((x,y)=>(y.a.days??0)-(x.a.days??0));
-  const attention = data.products.filter(p=>
-    (p.status==="available"&&p.price==null)||!p.images.length||p.purchaseCost==null);
-  function loadDemo() {
-    if (data.products.some(p=>p.id==="test-demo-1")) return;
-    const demo: Product = { id:"test-demo-1", slug:"test-demo-ps5-slim", isTestData:true,
-      title:"TEST DEMO — PS5 Slim Disc 1TB", shortTitle:"TEST PS5 Slim", category:"Gaming",
-      brand:"Sony", storage:"1TB", condition:"Good", status:"available", isPublished:false,
-      summary:"Labeled test item for purchase-to-sale workflow demo. Not published.",
-      highlights:["Disc edition","Tested"], included:["Console","Controller","Cables"],
-      notes:["Cash only"], images:[], price:399, purchaseCost:260,
-      purchaseDate:new Date().toISOString().slice(0,10),
-      listingDate:new Date(Date.now()-9*86400000).toISOString().slice(0,10),
-      createdAt:new Date(Date.now()-9*86400000).toISOString() };
-    update({ ...data, products:[demo,...data.products],
-      purchases:[{id:uid(),productId:demo.id,productTitle:demo.title,
-        date:demo.purchaseDate!,cost:260,source:"TEST DEMO",isTestData:true},...data.purchases] });
-  }
+  const { data, update, ready, error } = useAdminData();
+  if (!ready) return <p className="muted font-medium">Loading…</p>;
+  const isVerified = (p: Product) =>
+    p.status !== "pending_verification" && p.costVerified && p.availabilityVerified;
+  const avail = data.products.filter(p => p.status === "available" && isVerified(p));
+  const unverified = data.products.filter(p => !isVerified(p) && p.status !== "sold" && p.status !== "archived");
+  const invValue = avail.reduce((s,p) => s + (p.price ?? 0), 0);
+  const unverifiedValue = unverified.reduce((s,p) => s + (p.price ?? 0), 0);
+  const capital = data.products.filter(p => p.status !== "sold" && isVerified(p))
+    .reduce((s,p) => s + (p.purchaseCost ?? 0), 0);
+  const revenue = data.sales.reduce((s,x) => s + x.salePrice, 0);
+  const profit = data.sales.reduce((s,x) => s + saleNetProfit(x), 0);
+  const byMonth = (fn: (s: typeof data.sales[0]) => number) => {
+    const m = new Map<string, number>();
+    data.sales.forEach(s => { const k = s.saleDate.slice(0,7); m.set(k, (m.get(k) ?? 0) + fn(s)); });
+    return [...m.entries()].sort().slice(-6).map(([label, value]) => ({ label, value })); };
+  const aging = data.products
+    .filter(p => ["available","pending","pending_verification"].includes(p.status))
+    .map(p => ({ p, a: productAging(p) }))
+    .filter(x => (x.a.days ?? 0) >= 3)
+    .sort((x,y) => (y.a.days ?? 0) - (x.a.days ?? 0));
+  const attention = data.products.filter(p =>
+    p.status !== "sold" && p.status !== "archived" &&
+    ((p.status === "available" && p.price == null) || !p.images.length || p.purchaseCost == null));
   const summaries = profitSummaries(data.sales, data.expenses, data.ads);
-  const agingAlerts = [3,7,14,21,30].map(d=>({days:d,
-    count:aging.filter(x=>(x.a.days??0)>=d).length})).filter(x=>x.count>0);
-  const cards:[string,string][] = [
-    ["Confirmed inventory value",money(invValue)],["Capital in stock (verified cost)",money(costValue)],
-    ["Unverified imports (excluded)",`${unverified.length} items · ${money(unverifiedValue)} asking`],
-    ["Available / total items",`${avail.length} / ${data.products.length}`],
-    ["Revenue (recorded sales)",money(revenue)],["Net profit (sales)",money(profit)],
-    ["Expenses",money(expenses)],["Ad spend",money(adSpend)],
-    ["Avg profit / sale",data.sales.length?money(profit/data.sales.length):"—"]];
-  return (<div className="grid gap-6">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-3xl font-black">Dashboard</h1>
-      <p className="text-sm font-bold text-slate-500">
-        Data source: {source==="supabase"?"Supabase":"Local dev storage (labeled test/seed data — connect Supabase for production)"}</p></div>
+
+  function loadDemo() {
+    if (data.products.some(p => p.id === "test-demo-1")) return;
+    const demo: Product = { id: "test-demo-1", slug: "test-demo-ps5-slim", isTestData: true,
+      title: "TEST DEMO — PS5 Slim Disc 1TB", shortTitle: "TEST PS5 Slim", category: "Gaming",
+      brand: "Sony", storage: "1TB", condition: "Good", status: "available", isPublished: false,
+      summary: "Labeled test item for purchase-to-sale workflow demo. Not published.",
+      highlights: ["Disc edition","Tested"], included: ["Console","Controller","Cables"],
+      notes: ["Cash only"], images: [], price: 399, purchaseCost: 260,
+      purchaseDate: new Date().toISOString().slice(0,10),
+      listingDate: new Date(Date.now() - 9*86400000).toISOString().slice(0,10),
+      createdAt: new Date(Date.now() - 9*86400000).toISOString() };
+    update({ ...data, products: [demo, ...data.products],
+      purchases: [{ id: uid(), productId: demo.id, productTitle: demo.title,
+        date: demo.purchaseDate!, cost: 260, source: "TEST DEMO", isTestData: true }, ...data.purchases] });
+  }
+
+  const kpis = [
+    { label: "Revenue", value: money(revenue), sub: `${data.sales.length} recorded sale${data.sales.length === 1 ? "" : "s"}` },
+    { label: "Net profit", value: money(profit),
+      sub: data.sales.length ? `${money(profit / data.sales.length)} avg per sale` : "No sales yet",
+      tone: profit < 0 ? "var(--danger)" : undefined },
+    { label: "Capital invested", value: money(capital), sub: "Verified cost in stock" },
+    { label: "Inventory value", value: money(invValue), sub: `${avail.length} confirmed item${avail.length === 1 ? "" : "s"} for sale` },
+  ];
+
+  return (<div className="grid gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="text-[28px] font-bold tracking-tight md:text-[32px]">Dashboard</h1>
+        <p className="faint text-sm font-medium">Digital Den Austin · North Austin</p>
+      </div>
       <div className="flex gap-2">
-        <button onClick={loadDemo} className="btn-ghost">Load TEST demo item</button>
-        <Link href="/admin/inventory" className="btn">+ Quick-add inventory</Link>
+        {isDev && <button onClick={loadDemo} className="btn-ghost btn-sm">Load test item</button>}
+        <Link href="/admin/inventory#quick-add" className="btn btn-sm"><Plus size={16} />Add product</Link>
       </div>
     </div>
-    {error && <p className="rounded-xl bg-amber-50 p-3 font-bold text-amber-800">{error}</p>}
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {cards.map(([k,v])=>(<div key={k} className="card p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="text-xs font-black uppercase tracking-wide text-slate-500">{k}</div>
-        <div className="mt-2 text-2xl font-black">{v}</div></div>))}
-    </div>
-    <div className="card p-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-black">Profit summaries (sales net − expenses − ad spend)</h3>
-        <div className="flex flex-wrap gap-1">
-          <button className="btn-ghost" onClick={()=>downloadCsv("inventory.csv",
-            data.products.map(p=>({title:p.title,slug:p.slug,status:p.status,
-              published:p.isPublished,price:p.price??"",cost:p.purchaseCost??"",
-              repair:p.repairCost??0,accessories:p.accessoriesCost??0,
-              transport:p.transportCost??0,advertising:p.advertisingCost??0,
-              listing_date:p.listingDate??"",serial_imei:p.serialImeiPrivate??""})))}>Inventory CSV</button>
-          <button className="btn-ghost" onClick={()=>downloadCsv("sales.csv",
-            data.sales.map(s=>({date:s.saleDate,product:s.productTitle,platform:s.platform,
-              sale_price:s.salePrice,cost_basis:s.costBasis,fees:s.fees,shipping:s.shippingCost,
-              tax:s.tax??0,packaging:s.packagingCost,other:s.otherExpenses,
-              net_profit:saleNetProfit(s)})))}>Sales CSV</button>
-          <button className="btn-ghost" onClick={()=>downloadCsv("expenses.csv",
-            data.expenses.map(e=>({date:e.date,category:e.category,vendor:e.vendor??"",
-              amount:e.amount,product_id:e.productId??"",notes:e.notes??""})))}>Expenses CSV</button>
-        </div></div>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {summaries.map(s=>(<div key={s.label} className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800">
-          <div className="label">{s.label}</div>
-          <div className={`mt-1 text-xl font-black ${s.net<0?"text-red-600":"text-emerald-600"}`}>{money(s.net)}</div>
-          <div className="text-xs text-slate-500">{s.salesCount} sales · rev {money(s.revenue)}
-            · exp {money(s.expenses)} · ads {money(s.adSpend)}</div></div>))}
+    {error && <p className="rounded-2xl bg-[var(--warning-soft)] p-4 text-sm font-medium text-[var(--warning)]">
+      Couldn&apos;t refresh live data — showing what&apos;s saved on this device.</p>}
+
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Key numbers">
+      {kpis.map(k => (
+        <div key={k.label} className="kpi">
+          <div className="kpi-label">{k.label}</div>
+          <div className="kpi-value" style={k.tone ? { color: k.tone } : undefined}>{k.value}</div>
+          <div className="kpi-sub">{k.sub}</div>
+        </div>))}
+    </section>
+
+    {(unverified.length > 0 || aging.length > 0 || attention.length > 0) && (
+      <section className="card overflow-hidden" aria-label="Needs attention">
+        <h2 className="px-5 pb-1 pt-5 font-semibold tracking-tight">Needs attention</h2>
+        <div className="divide-y divide-[var(--line)]">
+          {unverified.length > 0 && (
+            <Link href="/admin/inventory?status=pending_verification"
+              className="flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-[var(--surface-2)]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--warning-soft)] text-[var(--warning)]">
+                <PackageCheck size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px] font-semibold">
+                  {unverified.length} item{unverified.length === 1 ? "" : "s"} pending verification</b>
+                <span className="faint block text-sm">
+                  {money(unverifiedValue)} asking — not counted above until cost and availability are confirmed</span>
+              </span>
+              <ChevronRight size={18} className="faint shrink-0" />
+            </Link>)}
+          {aging.slice(0, 4).map(({ p, a }) => (
+            <Link key={p.id} href="/admin/inventory"
+              className="flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-[var(--surface-2)]">
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${
+                (a.days ?? 0) >= 14 ? "bg-[var(--danger-soft)] text-[var(--danger)]"
+                  : "bg-[var(--warning-soft)] text-[var(--warning)]"}`}>
+                <Clock size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[15px] font-semibold">{p.shortTitle}</b>
+                <span className="faint block text-sm">Listed {a.label} · {a.action}</span>
+              </span>
+              <span className="chip shrink-0">{statusLabel(p.status)}</span>
+            </Link>))}
+          {attention.length > 0 && (
+            <Link href="/admin/inventory"
+              className="flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-[var(--surface-2)]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--surface-2)] text-[var(--text-2)]">
+                <TriangleAlert size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px] font-semibold">
+                  {attention.length} item{attention.length === 1 ? "" : "s"} missing details</b>
+                <span className="faint block truncate text-sm">
+                  {attention.slice(0, 3).map(p =>
+                    `${p.shortTitle} (${[p.price == null ? "no price" : null,
+                      !p.images.length ? "no photos" : null,
+                      p.purchaseCost == null ? "cost unknown" : null].filter(Boolean).join(", ")})`
+                  ).join(" · ")}</span>
+              </span>
+              <ChevronRight size={18} className="faint shrink-0" />
+            </Link>)}
+        </div>
+      </section>)}
+
+    <section className="card p-5" aria-label="Profit by period">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold tracking-tight">Profit</h2>
+        <div className="flex flex-wrap gap-1.5">
+          <button className="btn-ghost btn-sm" onClick={() => downloadCsv("inventory.csv",
+            data.products.map(p => ({ title: p.title, slug: p.slug, status: p.status,
+              published: p.isPublished, price: p.price ?? "", cost: p.purchaseCost ?? "",
+              repair: p.repairCost ?? 0, accessories: p.accessoriesCost ?? 0,
+              transport: p.transportCost ?? 0, advertising: p.advertisingCost ?? 0,
+              listing_date: p.listingDate ?? "", serial_imei: p.serialImeiPrivate ?? "" })))}>
+            <Download size={15} />Inventory</button>
+          <button className="btn-ghost btn-sm" onClick={() => downloadCsv("sales.csv",
+            data.sales.map(s => ({ date: s.saleDate, product: s.productTitle, platform: s.platform,
+              sale_price: s.salePrice, cost_basis: s.costBasis, fees: s.fees, shipping: s.shippingCost,
+              tax: s.tax ?? 0, packaging: s.packagingCost, other: s.otherExpenses,
+              net_profit: saleNetProfit(s) })))}>
+            <Download size={15} />Sales</button>
+          <button className="btn-ghost btn-sm" onClick={() => downloadCsv("expenses.csv",
+            data.expenses.map(e => ({ date: e.date, category: e.category, vendor: e.vendor ?? "",
+              amount: e.amount, product_id: e.productId ?? "", notes: e.notes ?? "" })))}>
+            <Download size={15} />Expenses</button>
+        </div>
       </div>
-      {agingAlerts.length>0&&<p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 dark:bg-slate-800 dark:text-amber-300">
-        Aging alerts: {agingAlerts.map(a=>`${a.count} item(s) ${a.days}+ days`).join(" · ")}
-        {" "}— day 3 listing quality, 7 pricing, 14 channel/price, 21 wholesale, 30 justify holding.</p>}
-    </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summaries.map(s => (
+          <div key={s.label} className="rounded-2xl bg-[var(--surface-2)] p-4">
+            <div className="kpi-label">{s.label}</div>
+            <div className="mt-1 text-[22px] font-bold tracking-tight"
+              style={{ color: s.net < 0 ? "var(--danger)" : "var(--success)" }}>{money(s.net)}</div>
+            <div className="faint mt-0.5 text-[12.5px]">
+              {s.salesCount} sales · {money(s.revenue)} revenue</div>
+          </div>))}
+      </div>
+      <p className="faint mt-3 text-[12.5px]">Net of sale costs, expenses and ad spend for each period.</p>
+    </section>
+
     <div className="grid gap-4 lg:grid-cols-2">
-      <BarChart title="Revenue by month" data={byMonth(s=>s.salePrice)}/>
-      <BarChart title="Net profit by month" data={byMonth(s=>saleNetProfit(s))}/>
-    </div>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <div className="card p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h3 className="font-black">Inventory aging (3+ days)</h3>
-        {aging.length===0?<p className="mt-2 text-sm text-slate-500">Nothing aging. Set listing dates to track day 3/7/14/21/30 reviews.</p>
-        :<ul className="mt-3 grid gap-2">{aging.map(({p,a})=>(
-          <li key={p.id} className="flex justify-between gap-3 text-sm">
-            <span><b>{p.shortTitle}</b> — {a.label}</span><span className="text-slate-500">{a.action}</span></li>))}</ul>}
-      </div>
-      <div className="card p-5 dark:border-slate-800 dark:bg-slate-900">
-        <h3 className="font-black">Needs attention</h3>
-        {attention.length===0?<p className="mt-2 text-sm text-slate-500">All items have price, photos and cost.</p>
-        :<ul className="mt-3 grid gap-2 text-sm">{attention.slice(0,8).map(p=>(
-          <li key={p.id}><b>{p.shortTitle}</b>: {[
-            p.price==null?"no price":null, !p.images.length?"no photos":null,
-            p.purchaseCost==null?"cost unknown":null].filter(Boolean).join(", ")}</li>))}</ul>}
-      </div>
+      <BarChart title="Revenue by month" data={byMonth(s => s.salePrice)} />
+      <BarChart title="Net profit by month" data={byMonth(s => saleNetProfit(s))} />
     </div>
   </div>);
 }
