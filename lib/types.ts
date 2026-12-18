@@ -35,3 +35,7 @@ export interface Purchase { id:string; productId?:string; productTitle:string; d
   cost:number; source?:string; supplier?:string; notes?:string; isTestData?:boolean }
 export const CATEGORIES = ["Phones","Gaming","Cameras","Laptops","VR","Wearables","Tablets","Audio","Drones","Computers","Other"];
 export const STATUSES: ProductStatus[] = ["draft","pending_verification","available","pending","sold","reserved","testing","repair","parts_only","not_listed","archived"];
+
+export interface PlatformListing { id:string; productId:string; channel:string;
+  url?:string; listPrice?:number|null; status:string; listedDate?:string;
+  views?:number; inquiries?:number; promoUntil?:string; soldDate?:string; notes?:string }

@@ -34,10 +34,10 @@ export function HomeSections({ products }:{products:Product[]}) {
   return (<>
     <section className="relative overflow-hidden text-white"
       style={{background:"linear-gradient(100deg,#0b0f16 0%,#10161f 55%,#0b0f16 100%)"}}>
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] md:block" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] md:block" aria-hidden="true">
         <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
-          sizes="60vw" className="h-full w-full object-cover object-[70%_center]"/>
-        <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#0d1219 0%,rgba(13,18,25,.55) 18%,transparent 42%)"}}/>
+          sizes="62vw" className="h-full w-full object-contain object-right"/>
+        <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#0d1219 0%,rgba(13,18,25,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
       </div>
       <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
         <div className="relative z-10">
@@ -55,7 +55,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         </div>
         <div className="relative overflow-hidden rounded-[16px] bg-[#0b1220] md:hidden">
           <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
-            sizes="100vw" className="aspect-[16/10] w-full object-cover"/>
+            sizes="100vw" className="aspect-[16/10] w-full object-contain"/>
         </div>
         <span className="absolute bottom-2.5 right-2.5 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
           {t("illustrative")}</span>
@@ -70,6 +70,7 @@ export function HomeSections({ products }:{products:Product[]}) {
             className="group relative overflow-hidden rounded-[14px] bg-[#0d1219] shadow-[var(--shadow)]">
             <Image src={c.img} alt={c.alt} loading="lazy" width={900} height={675}
               sizes="(max-width:1024px) 50vw, 25vw"
+              style={{filter:(c.key==="Computers"||c.key==="Cameras")?"brightness(1.15) contrast(1.08) saturate(1.05)":"brightness(1.08) contrast(1.06) saturate(1.04)"}}
               className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04] lg:aspect-[16/10]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
               <span className="flex items-center justify-between gap-2 text-[15px] font-semibold tracking-tight text-white">

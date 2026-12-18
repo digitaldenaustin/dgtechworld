@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Download, LayoutGrid, List, Package } from "lucide-react";
-import { useAdminData, uid, syncProduct, syncSale, syncPurchase } from "@/lib/store";
+import { useAdminData, uid, syncProduct, publishBlockers, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
 import { formatPrice, slugify, statusLabel, sourceLabel } from "@/lib/format";
 import { money, productAging, ebayProfit, maxBuy, localProfit, dealAnalysis } from "@/lib/calc";
@@ -91,8 +91,9 @@ export default function InventoryAdmin() {
     setForm(blank()); setEditing(null);
   }
   async function togglePublish(p:Product){
-    if(p.isTestData&&!p.isPublished){
-      setMsg("Test items can never be published to the storefront.");return;}
+    if(!p.isPublished){
+      const blockers=publishBlockers({...p,status:p.status==="testing"?"available":p.status});
+      if(blockers.length){setMsg(`Cannot publish yet: ${blockers.join(", ")}.`);return;}}
     const next={...p,isPublished:!p.isPublished,
       status:!p.isPublished&&p.status==="testing"?"available" as const:p.status};
     update({...data,products:data.products.map(x=>x.id===p.id?next:x)});

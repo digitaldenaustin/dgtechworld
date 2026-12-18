@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Product, Sale, Expense, Customer, AdSpend, Purchase } from "./types";
+import type { Product, Sale, Expense, Customer, AdSpend, Purchase, PlatformListing } from "./types";
 import { seedProducts } from "./seed";
 import { createClient, supabaseConfigured } from "./supabase/client";
 import { resolveImageUrls, isStoragePath } from "./supabase/images";
 
 export interface AdminData { products: Product[]; sales: Sale[]; expenses: Expense[];
-  customers: Customer[]; ads: AdSpend[]; purchases: Purchase[] }
+  customers: Customer[]; ads: AdSpend[]; purchases: Purchase[]; listings: PlatformListing[] }
 const KEY = "digital-den-os-v1";
 export const emptyData = (): AdminData => ({ products: seedProducts, sales: [],
-  expenses: [], customers: [], ads: [], purchases: [] });
+  expenses: [], customers: [], ads: [], purchases: [], listings: [] });
 
 export function loadLocal(): AdminData {
   try { const raw = localStorage.getItem(KEY);
@@ -44,7 +44,7 @@ export function useAdminData() {
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
-        const [products, sales, purchases, expenses, customers, ads] =
+        const [products, sales, purchases, expenses, customers, ads, listings] =
           await Promise.all([
             sb.from("products")
               .select("*, product_images(storage_path, alt_text, sort_order, is_primary)")
@@ -54,6 +54,7 @@ export function useAdminData() {
             sb.from("expenses").select("*").order("expense_date", { ascending: false }),
             sb.from("customers").select("*").order("created_at", { ascending: false }),
             sb.from("ad_spend").select("*").order("spend_date", { ascending: false }),
+            sb.from("listings").select("*").order("created_at", { ascending: false }),
           ]);
         if (!products.error && products.data) {
           setSource("supabase");
@@ -69,6 +70,7 @@ export function useAdminData() {
             expenses: (expenses.data ?? []).map(rowToExpense),
             customers: (customers.data ?? []).map(rowToCustomer),
             ads: (ads.data ?? []).map(rowToAdSpend),
+            listings: (listings.data ?? []).map(rowToListing),
           });
           const errs = [sales, purchases, expenses, customers, ads]
             .filter(r => r.error).map(r => r.error!.message);
@@ -140,13 +142,25 @@ export function rowToProduct(r: Row): Product {
     availabilityVerified:Boolean(r.availability_verified) };
 }
 
+/** Reasons a product must not go live yet (empty = publishable). */
+export function publishBlockers(p: Product): string[] {
+  const b: string[] = [];
+  if (p.isTestData) b.push("test item");
+  if (p.status === "pending_verification") b.push("pending verification");
+  if (!p.availabilityVerified) b.push("availability not verified");
+  if (!p.costVerified) b.push("cost not verified");
+  if (!["available","pending"].includes(p.status)) b.push(`status is ${p.status}`);
+  if (!p.price || p.price <= 0) b.push("no selling price");
+  if (!p.images?.length) b.push("no exact-item photo");
+  return b;
+}
 export function productToRow(p: Product) {
   return { slug:p.slug, title:p.title, short_title:p.shortTitle || null,
     category:p.category, brand:p.brand || null, model:p.model || null,
     storage:p.storage || null, color:p.color || null, condition:p.condition,
     status:p.status,
     // TEST records can never publish (DB CHECK enforces this too)
-    is_published:p.isTestData ? false : p.isPublished,
+    is_published:p.isPublished && publishBlockers(p).length === 0,
     is_test:Boolean(p.isTestData), summary:p.summary,
     description:p.description || null, specs:p.specs ?? {},
     highlights:p.highlights, included:p.included, notes:p.notes,
@@ -173,7 +187,7 @@ export function productToRow(p: Product) {
     price_cents:dollarsToCents(p.price),  // null = contact for price
     compare_at_price_cents:dollarsToCents(p.compareAtPrice),
     quantity:p.stock ?? 1,
-    published_at:!p.isTestData && p.isPublished ? new Date().toISOString() : null, featured:p.featured ?? false,
+    published_at:p.isPublished && publishBlockers(p).length === 0 ? new Date().toISOString() : null, featured:p.featured ?? false,
     listing_date:p.listingDate || null, sold_date:p.soldDate || null,
     private_notes:p.privateNotes || null,
     source:p.source || null,
@@ -284,7 +298,7 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend";
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings";
 async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
@@ -339,6 +353,20 @@ export const syncSaleRecord = (s: Sale) => syncRow("sales", s.id, saleToRow(s));
 export const syncPurchase = (p: Purchase) => syncRow("purchases", p.id, purchaseToRow(p));
 export const syncExpense = (e: Expense) => syncRow("expenses", e.id, expenseToRow(e));
 export const syncCustomer = (c: Customer) => syncRow("customers", c.id, customerToRow(c));
+export function rowToListing(r: Row): PlatformListing {
+  return { id:String(r.id), productId:String(r.product_id), channel:String(r.channel),
+    url:str(r.url), listPrice:centsToDollars(r.list_price_cents), status:String(r.status??"draft"),
+    listedDate:dateOnly(r.listed_date), views:r.views==null?undefined:Number(r.views),
+    inquiries:r.inquiries==null?undefined:Number(r.inquiries),
+    promoUntil:dateOnly(r.promo_until), soldDate:dateOnly(r.sold_date), notes:str(r.notes) };
+}
+export function listingToRow(l: PlatformListing) {
+  return { product_id:l.productId, channel:l.channel, url:l.url||null,
+    list_price_cents:dollarsToCents(l.listPrice), status:l.status,
+    listed_date:l.listedDate||null, views:l.views??0, inquiries:l.inquiries??0,
+    promo_until:l.promoUntil||null, sold_date:l.soldDate||null, notes:l.notes||null };
+}
+export const syncListing = (l: PlatformListing) => syncRow("listings", l.id, listingToRow(l));
 export const syncAdSpend = (a: AdSpend) => syncRow("ad_spend", a.id, adSpendToRow(a));
 
 /** Record a completed sale and take the product off the storefront
