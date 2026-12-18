@@ -13,7 +13,7 @@ import { SERVICE_AREAS } from "@/lib/brand";
 import { ProductGallery } from "@/components/ProductGallery";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug } = await params
   const p = await getPublicProduct(slug);
   if (!p) return { title: "Product not found" };
   const url = `https://www.dgtechworld.com/products/${p.slug}`;
@@ -53,7 +53,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
         <ChevronLeft size={18} /><T k="allInventory"/></Link>
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
         <ProductGallery images={product.images} title={product.title} />
-        <aside><div className="card p-6 md:p-8 lg:sticky lg:top-24">
+        <aside><div className="card p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`chip ${product.status==="pending"?"chip-warning":"chip-success"}`}>
               {product.status==="pending"?<T k="salePending"/>:<T k="available"/>}</span>
