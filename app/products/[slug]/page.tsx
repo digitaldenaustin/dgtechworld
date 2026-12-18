@@ -20,8 +20,10 @@ export async function generateMetadata({ params }:{params:Promise<{slug:string}>
   return { title: `${p.title} — ${formatPrice(p.price)} | DigitalDen`,
     description: `${p.summary} Serving Austin and surrounding communities within 60 miles, including Round Rock, Leander, San Marcos and Killeen. Austin-area pickup; inspect and test before paying.`,
     alternates: { canonical: url },
-    openGraph: { title: p.title, description: p.summary, url, type: "website",
-      images: p.images[0] ? [p.images[0]] : [] } };
+    openGraph: { title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary, url, type: "website", siteName: "DigitalDen",
+      images: p.images[0] ? [{ url: `https://www.dgtechworld.com/og/product/${p.slug}`, alt: p.title }] : [{ url: "https://www.dgtechworld.com/images/marketing/hero.webp", alt: "DigitalDen" }] },
+    twitter: { card: "summary_large_image", title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary,
+      images: p.images[0] ? [`https://www.dgtechworld.com/og/product/${p.slug}`] : ["/images/marketing/hero.webp"] } };
 }
 async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
   const { slug } = await params;

@@ -16,9 +16,11 @@ export const metadata: Metadata = {
            apple: [{ url: "/apple-icon", sizes: "180x180" }] },
   openGraph: { type: "website", siteName: "DigitalDen", url: SITE,
     title: `DigitalDen | ${HERO_HEADLINE}`,
-    description: `${HERO_TAGLINE} Tested used electronics with honest condition notes. ${SERVICE_PHRASE_WITH_RADIUS}` },
+    description: `${HERO_TAGLINE} Tested used electronics with honest condition notes. ${SERVICE_PHRASE_WITH_RADIUS}`,
+    images: [{ url: "/images/marketing/hero.webp", width: 1600, height: 1000, alt: "DigitalDen — Buy smarter. Sell easier." }] },
   twitter: { card: "summary_large_image",
-    title: "DigitalDen", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}` },
+    title: "DigitalDen", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}`,
+    images: ["/images/marketing/hero.webp"] },
   robots: { index: true, follow: true },
   // Google Search Console: set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in
   // Vercel env (owner-provided token) — no code change needed to verify.
