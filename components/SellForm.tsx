@@ -71,7 +71,7 @@ export function SellForm() {
           <a href="sms:+15125937387" className="btn justify-center">Text</a>
           <a href="tel:+15125937387" className="btn justify-center">Call</a>
           <a href={mailto} className="btn justify-center">Email</a>
-          <a href="/" className="btn justify-center">Continue</a>
+          <a href="/" className="btn justify-center">Continue</a><button type="button" className="btn justify-center" onClick={()=>setState("idle")}>Close</button>
         </div>
       </div>
     </div>);
