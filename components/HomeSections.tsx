@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { MapPin, ClipboardCheck, Eye, ArrowRight, BadgePercent, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { useLang } from "@/components/Language";
@@ -47,8 +48,8 @@ export function HomeSections({ products }:{products:Product[]}) {
             <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
         </div>
         <div className="relative overflow-hidden rounded-[20px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={HERO_IMG} alt="" loading="eager" fetchPriority="high"
+          <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
+            sizes="(max-width:768px) 100vw, 55vw"
             className="aspect-[16/9] w-full object-cover md:aspect-[16/10]"/>
           <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
             {t("illustrative")}</span>
@@ -62,15 +63,16 @@ export function HomeSections({ products }:{products:Product[]}) {
         {CATEGORY_TILES.map(c=>(
           <Link key={c.key} href={`/inventory?category=${c.key}`}
             className="group relative overflow-hidden rounded-[18px] bg-[#101828] shadow-[var(--shadow)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={c.img} alt={c.alt} loading="lazy"
-              className="aspect-[4/3] w-full object-cover opacity-90 transition duration-300 group-hover:scale-[1.04]"/>
+            <Image src={c.img} alt={c.alt} loading="lazy" width={900} height={675}
+              sizes="(max-width:640px) 50vw, 25vw"
+              className="aspect-[4/3] w-full object-cover opacity-95 transition duration-300 group-hover:scale-[1.04]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
               <span className="flex items-center justify-between gap-2 font-semibold tracking-tight text-white">
                 {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>
             </span>
           </Link>))}
       </div>
+      <p className="faint mt-2.5 text-[12px]">{t("illustrative")} — {t("heroSub")}</p>
     </section>
 
     {featured.length>0 && (
