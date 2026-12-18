@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useAdminData, uid } from "@/lib/store";
-import { money, saleNetProfit, agingBucket, profitSummaries } from "@/lib/calc";
+import { money, saleNetProfit, productAging, profitSummaries } from "@/lib/calc";
 import { downloadCsv } from "@/lib/csv";
 import { BarChart } from "@/components/Charts";
 import type { Product } from "@/lib/types";
@@ -24,8 +24,8 @@ export default function Dashboard() {
     const m=new Map<string,number>();
     data.sales.forEach(s=>{const k=s.saleDate.slice(0,7);m.set(k,(m.get(k)??0)+fn(s));});
     return [...m.entries()].sort().slice(-6).map(([label,value])=>({label,value})); };
-  const aging = data.products.filter(p=>["available","pending"].includes(p.status))
-    .map(p=>({p,a:agingBucket(p.listingDate,p.createdAt)}))
+  const aging = data.products.filter(p=>["available","pending","pending_verification"].includes(p.status))
+    .map(p=>({p,a:productAging(p)}))
     .filter(x=>(x.a.days??0)>=3).sort((x,y)=>(y.a.days??0)-(x.a.days??0));
   const attention = data.products.filter(p=>
     (p.status==="available"&&p.price==null)||!p.images.length||p.purchaseCost==null);

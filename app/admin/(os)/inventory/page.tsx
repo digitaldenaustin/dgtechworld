@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useAdminData, uid, syncProduct, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
 import { formatPrice, slugify } from "@/lib/format";
-import { money, agingBucket, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
+import { money, productAging, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
 import { generateListing, generateDescription, PLATFORMS } from "@/lib/listing";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { findDuplicates } from "@/lib/duplicates";
@@ -37,7 +37,7 @@ export default function InventoryAdmin() {
     (!search||`${p.title} ${p.brand} ${p.category} ${p.slug}`.toLowerCase().includes(search.toLowerCase())));
     if(sort==="price-asc")l=[...l].sort((a,b)=>(a.price??1e9)-(b.price??1e9));
     if(sort==="price-desc")l=[...l].sort((a,b)=>(b.price??-1)-(a.price??-1));
-    if(sort==="aging")l=[...l].sort((a,b)=>(agingBucket(b.listingDate,b.createdAt).days??0)-(agingBucket(a.listingDate,a.createdAt).days??0));
+    if(sort==="aging")l=[...l].sort((a,b)=>(productAging(b).days??0)-(productAging(a).days??0));
     return l; },[data,search,cat,status,sort]);
   if (!ready) return <p className="font-bold">Loading inventory…</p>;
   const set=(k:keyof Product,v:unknown)=>setForm(f=>({...f,[k]:v}));
@@ -333,7 +333,7 @@ export default function InventoryAdmin() {
 
     {view==="cards"?(
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {list.map(p=>{const a=agingBucket(p.listingDate,p.createdAt);return (
+        {list.map(p=>{const a=productAging(p);return (
         <div key={p.id} className="card grid gap-2 p-4 dark:border-slate-800 dark:bg-slate-900">
           {p.images[0]&&<img src={p.images[0]} alt={p.title} className="h-40 w-full rounded-2xl object-cover"/>}
           <div className="flex flex-wrap gap-1 text-xs font-black uppercase">
@@ -367,9 +367,9 @@ export default function InventoryAdmin() {
       <div className="card overflow-x-auto dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead><tr className="border-b dark:border-slate-800">
-            {["Product","Status","Price","Cost","Profit","Aging","Actions"].map(h=>
+            {["Product","Status","Price","Cost","Profit","Age","Actions"].map(h=>
               <th key={h} className="p-3">{h}</th>)}</tr></thead>
-          <tbody>{list.map(p=>{const a=agingBucket(p.listingDate,p.createdAt);return (
+          <tbody>{list.map(p=>{const a=productAging(p);return (
             <tr key={p.id} className="border-b dark:border-slate-800">
               <td className="p-3"><b>{p.shortTitle}</b>{p.isTestData?" (test)":""}</td>
               <td className="p-3">{p.status}{p.isPublished?" · published":""}</td>

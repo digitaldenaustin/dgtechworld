@@ -1,8 +1,8 @@
 // Exact-cents profit tests. Run: node scripts/test-profit.mjs
 // Node 24 strips TS types from lib/calc.ts on import.
 import assert from "node:assert";
-import { saleNetProfitCents, productCostBasisCents, profitSummaries, ebayProfit }
-  from "../lib/calc.ts";
+import { saleNetProfitCents, productCostBasisCents, profitSummaries, ebayProfit,
+  productAging } from "../lib/calc.ts";
 import { toCsv } from "../lib/csv.ts";
 import { findDuplicates } from "../lib/duplicates.ts";
 
@@ -45,4 +45,30 @@ const existing = [{ id: "1", slug: "iphone-15", title: "iPhone 15", storage: "25
 assert.ok(findDuplicates({ id: "2", slug: "iphone-15", title: "Other", status: "testing" }, existing).length);
 assert.ok(findDuplicates({ id: "2", slug: "x", title: "iPhone 15", storage: "256GB", status: "testing" }, existing).length);
 assert.equal(findDuplicates({ id: "1", slug: "iphone-15", title: "iPhone 15", status: "available" }, existing).length, 0);
+// 8) Aging uses original_listing_date over import/entry dates.
+//    Fixed "today" 2026-12-17 (noon America/Chicago).
+const agingNow = new Date("2026-12-17T18:00:00Z");
+const imported = { listingDate: "2026-12-17", createdAt: "2026-12-17T20:43:00Z",
+  purchaseDate: "2026-12-17" };
+// Xebec Tri-Screen: originally listed 2026-10-11 -> 67d, 30+ alert
+const xebec = productAging({ ...imported, originalListingDate: "2026-10-11" }, agingNow);
+assert.equal(xebec.days, 67);
+assert.match(xebec.label, /67d/);
+assert.match(xebec.label, /30\+/);
+// Meta Ray-Ban Display: originally listed 2026-12-03 -> 14d
+const rayban = productAging({ ...imported, originalListingDate: "2026-12-03" }, agingNow);
+assert.equal(rayban.days, 14);
+assert.match(rayban.label, /14\+/);
+// Star Fox Switch 2: originally listed 2026-12-12 -> 5d
+const starfox = productAging({ ...imported, originalListingDate: "2026-12-12" }, agingNow);
+assert.equal(starfox.days, 5);
+assert.match(starfox.label, /3\+/);
+// Fallbacks when no original listing date: listing date, then created_at,
+// then purchase_date; no dates at all -> null age.
+assert.equal(productAging({ listingDate: "2026-12-08",
+  createdAt: "2026-12-17T20:43:00Z" }, agingNow).days, 9);
+assert.equal(productAging({ createdAt: "2026-12-10T15:00:00Z",
+  purchaseDate: "2026-12-01" }, agingNow).days, 7);
+assert.equal(productAging({ purchaseDate: "2026-12-01" }, agingNow).days, 16);
+assert.equal(productAging({}, agingNow).days, null);
 console.log("test-profit: all assertions passed");

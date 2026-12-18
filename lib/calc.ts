@@ -19,15 +19,42 @@ export const saleNetProfit = (s:{salePrice:number;fees:number;shippingCost:numbe
   tax?:number;packagingCost:number;otherExpenses:number;costBasis:number}) =>
   s.salePrice - s.fees - s.shippingCost - (s.tax??0) - s.packagingCost
   - s.otherExpenses - s.costBasis;
-export function agingBucket(listingDate?:string, createdAt?:string) {
-  const d = listingDate || createdAt; if (!d) return {days:null as number|null, label:"No listing date", action:"Set listing date"};
-  const days = Math.floor((Date.now()-new Date(d).getTime())/86400000);
-  if (days>=30) return {days,label:"30+ days",action:"Holding justification or wholesale exit"};
-  if (days>=21) return {days,label:"21+ days",action:"Consider wholesale exit"};
-  if (days>=14) return {days,label:"14+ days",action:"Alternative channel or price review"};
-  if (days>=7) return {days,label:"7+ days",action:"Pricing & visibility review"};
-  if (days>=3) return {days,label:"3+ days",action:"Listing quality review"};
-  return {days,label:"Fresh",action:"Monitor inquiries"};
+export interface AgingDates { originalListingDate?:string; listingDate?:string;
+  createdAt?:string; purchaseDate?:string }
+/** Calendar-day age from a date/timestamp string, or null if unusable.
+ *  Date-only values (yyyy-mm-dd) are compared as calendar dates so the age
+ *  does not depend on the time of day the dashboard is opened. */
+function ageDaysFrom(value:string|undefined, now:Date): number|null {
+  if (!value) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const start = m ? Date.UTC(+m[1],+m[2]-1,+m[3])
+    : (()=>{ const t=new Date(value); return isNaN(t.getTime())?NaN
+        : Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()); })();
+  if (isNaN(start)) return null;
+  const today = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.max(0, Math.round((today-start)/86400000));
+}
+function bucketForDays(days:number|null) {
+  if (days==null) return {days:null as number|null, label:"No listing date", action:"Set listing date"};
+  if (days>=30) return {days,label:`${days}d · 30+ days`,action:"Holding justification or wholesale exit"};
+  if (days>=21) return {days,label:`${days}d · 21+ days`,action:"Consider wholesale exit"};
+  if (days>=14) return {days,label:`${days}d · 14+ days`,action:"Alternative channel or price review"};
+  if (days>=7) return {days,label:`${days}d · 7+ days`,action:"Pricing & visibility review"};
+  if (days>=3) return {days,label:`${days}d · 3+ days`,action:"Listing quality review"};
+  return {days,label:`${days}d · Fresh`,action:"Monitor inquiries"};
+}
+/** Inventory age precedence: original_listing_date (e.g. the Marketplace
+ *  listing an import came from) wins over the import/entry date; then the
+ *  listing date, then created_at, then purchase_date. */
+export function productAging(p:AgingDates, now=new Date()) {
+  for (const v of [p.originalListingDate, p.listingDate, p.createdAt, p.purchaseDate]) {
+    const days = ageDaysFrom(v, now);
+    if (days!=null) return bucketForDays(days);
+  }
+  return bucketForDays(null);
+}
+export function agingBucket(listingDate?:string, createdAt?:string, now=new Date()) {
+  return productAging({listingDate, createdAt}, now);
 }
 export const money = (n:number) => new Intl.NumberFormat("en-US",
   {style:"currency",currency:"USD",maximumFractionDigits:0}).format(n);
