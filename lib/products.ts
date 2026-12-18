@@ -25,15 +25,18 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
             condition: String(r.condition), status: r.status as Product["status"],
             isPublished: true, summary: String(r.summary ?? ""),
             description: (r.description as string) ?? undefined,
-            highlights: (r.highlights as string[]) ?? [], included: (r.included as string[]) ?? [],
+            highlights: (r.highlights as string[]) ?? [],
+            included: Array.isArray(r.included_accessories) ? r.included_accessories as string[]
+              : typeof r.included_accessories === "string" && r.included_accessories
+                ? r.included_accessories.split(",").map(x=>x.trim()).filter(Boolean) : [],
             notes: (r.notes as string[]) ?? [], defects: (r.defects as string) ?? undefined,
             testingNotes: (r.testing_notes as string) ?? undefined,
             batteryHealth: (r.battery_health as string) ?? undefined,
-            carrierLock: (r.carrier_lock as string) ?? undefined,
-            accessories: (r.accessories as string) ?? undefined,
+            carrierLock: r.unlocked ? "Factory unlocked — No SIM Restrictions" : (r.carrier as string) ?? undefined,
+            accessories: typeof r.included_accessories === "string" ? r.included_accessories : undefined,
             boxIncluded: (r.box_included as boolean) ?? undefined,
             specs: (r.specs as Record<string,string>) ?? {},
-            stock: r.stock == null ? 1 : Number(r.stock),
+            stock: r.quantity == null ? 1 : Number(r.quantity),
             featured: Boolean(r.featured),
             // DB money is integer cents; 0 = "contact for price". UI = dollars.
             price: r.price_cents == null || Number(r.price_cents) === 0

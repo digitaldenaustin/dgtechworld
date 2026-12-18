@@ -20,7 +20,7 @@ export function SellForm() {
       carrier:String(f.get("carrier")||"").trim() || null,
       condition:String(f.get("condition")||"Good"),
       defects:String(f.get("defects")||"").trim() || null,
-      included:String(f.get("included")||"").trim() || null,
+      included_accessories:String(f.get("included")||"").trim() || null,
       details:String(f.get("details")||"").trim() || null,
       asking_price: askingDollars == null || Number.isNaN(askingDollars)
         ? null : Math.round(askingDollars * 100),

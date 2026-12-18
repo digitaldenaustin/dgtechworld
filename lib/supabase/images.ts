@@ -1,6 +1,6 @@
 /** Product photos live in the PRIVATE `product-images` bucket so draft /
  *  unpublished / TEST photos are never publicly readable.
- *  `product_images.url` stores the storage PATH (external http(s) URLs and
+ *  `product_images.image_url` stores the storage PATH (external http(s) URLs and
  *  local /products/... seed paths pass through unchanged). Display uses
  *  short-lived signed URLs (1 hour), generated per request: storefront pages
  *  are force-dynamic and the admin resolves on load, so expiry is a

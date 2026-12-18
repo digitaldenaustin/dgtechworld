@@ -23,8 +23,11 @@ export const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toS
 export const isUuid = (v?: string|null) =>
   !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** Money: UI/types use dollars; the database stores integer CENTS in every
- *  money column (products.price, *_cents). Convert only at this boundary. */
+/** Money: UI/types use dollars; the database stores integer CENTS.
+ *  Authoritative live columns (migration 202612170002): products.price_cents /
+ *  compare_at_price_cents / cost_cents, quantity, carrier+unlocked,
+ *  imei/serial_number, included_accessories, product_images.image_url.
+ *  Deprecated duplicates (price, stock, name, url, ...) are never written. */
 export const dollarsToCents = (dollars: number|null|undefined): number|null =>
   dollars == null || Number.isNaN(dollars) ? null : Math.round(dollars * 100);
 export const centsToDollars = (cents: unknown): number|null =>
@@ -44,10 +47,10 @@ export function useAdminData() {
         const [products, sales, purchases, expenses, customers, ads] =
           await Promise.all([
             sb.from("products")
-              .select("*, product_images(url, alt, sort_order, is_primary)")
+              .select("*, product_images(image_url, url, alt_text, sort_order, is_primary)")
               .order("created_at", { ascending: false }),
-            sb.from("sales").select("*").order("sale_date", { ascending: false }),
-            sb.from("purchases").select("*").order("purchase_date", { ascending: false }),
+            sb.from("sales").select("*").order("sold_at", { ascending: false }),
+            sb.from("purchases").select("*").order("purchased_at", { ascending: false }),
             sb.from("expenses").select("*").order("expense_date", { ascending: false }),
             sb.from("customers").select("*").order("created_at", { ascending: false }),
             sb.from("ad_spend").select("*").order("spend_date", { ascending: false }),
@@ -87,42 +90,47 @@ export function useAdminData() {
 // ---------------------------------------------------------------------------
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v as string) ?? undefined;
+const list = (v: unknown): string[] =>
+  Array.isArray(v) ? v.map(String)
+  : typeof v === "string" && v ? v.split(",").map(x=>x.trim()).filter(Boolean) : [];
+const dateOnly = (v: unknown) => v ? String(v).slice(0,10) : undefined;
 
 export function rowToProduct(r: Row): Product {
   const imgs = Array.isArray(r.product_images)
     ? [...(r.product_images as Row[])].sort((a, b) =>
         Number(b.is_primary ?? 0) - Number(a.is_primary ?? 0) ||
         Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map(i => String(i.url))
+        .map(i => String(i.image_url || i.url || "")).filter(Boolean)
     : [];
-  const priceCents = r.price == null ? null : Number(r.price);
+  const priceCents = r.price_cents == null ? null : Number(r.price_cents);
   return { id:String(r.id), slug:String(r.slug), title:String(r.title),
     shortTitle:String(r.short_title ?? r.title), category:String(r.category),
     brand:String(r.brand ?? ""), model:str(r.model), storage:str(r.storage),
     color:str(r.color), condition:String(r.condition),
-    status:r.status as Product["status"], isPublished:Boolean(r.is_published),
+    status:r.status as Product["status"], isPublished:Boolean(r.is_published) || r.published_at != null,
     summary:String(r.summary ?? ""), description:str(r.description),
     specs:(r.specs as Record<string,string>) ?? {},
     highlights:(r.highlights as string[]) ?? [],
-    included:(r.included as string[]) ?? [], notes:(r.notes as string[]) ?? [],
+    included:list(r.included_accessories), notes:(r.notes as string[]) ?? [],
     defects:str(r.defects), testingNotes:str(r.testing_notes),
-    batteryHealth:str(r.battery_health), carrierLock:str(r.carrier_lock),
-    activationLock:str(r.activation_lock), accessories:str(r.accessories),
+    batteryHealth:str(r.battery_health),
+    carrierLock: r.unlocked ? "Factory unlocked — No SIM Restrictions" : str(r.carrier),
+    activationLock:str(r.activation_lock), accessories:list(r.included_accessories).join(", ") || undefined,
     boxIncluded:(r.box_included as boolean) ?? undefined,
-    serialImeiPrivate:str(r.serial_imei_private),
-    purchaseDate:str(r.purchase_date),
-    purchaseCost:centsToDollars(r.purchase_cost_cents),
+    serialImeiPrivate:str(r.imei) ?? str(r.serial_number),
+    purchaseDate:dateOnly(r.purchase_date),
+    purchaseCost:centsToDollars(r.cost_cents),
     purchaseSource:str(r.purchase_source), supplier:str(r.supplier),
     repairCost:centsToDollars(r.repair_cost_cents) ?? 0,
     transportCost:centsToDollars(r.transport_cost_cents) ?? 0,
     advertisingCost:centsToDollars(r.advertising_cost_cents) ?? 0,
     expectedPrice:centsToDollars(r.expected_price_cents),
     minimumPrice:centsToDollars(r.minimum_price_cents),
-    // products.price is NOT NULL cents; 0 is the "contact for price" sentinel
+    // price_cents null/0 = "contact for price"
     price: priceCents == null || priceCents === 0 ? null : priceCents / 100,
-    compareAtPrice:centsToDollars(r.compare_at_price),
-    stock:r.stock == null ? 1 : Number(r.stock), featured:Boolean(r.featured),
-    listingDate:str(r.listing_date), soldDate:str(r.sold_date),
+    compareAtPrice:centsToDollars(r.compare_at_price_cents),
+    stock:r.quantity == null ? 1 : Number(r.quantity), featured:Boolean(r.featured),
+    listingDate:dateOnly(r.listing_date), soldDate:dateOnly(r.sold_date),
     privateNotes:str(r.private_notes), images:imgs, imagePaths:imgs,
     isTestData:Boolean(r.is_test), createdAt:str(r.created_at) };
 }
@@ -136,23 +144,29 @@ export function productToRow(p: Product) {
     is_published:p.isTestData ? false : p.isPublished,
     is_test:Boolean(p.isTestData), summary:p.summary,
     description:p.description || null, specs:p.specs ?? {},
-    highlights:p.highlights, included:p.included, notes:p.notes,
+    highlights:p.highlights, included_accessories:p.included.join(", ") || null, notes:p.notes,
     defects:p.defects || null, testing_notes:p.testingNotes || null,
-    battery_health:p.batteryHealth || null, carrier_lock:p.carrierLock || null,
-    activation_lock:p.activationLock || null, accessories:p.accessories || null,
+    battery_health:p.batteryHealth || null,
+    carrier:p.carrierLock || null,
+    unlocked:/no sim restrictions|factory unlocked/i.test(p.carrierLock ?? ""),
+    activation_lock:p.activationLock || null,
     box_included:p.boxIncluded ?? null,
-    serial_imei_private:p.serialImeiPrivate || null,
+    // IMEI (14-17 digits) vs serial number: separate private columns
+    imei:/^\d{14,17}$/.test(p.serialImeiPrivate ?? "") ? p.serialImeiPrivate : null,
+    serial_number:p.serialImeiPrivate && !/^\d{14,17}$/.test(p.serialImeiPrivate)
+      ? p.serialImeiPrivate : null,
     purchase_date:p.purchaseDate || null,
-    purchase_cost_cents:dollarsToCents(p.purchaseCost),
+    cost_cents:dollarsToCents(p.purchaseCost),
     purchase_source:p.purchaseSource || null, supplier:p.supplier || null,
     repair_cost_cents:dollarsToCents(p.repairCost) ?? 0,
     transport_cost_cents:dollarsToCents(p.transportCost) ?? 0,
     advertising_cost_cents:dollarsToCents(p.advertisingCost) ?? 0,
     expected_price_cents:dollarsToCents(p.expectedPrice),
     minimum_price_cents:dollarsToCents(p.minimumPrice),
-    price:dollarsToCents(p.price) ?? 0,  // NOT NULL cents; 0 = contact for price
-    compare_at_price:dollarsToCents(p.compareAtPrice),
-    stock:p.stock ?? 1, featured:p.featured ?? false,
+    price_cents:dollarsToCents(p.price),  // null = contact for price
+    compare_at_price_cents:dollarsToCents(p.compareAtPrice),
+    quantity:p.stock ?? 1,
+    published_at:!p.isTestData && p.isPublished ? new Date().toISOString() : null, featured:p.featured ?? false,
     listing_date:p.listingDate || null, sold_date:p.soldDate || null,
     private_notes:p.privateNotes || null };
 }
@@ -160,38 +174,38 @@ export function productToRow(p: Product) {
 export function rowToSale(r: Row): Sale {
   return { id:String(r.id), productId:str(r.product_id),
     productTitle:String(r.product_title ?? "Sale"),
-    customerName:str(r.customer_name), saleDate:String(r.sale_date),
-    platform:String(r.platform ?? "local"),
+    customerName:str(r.customer_name), saleDate:dateOnly(r.sold_at) ?? "",
+    platform:String(r.channel ?? "local"),
     salePrice:centsToDollars(r.sale_price_cents) ?? 0,
     fees:centsToDollars(r.fees_cents) ?? 0,
-    shippingCost:centsToDollars(r.shipping_cost_cents) ?? 0,
+    shippingCost:centsToDollars(r.shipping_cents) ?? 0,
     packagingCost:centsToDollars(r.packaging_cost_cents) ?? 0,
-    otherExpenses:centsToDollars(r.other_expenses_cents) ?? 0,
-    costBasis:centsToDollars(r.cost_basis_cents) ?? 0, notes:str(r.notes) };
+    otherExpenses:(centsToDollars(r.other_expenses_cents) ?? 0) + (centsToDollars(r.tax_cents) ?? 0),
+    costBasis:centsToDollars(r.cost_cents) ?? 0, notes:str(r.notes) };
 }
 export function saleToRow(s: Sale) {
   return { product_id:isUuid(s.productId) ? s.productId : null,
     product_title:s.productTitle || null, customer_name:s.customerName || null,
-    sale_date:s.saleDate, platform:s.platform,
+    sold_at:s.saleDate, channel:s.platform,
     sale_price_cents:dollarsToCents(s.salePrice) ?? 0,
     fees_cents:dollarsToCents(s.fees) ?? 0,
-    shipping_cost_cents:dollarsToCents(s.shippingCost) ?? 0,
+    shipping_cents:dollarsToCents(s.shippingCost) ?? 0,
     packaging_cost_cents:dollarsToCents(s.packagingCost) ?? 0,
     other_expenses_cents:dollarsToCents(s.otherExpenses) ?? 0,
-    cost_basis_cents:dollarsToCents(s.costBasis) ?? 0,
+    cost_cents:dollarsToCents(s.costBasis) ?? 0,
     notes:s.notes || null };
 }
 
 export function rowToPurchase(r: Row): Purchase {
   return { id:String(r.id), productId:str(r.product_id),
     productTitle:String(r.product_title ?? "Purchase"),
-    date:String(r.purchase_date), cost:centsToDollars(r.cost_cents) ?? 0,
+    date:dateOnly(r.purchased_at) ?? "", cost:centsToDollars(r.total_cost_cents) ?? 0,
     source:str(r.source), supplier:str(r.supplier), notes:str(r.notes) };
 }
 export function purchaseToRow(p: Purchase) {
   return { product_id:isUuid(p.productId) ? p.productId : null,
-    product_title:p.productTitle || null, purchase_date:p.date,
-    cost_cents:dollarsToCents(p.cost) ?? 0, source:p.source || null,
+    product_title:p.productTitle || null, purchased_at:p.date,
+    total_cost_cents:dollarsToCents(p.cost) ?? 0, source:p.source || null,
     supplier:p.supplier || null, notes:p.notes || null };
 }
 
@@ -209,21 +223,24 @@ export function expenseToRow(e: Expense) {
 
 export function rowToCustomer(r: Row): Customer {
   return { id:String(r.id), name:String(r.name),
-    contactPreference:str(r.contact_preference),
-    contactValue:str(r.contact_value), interests:str(r.interests),
-    consent:Boolean(r.consent), referralSource:str(r.referral_source),
+    contactPreference:r.email ? "email" : r.phone ? "phone" : undefined,
+    contactValue:str(r.email) ?? str(r.phone), interests:str(r.interests),
+    consent:Boolean(r.consent), referralSource:str(r.source),
     status:String(r.status ?? "new_inquiry"), notes:str(r.notes) };
 }
 export function customerToRow(c: Customer) {
-  return { name:c.name, contact_preference:c.contactPreference || null,
-    contact_value:c.contactValue || null, interests:c.interests || null,
-    consent:c.consent, referral_source:c.referralSource || null,
+  const isEmail = /@/.test(c.contactValue ?? "");
+  return { name:c.name,
+    email:isEmail ? c.contactValue : null,
+    phone:!isEmail && c.contactValue ? c.contactValue : null,
+    interests:c.interests || null,
+    consent:c.consent, source:c.referralSource || null,
     status:c.status || "new_inquiry", notes:c.notes || null };
 }
 
 export function rowToAdSpend(r: Row): AdSpend {
   return { id:String(r.id), date:String(r.spend_date),
-    platform:String(r.platform), campaign:str(r.campaign),
+    platform:String(r.channel ?? r.platform ?? ""), campaign:str(r.campaign),
     amount:centsToDollars(r.amount_cents) ?? 0,
     impressions:r.impressions == null ? undefined : Number(r.impressions),
     clicks:r.clicks == null ? undefined : Number(r.clicks),
@@ -234,7 +251,7 @@ export function rowToAdSpend(r: Row): AdSpend {
     notes:str(r.notes) };
 }
 export function adSpendToRow(a: AdSpend) {
-  return { spend_date:a.date, platform:a.platform, campaign:a.campaign || null,
+  return { spend_date:a.date, channel:a.platform, campaign:a.campaign || null,
     amount_cents:dollarsToCents(a.amount) ?? 0,
     impressions:a.impressions ?? null, clicks:a.clicks ?? null,
     messages:a.messages ?? null,
@@ -270,7 +287,7 @@ export async function deleteRow(table: string, id: string): Promise<string|null>
   return error ? error.message : null;
 }
 
-/** Persist one product + its image rows (product_images.url is authoritative;
+/** Persist one product + its image rows (product_images.image_url is authoritative;
  *  only http(s) URLs are stored — local data-URL previews stay local). */
 export async function syncProduct(p: Product): Promise<SyncResult> {
   const res = await syncRow("products", p.id, productToRow(p));
@@ -286,7 +303,7 @@ export async function syncProduct(p: Product): Promise<SyncResult> {
   if (delErr) return { error: delErr.message, id: res.id };
   if (urls.length) {
     const { error } = await sb.from("product_images").insert(
-      urls.map((url, i) => ({ product_id: res.id, url, alt: p.title,
+      urls.map((url, i) => ({ product_id: res.id, image_url: url, alt_text: p.title,
         sort_order: i, is_primary: i === 0 })));
     if (error) return { error: error.message, id: res.id };
   }

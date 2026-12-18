@@ -1,7 +1,7 @@
 -- ============================================================================
 -- RLS security tests for the adapted Digital Den OS schema.
 -- Run in the Supabase SQL Editor (dgtechworld-db) AFTER applying
--- supabase/migrations/202612170001_init.sql, or against local `supabase start`.
+-- supabase/migrations/202612170002_reconcile_live_schema.sql, or against local `supabase start`.
 -- Role switching mimics PostgREST: `set role` + request.jwt.claims GUC.
 -- Every expectation is noted; ANY deviation = policy bug, stop and fix.
 -- Test rows are labeled TEST and removed at the end (cleanup section).
@@ -20,7 +20,7 @@ on conflict (email) do nothing;
 
 insert into public.products
   (slug, title, category, brand, condition, status, is_published,
-   price, purchase_cost_cents, minimum_price_cents, serial_imei_private,
+   price_cents, cost_cents, minimum_price_cents, imei,
    private_notes, summary)
 values
   ('test-ps5', 'TEST PS5 Disc Edition', 'Gaming', 'Sony', 'Excellent',
@@ -34,19 +34,19 @@ values
    'TEST private note', 'TEST pending item')
 on conflict (slug) do nothing;
 
-insert into public.product_images (product_id, url, alt, sort_order, is_primary)
+insert into public.product_images (product_id, image_url, alt_text, sort_order, is_primary)
 select id, 'https://example.invalid/test-ps5.jpg', 'TEST PS5', 0, true
 from public.products where slug = 'test-ps5';
 
 -- TEST-flagged record: must be impossible to publish
 insert into public.products
   (slug, title, category, brand, condition, status, is_published, is_test,
-   price, summary)
+   price_cents, summary)
 values ('test-flagged', 'TEST Flagged Item', 'Gaming', 'Sony', 'Good',
         'available', false, true, 19900, 'TEST is_test record')
 on conflict (slug) do nothing;
 
-insert into public.customers (name, contact_value, consent)
+insert into public.customers (name, email, consent)
 values ('TEST Customer', 'test@example.com', false);
 
 -- ---------------------------------------------------------------------------
@@ -61,7 +61,7 @@ select slug, status, price_cents, images from public.public_products
 where slug like 'test-%' order by slug;
 
 -- expect: permission denied (base table is fully revoked for anon)
-select slug, purchase_cost_cents, serial_imei_private from public.products;
+select slug, cost_cents, imei, serial_number, supplier from public.products;
 select * from public.customers;          -- expect: permission denied
 select * from public.sales;              -- expect: permission denied
 select * from public.purchases;          -- expect: permission denied
@@ -91,9 +91,9 @@ insert into public.pickup_requests (customer_name, customer_email, message)
 values ('TEST Buyer', 'buyer@example.com', 'TEST pickup request');
 
 -- expect: permission denied (anon cannot write products)
-insert into public.products (slug, title, category, condition, price)
+insert into public.products (slug, title, category, condition, price_cents)
 values ('test-evil', 'TEST Evil', 'Phones', 'Good', 100);
-update public.products set price = 1 where slug = 'test-ps5';  -- expect: denied
+update public.products set price_cents = 1 where slug = 'test-ps5';  -- expect: denied
 delete from public.products where slug = 'test-ps5';           -- expect: denied
 
 reset role;
@@ -114,7 +114,7 @@ select slug, price_cents from public.public_products
 where slug like 'test-%';                -- expect: same 2 public rows as anon
 
 -- expect: RLS violation (non-admin cannot create inventory)
-insert into public.products (slug, title, category, condition, price)
+insert into public.products (slug, title, category, condition, price_cents)
 values ('test-evil-2', 'TEST Evil 2', 'Phones', 'Good', 100);
 update public.products set is_published = true where slug = 'test-hidden';
   -- expect: 0 rows updated (invisible to non-admin)
@@ -125,8 +125,8 @@ insert into public.admin_allowlist(email) values ('stranger@example.com');
 -- expect: RLS violation (profiles role cannot be self-escalated; needs a real
 -- auth.users row for the FK in a live project — an FK error also proves the
 -- row was not created)
-insert into public.profiles (id, email, role)
-values ('00000000-0000-0000-0000-000000000001', 'stranger@example.com', 'admin');
+insert into public.profiles (id, email, role, is_admin)
+values ('00000000-0000-0000-0000-000000000001', 'stranger@example.com', 'admin', true);
 
 reset role;
 
@@ -139,7 +139,7 @@ select set_config('request.jwt.claims',
   true);
 
 -- expect: all 3 TEST rows incl. private fields
-select slug, price, purchase_cost_cents, serial_imei_private
+select slug, price_cents, cost_cents, imei, serial_number
 from public.products where slug like 'test-%' order by slug;
 
 -- expect: sees form submissions + customers
@@ -150,10 +150,10 @@ select name from public.customers where name = 'TEST Customer';
 -- expect: sale insert works and net_profit_cents is generated
 -- (39900 - 0 - 0 - 0 - 0 - 26000 = 13900)
 insert into public.sales
-  (product_id, product_title, platform, sale_price_cents, cost_basis_cents)
+  (product_id, product_title, channel, sale_price_cents, cost_cents)
 select id, title, 'local', 39900, 26000
 from public.products where slug = 'test-ps5';
-select product_title, sale_price_cents, cost_basis_cents, net_profit_cents
+select product_title, sale_price_cents, cost_cents, net_profit_cents
 from public.sales where product_title like 'TEST%';
 -- expect: net_profit_cents = 13900
 
@@ -171,6 +171,14 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select slug from public.public_products where slug like 'test-%';
 -- expect: test-pending ONLY (test-ps5 sold/unpublished, test-hidden never shown)
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- 3b) POLICY AUDIT (postgres role): expect ZERO rows — no public base-table
+--     select, no with_check=true form inserts (the pre-002 live danger).
+-- ---------------------------------------------------------------------------
+select tablename, policyname, cmd, qual, with_check from pg_policies
+where schemaname='public'
+  and (policyname like '%public_select%' or with_check = 'true');
 
 -- ---------------------------------------------------------------------------
 -- 4) STORAGE expectations (verify via dashboard/API): BOTH buckets private.

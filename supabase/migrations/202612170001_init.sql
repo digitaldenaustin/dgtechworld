@@ -39,6 +39,10 @@
 --   available/pending, no private fields). Base tables deny anon entirely.
 -- * Public registration is disabled in the dashboard (owner decision);
 --   sell/pickup forms are insert-only for anon, with status/length checks.
+-- NOTE (post-apply audit): live dgtechworld-db state did NOT match this file
+-- (richer pre-existing schema, missing columns, dangerous public policies
+-- survived). See 202612170002_reconcile_live_schema.sql, which reconciles
+-- the actual live schema. Do not re-run/edit this applied migration.
 -- ============================================================================
 
 create extension if not exists pgcrypto;

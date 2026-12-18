@@ -114,3 +114,59 @@ create table public.pickup_requests (
 -- set (global 50 MB), any MIME type allowed.
 
 -- End of reconstructed pre-existing schema (2026-12-17, all tables empty).
+
+-- ============================================================================
+-- ACTUAL LIVE SCHEMA (complete retrieval AFTER 202612170001 reportedly
+-- applied, 2026-12-17). This supersedes the reconstruction above, which was
+-- materially wrong. Column lists as retrieved; types only where verified.
+--
+-- products: id, slug (unique), title, brand, model, category, condition,
+--   price int NULLABLE, compare_at_price, description, specs, stock, status,
+--   featured, created_at, updated_at, storage, color, summary, testing_notes,
+--   battery_health, sku, serial_number, imei, cost_cents, price_cents,
+--   compare_at_price_cents, quantity, location, warranty_days,
+--   shipping_available, local_pickup_available, published_at, archived_at,
+--   source, supplier, purchase_id FK, condition_grade, carrier, unlocked,
+--   defects, included_accessories, tags, search_vector, image_url, name,
+--   original_price_cents, store_id, store_location.
+--   ABSENT (despite 001): is_published, is_test, short_title, highlights,
+--   included, notes, carrier_lock, purchase_cost_cents, serial_imei_private,
+--   private_notes, listing_date, sold_date.
+-- product_images: id, product_id FK CASCADE, image_url, alt_text, sort_order,
+--   created_at, url default '', alt, is_primary.
+-- customers: id, name, email, phone, address, notes, created_at, updated_at,
+--   source, tags, auth_user_id UNIQUE.
+-- sales: id, product_id, customer_id, channel, sale_price_cents, cost_cents,
+--   fees_cents, shipping_cents, tax_cents, sold_at, notes, created_at,
+--   updated_at, quantity, payment_method, order_reference.
+--   (NO net_profit_cents, platform, sale_date, packaging/other columns.)
+-- purchases: id, supplier, seller_name, total_cost_cents, purchased_at,
+--   notes, created_at, updated_at, sell_submission_id FK.
+-- expenses: id, category, description, amount_cents, expense_date, notes,
+--   created_at, updated_at. (No product_id/vendor.)
+-- listings: id, product_id, channel, external_id, url, status, created_at,
+--   updated_at. (No platform/list_price/listed_date/unique.)
+-- ad_spend: id, platform, campaign, amount_cents, spend_date, listing_id,
+--   product_id, notes, created_at, updated_at, channel, impressions, clicks.
+-- sell_submissions: customer_name/email/phone, device_type, brand, model,
+--   storage, condition, asking_price, details, photo_urls, status, carrier,
+--   defects, included_accessories (NOT included).
+-- profiles: id, email, full_name, created_at, is_admin bool, role.
+-- pickup_requests: as reconstructed above (not re-verified column-by-column).
+-- public_products VIEW (pre-002): id, slug, title, name, brand, model,
+--   category, condition, condition_grade, storage, color, carrier, unlocked,
+--   summary, description, testing_notes, battery_health, defects,
+--   included_accessories, price_cents, compare_at_price_cents, quantity,
+--   status, featured, specs, tags, image_url, shipping_available,
+--   local_pickup_available, warranty_days, published_at, created_at,
+--   updated_at. (No is_published/is_test filter columns.)
+-- Constraints: PKs, slug unique, FKs only. NO status/money CHECKs.
+-- RLS on all tables. DANGEROUS policies present pre-002:
+--   products_public_select (anon/auth SELECT, qual status='available' AND
+--     archived_at IS NULL — exposes cost_cents/imei/serial_number/supplier),
+--   product_images_public_select (qual=true),
+--   sell/pickup public INSERT with_check=true.
+--   Other tables: admin_all via is_admin(). Storage: both buckets private,
+--   policies secure (is_published_image).
+-- Reconciliation: supabase/migrations/202612170002_reconcile_live_schema.sql
+-- ============================================================================

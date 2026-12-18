@@ -1,5 +1,21 @@
 # Rollback — Digital Den OS Supabase adaptation
 
+> **2026-12-17 reconciliation:** live schema did not match migration 001
+> (richer pre-existing schema; dangerous `products_public_select` /
+> `product_images_public_select` / `with_check=true` policies survived).
+> `202612170002_reconcile_live_schema.sql` fixes this. Rolling back 002
+> means restoring those dangerous policies — **do not**. If 002 must be
+> undone, keep its policy set and public view, and only drop the columns it
+> added (is_published, is_test, short_title, highlights, notes,
+> private_notes, expected/minimum_price_cents, repair/transport/advertising
+> _cost_cents, purchase_date/source, listing/sold_date, activation_lock,
+> box_included; customers.consent/interests/status; sales.product_title/
+> customer_name/packaging/other/net_profit_cents; purchases.product_id/
+> product_title/source; expenses.vendor/product_id; listings.list_price_
+> cents/listed_date; ad_spend.messages/qualified_inquiries/sales_attributed/
+> revenue_attributed_cents) after confirming no data needs them. Actual live
+> schema record: bottom of `backup_existing_schema_20261217.sql`.
+
 Use only if the adapted migration or preview must be undone. All pre-existing
 tables were empty at inspection (2026-12-17) and the migration is
 non-destructive, so rollback is low-risk. Pre-existing schema record:
