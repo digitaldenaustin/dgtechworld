@@ -8,9 +8,11 @@ Updated 2026-12-17. Dev branch only; no external publishing/spend/production.
 - 7E: existing aging/diagnostics + stale content flags; price recs advisory only.
 - 7F: wanted matching (existing), referral codes table (incentive 0/inactive until approval), weekly report computed in dashboard.
 ## Pending / blockers / approvals
-- Owner: confirm Thomas Gannon/@thom_gans ownership; approve Page redesign preview; IG rename vs new; pinned post publish; production+compliance before ads/GBP/catalog; six purchase costs; iPhone check.
+- Owner: confirm Thomas Gannon/@thom_gans ownership; approve Page redesign preview; pinned post publish; production+compliance before ads/GBP/catalog; six purchase costs; iPhone check.
 - More local groups research with per-group rules; OfferUp deferred by owner.
-- Migration 013 not yet applied live (push + Supabase deploy needed); dashboard drafts are local-state until then.
+- Migration 013 verified applied live 2026-12-17 (anon probe: permission denied 42501, table exists, anon correctly revoked). Draft-disappear bug was frontend-only (React state, never persisted); fixed: drafts load/upsert Supabase content_drafts, localStorage mirror/fallback with on-page storage label, approved/scheduled survive reload.
+- 30-day calendar weekday off-by-one fixed (America/Chicago date + noon-UTC arithmetic; 2026-12-18 = Friday).
+- Owner deferred ALL Instagram work 2026-12-17: Instagram removed from publishing-center/campaign/listing platform options; historical IG data still displays. Do not create/modify/connect/disconnect IG. Focus Facebook + website; Page stays "DigitalDen" per owner.
 ## Files changed
 lib/phase7.ts, app/admin/(os)/marketing/page.tsx, supabase/migrations/202612170013_phase7_content.sql, docs/PHASE7_TRACKER.md; assets in goal workspace Phase7/.
 ## Tests

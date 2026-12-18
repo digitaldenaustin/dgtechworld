@@ -221,3 +221,38 @@ const life = runLifecycleTest();
 assert.equal(life.netProfit, 185); assert.equal(life.steps.length, 10);
 assert.ok(life.cleanupCount >= 2);
 console.log("test-phase6: all assertions passed");
+
+// Phase 7 fixes: calendar weekday, draft persistence mapping, Instagram deferred
+import { contentCalendar30, chicagoDateString, draftToRow, rowToDraft,
+  parseStoredDrafts, mergeDrafts, CONTENT_PLATFORMS } from "../lib/phase7.ts";
+import { MARKETING_PLATFORMS, metricsByPlatform } from "../lib/phase4.ts";
+assert.equal(contentCalendar30([], "2026-12-18")[0].weekday, "Friday");
+assert.equal(contentCalendar30([], "2026-12-18")[0].date, "2026-12-18");
+assert.equal(contentCalendar30([], "2026-12-21")[0].weekday, "Monday");
+/* 2026-12-18T02:00Z is still Thu Dec 17 in Chicago — date+weekday must agree */
+assert.equal(chicagoDateString(new Date("2026-12-18T02:00:00Z")), "2026-12-17");
+const cal0 = contentCalendar30([], new Date("2026-12-18T02:00:00Z"))[0];
+assert.equal(cal0.date, "2026-12-17"); assert.equal(cal0.weekday, "Thursday");
+for (const d of contentCalendar30([], "2026-12-18"))
+  assert.equal(d.weekday, new Date(d.date + "T12:00:00Z")
+    .toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }));
+const d7 = { id: "draft-x", productId: "123e4567-e89b-12d3-a456-426614174000",
+  platform: "Facebook Page", format: "reel", language: "es", caption: "Hola",
+  assetName: "x.mp4", status: "scheduled", scheduledFor: "2026-12-20T18:30",
+  priceAtCreation: 750, createdAt: "2026-12-17T00:00:00.000Z" };
+const row7 = draftToRow(d7);
+assert.equal(row7.price_at_creation_cents, 75000);
+assert.equal(row7.product_id, d7.productId);
+assert.equal(draftToRow({ ...d7, productId: "local-id" }).product_id, null);
+const back7 = rowToDraft(row7);
+assert.equal(back7.status, "scheduled"); assert.equal(back7.priceAtCreation, 750);
+assert.equal(back7.language, "es"); assert.ok(back7.scheduledFor);
+assert.deepEqual(parseStoredDrafts("not json"), []);
+assert.equal(parseStoredDrafts(JSON.stringify([d7]))[0].status, "scheduled");
+assert.equal(mergeDrafts([back7], [{ ...d7, status: "approved" }])[0].status, "approved");
+assert.ok(!CONTENT_PLATFORMS.includes("Instagram"));
+assert.ok(!MARKETING_PLATFORMS.includes("Instagram"));
+assert.ok(metricsByPlatform([{ id: "a", date: "2026-12-17", platform: "Instagram",
+  amount: 10, impressions: 100, clicks: 5, qualifiedInquiries: 1,
+  salesAttributed: 0, revenueAttributed: 0 }]).some(x => x.platform === "Instagram"));
+console.log("test-phase7-fixes: all assertions passed");

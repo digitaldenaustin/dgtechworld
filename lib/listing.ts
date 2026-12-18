@@ -21,7 +21,8 @@ export function generateListing(p: Product, platform: string): string {
   ];
   return lines.filter(Boolean).join("\n");
 }
-export const PLATFORMS = ["Facebook Marketplace","OfferUp","Craigslist","Website","Instagram","eBay","Swappa"];
+/* Instagram deferred by owner: hidden from new listing generation. */
+export const PLATFORMS = ["Facebook Marketplace","OfferUp","Craigslist","Website","eBay","Swappa"];
 
 /** Auto-generate the public summary/description from the Add Product fields,
  *  so the owner rarely has to write copy from scratch on the phone. Only

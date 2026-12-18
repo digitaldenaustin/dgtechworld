@@ -1,11 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAdminData, uid, syncAdSpend, syncCampaign, syncProduct, syncRequest, financialIncomplete, publishBlockers } from "@/lib/store";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { money } from "@/lib/calc";
 import { CATEGORIES, type MarketingCampaign } from "@/lib/types";
-import { REEL_TEMPLATES, CONTENT_PLATFORMS, draftFromProduct, draftStale,
-  contentCalendar30, weeklyReport, utmLink, type ContentDraft } from "@/lib/phase7";
+import { REEL_TEMPLATES, CONTENT_PLATFORMS, CONTENT_DRAFTS_STORAGE_KEY,
+  draftFromProduct, draftStale, draftToRow, rowToDraft, parseStoredDrafts,
+  mergeDrafts, contentCalendar30, weeklyReport, utmLink,
+  type ContentDraft } from "@/lib/phase7";
 import { MARKETING_PLATFORMS, budgetSimulation, campaignMetrics, diagnoseListings,
   matchRequests, metricsByPlatform, promoComparison, referralSummary,
   socialCaption, weeklyCalendar, type DeviceRequest } from "@/lib/phase4";
@@ -26,6 +28,8 @@ export default function MarketingPage(){
   const [format,setFormat]=useState<"post"|"story"|"promo">("post");
   const [req,setReq]=useState({name:"",contact:"",wanted:"",category:"Phones",maxPrice:"",consent:false,restock:true,priceDrop:false});
   const [drafts,setDrafts]=useState<ContentDraft[]>([]);
+  const [draftStore,setDraftStore]=useState("Loading saved drafts…");
+  const draftsLoaded=useRef(false);
   const [draftPlatform,setDraftPlatform]=useState<string>("Facebook Page");
   const [draftFormat,setDraftFormat]=useState("post");
   const [costs,setCosts]=useState<Record<string,string>>({});
@@ -37,6 +41,36 @@ export default function MarketingPage(){
   const matches=useMemo(()=>matchRequests(data.requests,data.products),[data]);
   const referrals=useMemo(()=>referralSummary(data.customers,data.sales),[data]);
   const calendar=useMemo(()=>weeklyCalendar(data.products),[data.products]);
+  /* Draft persistence: Supabase content_drafts (migration 013) is the source
+     of truth; localStorage mirrors every change and is the fallback when the
+     table is unavailable, so approved/scheduled drafts survive reload. */
+  useEffect(()=>{ let cancelled=false;
+    (async()=>{ const local=parseStoredDrafts(
+        localStorage.getItem(CONTENT_DRAFTS_STORAGE_KEY));
+      const sb=supabaseConfigured()?createClient():null;
+      if(!sb){ if(!cancelled){ setDrafts(local); draftsLoaded.current=true;
+        setDraftStore("Supabase not configured — drafts saved in this browser only (localStorage)."); } return; }
+      const {data:rows,error}=await sb.from("content_drafts" as never)
+        .select("*").order("created_at",{ascending:false});
+      if(cancelled) return;
+      if(error){ setDrafts(local); draftsLoaded.current=true;
+        setDraftStore(`Supabase drafts unavailable (${error.message}; migration 013 may not be applied) — drafts saved in this browser only (localStorage).`);
+        return; }
+      const merged=mergeDrafts((rows??[]).map(r=>rowToDraft(r as Record<string,unknown>)),local);
+      setDrafts(merged); draftsLoaded.current=true;
+      setDraftStore("Drafts saved in Supabase (content_drafts) and mirrored in this browser.");
+      if(merged.length) await sb.from("content_drafts" as never)
+        .upsert(merged.map(draftToRow) as never);
+    })(); return ()=>{cancelled=true;}; },[]);
+  useEffect(()=>{ if(!draftsLoaded.current) return;
+    localStorage.setItem(CONTENT_DRAFTS_STORAGE_KEY,JSON.stringify(drafts));
+    const sb=supabaseConfigured()?createClient():null; if(!sb||!drafts.length) return;
+    const t=setTimeout(async()=>{ const {error}=await sb
+      .from("content_drafts" as never).upsert(drafts.map(draftToRow) as never);
+      setDraftStore(error
+        ?`Supabase save failed (${error.message}) — drafts saved in this browser only (localStorage).`
+        :"Drafts saved in Supabase (content_drafts) and mirrored in this browser."); },600);
+    return ()=>clearTimeout(t); },[drafts]);
   const incomplete=data.products.filter(p=>financialIncomplete(p)&&p.status!=="sold"&&!p.isTestData);
   if(!ready) return <p className="muted">Loading…</p>;
   const copy=async(t:string)=>{try{await navigator.clipboard.writeText(t);setMsg("Copied.");}catch{setMsg("Copy failed.");}};
@@ -230,7 +264,7 @@ export default function MarketingPage(){
         <select className="input" aria-label="Product" value={product?.id??""} onChange={e=>setProductId(e.target.value)}>
           {data.products.filter(p=>!p.isTestData).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>
         <select className="input" aria-label="Format" value={format} onChange={e=>setFormat(e.target.value as typeof format)}>
-          <option value="post">FB/IG post 1080×1080</option><option value="story">Story 1080×1920</option><option value="promo">Promo graphic</option></select>
+          <option value="post">Facebook post 1080×1080</option><option value="story">Story 1080×1920</option><option value="promo">Promo graphic</option></select>
         <select className="input" aria-label="Language" value={lang} onChange={e=>setLang(e.target.value as "en"|"es")}>
           <option value="en">English</option><option value="es">Español</option></select>
       </div>
@@ -280,6 +314,7 @@ export default function MarketingPage(){
 
 
     <Section t="Phase 7 publishing center (approval-gated, manual upload)">
+      <p className="chip chip-brand">{draftStore}</p>
       <p className="muted text-sm">Generate drafts from live inventory, approve/schedule, download caption + asset, upload manually in Meta Business Suite. No auto-posting until official Graph API permissions are granted and approved. Stale drafts (sold/unpublished/price changed) are flagged and must not publish.</p>
       <div className="grid gap-2 sm:grid-cols-3">
         <select className="input" aria-label="Draft platform" value={draftPlatform} onChange={e=>setDraftPlatform(e.target.value)}>
@@ -295,7 +330,7 @@ export default function MarketingPage(){
       {drafts.map(d=>(<div key={d.id} className="rounded-2xl bg-[var(--surface-2)] p-3 text-sm">
         <b>{d.platform} · {d.format} · {d.language.toUpperCase()}</b> <span className="chip">{d.status}</span>
         {draftStale(d,data.products)&&<span className="chip chip-warning ml-2">STALE — do not publish</span>}
-        <span className="block faint">Asset: {d.assetName} · price at creation {d.priceAtCreation!=null?money(d.priceAtCreation):"—"}</span>
+        <span className="block faint">Asset: {d.assetName} · price at creation {d.priceAtCreation!=null?money(d.priceAtCreation):"—"}{d.scheduledFor?` · scheduled ${new Date(d.scheduledFor).toLocaleString()}`:""}</span>
         <textarea className="input mt-2" rows={4} value={d.caption}
           onChange={e=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,caption:e.target.value}:x))}/>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -307,6 +342,7 @@ export default function MarketingPage(){
             <button key={st} className="btn-ghost btn-sm" disabled={draftStale(d,data.products)&&st!=="cancelled"}
               onClick={()=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,status:st}:x))}>{st}</button>))}
           <input type="datetime-local" className="input !w-56" aria-label="Schedule"
+            value={d.scheduledFor?new Date(new Date(d.scheduledFor).getTime()-new Date(d.scheduledFor).getTimezoneOffset()*60000).toISOString().slice(0,16):""}
             onChange={e=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,scheduledFor:e.target.value,status:"scheduled"}:x))}/>
         </div></div>))}
       <p className="text-sm"><b>Reel templates:</b> {REEL_TEMPLATES.join(" · ")}</p>

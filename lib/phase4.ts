@@ -1,6 +1,8 @@
 import type { AdSpend, Customer, PlatformListing, Product, Sale } from "./types";
 
-export const MARKETING_PLATFORMS = ["Facebook","Instagram","OfferUp","Google","Organic"] as const;
+/* Instagram deferred by owner: not selectable for new campaigns/spend.
+   metricsByPlatform still reports historical Instagram rows (data compat). */
+export const MARKETING_PLATFORMS = ["Facebook","OfferUp","Google","Organic"] as const;
 
 /* ---- Campaign metrics (from ad_spend rows; no invented data) ---- */
 export interface CampaignMetrics { spend:number; impressions:number; clicks:number;
@@ -21,11 +23,13 @@ export function campaignMetrics(rows: AdSpend[]): CampaignMetrics {
     roi:s.spend>0?(s.revenue-s.spend)/s.spend:null };
 }
 export function metricsByPlatform(rows: AdSpend[]) {
-  return MARKETING_PLATFORMS.map(platform=>({ platform,
+  /* Historical platforms no longer selectable (e.g. Instagram) still report. */
+  const historical=[...new Set(rows.map(r=>r.platform).filter(Boolean))]
+    .filter(p=>!MARKETING_PLATFORMS.some(m=>p.toLowerCase().includes(m.toLowerCase())));
+  return [...MARKETING_PLATFORMS,...historical].map(platform=>({ platform,
     metrics:campaignMetrics(rows.filter(r=>
       r.platform.toLowerCase().includes(platform.toLowerCase()) ||
-      (platform==="Facebook"&&/meta/i.test(r.platform)) ||
-      (platform==="Instagram"&&/meta/i.test(r.platform)))) }))
+      (platform==="Facebook"&&/meta/i.test(r.platform)))) }))
     .filter(x=>x.metrics.spend>0||x.metrics.impressions>0||x.platform==="Organic");
 }
 
