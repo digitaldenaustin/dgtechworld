@@ -9,7 +9,7 @@ import { T } from "@/components/Language";
 import { ShareButton } from "@/components/ShareButton";
 import { InquiryForm, ProductActions } from "@/components/InquiryForm";
 import { StorefrontShell } from "@/components/StorefrontShell";
-import { SERVICE_AREAS } from "@/lib/brand";
+import { SERVICE_AREAS, CONTACT } from "@/lib/brand";
 import { ProductGallery } from "@/components/ProductGallery";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
@@ -40,7 +40,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       availability: product.status==="available"
         ? "https://schema.org/InStock" : "https://schema.org/LimitedAvailability",
       url:`https://www.dgtechworld.com/products/${product.slug}`,
-      seller: { "@type":"Organization", name:"DigitalDen",
+      seller: { "@type":"Organization", name:"DigitalDen", telephone:CONTACT.phoneE164, email:CONTACT.email,
         url:"https://www.dgtechworld.com",
         areaServed: SERVICE_AREAS.map(name => ({ "@type":"City", name })) } } };
   const unlocked = /no sim restrictions/i.test(product.carrierLock ?? "");
@@ -66,7 +66,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
             {product.price!=null && product.compareAtPrice!=null && product.compareAtPrice>product.price &&
               <span className="faint text-lg font-semibold line-through">{formatPrice(product.compareAtPrice)}</span>}
           </div>
-          <ProductActions price={formatPrice(product.price)} />
+          <ProductActions price={formatPrice(product.price)} title={product.title} slug={product.slug} />
           <ul className="muted mt-4 grid gap-1.5 text-[15px]">
             <li className="flex gap-2"><MapPin size={17}/>Austin &amp; surrounding areas within 60 miles — local pickup, no delivery promised</li>
             <li className="flex gap-2"><Eye size={17}/>Inspect and test before paying</li>
