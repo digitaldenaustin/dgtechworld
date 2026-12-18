@@ -4,7 +4,7 @@ import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Downloa
 import { useAdminData, uid, syncProduct, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
 import { formatPrice, slugify, statusLabel, sourceLabel } from "@/lib/format";
-import { money, productAging, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
+import { money, productAging, ebayProfit, maxBuy, localProfit, dealAnalysis } from "@/lib/calc";
 import { generateListing, generateDescription, PLATFORMS } from "@/lib/listing";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { findDuplicates } from "@/lib/duplicates";
@@ -32,7 +32,7 @@ export default function InventoryAdmin() {
   const [view,setView]=useState<"cards"|"table">("cards");
   const [platform,setPlatform]=useState(PLATFORMS[0]);
   const [listing,setListing]=useState(""); const [msg,setMsg]=useState("");
-  const [calc,setCalc]=useState({sale:750,cost:670,ship:25,target:100,expenses:15});
+  const [calc,setCalc]=useState({sale:750,cost:670,ship:25,target:100,expenses:15,repairs:0,accessories:0,transport:0,advertising:0,fees:0});
   const [showForm,setShowForm]=useState(false);
   const [showListing,setShowListing]=useState(false);
   // Deep links: #quick-add opens the add sheet, #listing-generator the listing sheet,
@@ -144,6 +144,10 @@ export default function InventoryAdmin() {
       imagePaths:[...(f.imagePaths??f.images),...paths]}));
   }
   const ebay=ebayProfit(calc.sale,calc.cost,calc.ship);
+  const deal=dealAnalysis({purchasePrice:calc.cost,expectedResalePrice:calc.sale,
+    repairs:calc.repairs,accessories:calc.accessories,transport:calc.transport,
+    advertising:calc.advertising,fees:calc.fees,shipping:calc.ship,
+    otherExpenses:calc.expenses,targetProfit:calc.target});
   return (<div className="grid gap-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-[28px] font-bold tracking-tight md:text-[32px]">Inventory</h1>
@@ -477,21 +481,38 @@ export default function InventoryAdmin() {
 
     <details className="card group">
       <summary className="cursor-pointer list-none px-5 py-4 font-semibold tracking-tight">
-        Profit calculator</summary>
-      <div className="grid gap-3 px-5 pb-5">
-        <div className="grid grid-cols-2 gap-3">
-          {([["sale","Sale price $"],["cost","Purchase cost $"],["ship","Shipping $"],
-             ["target","Target profit $"],["expenses","Other expenses $"]] as const).map(([k,label])=>(
+        Deal calculator — should I buy it?</summary>
+      <div className="grid gap-4 px-5 pb-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {([["cost","Purchase price $"],["sale","Expected resale $"],["target","Target profit $"],
+             ["repairs","Repairs $"],["accessories","Accessories $"],["transport","Transport $"],
+             ["advertising","Advertising $"],["fees","Marketplace fees $"],["ship","Shipping $"],
+             ["expenses","Other expenses $"]] as const).map(([k,label])=>(
             <label key={k} className="grid gap-1"><span className="label">{label}</span>
-              <input type="number" className="input" value={calc[k]}
+              <input type="number" inputMode="decimal" min="0" className="input" value={calc[k]}
                 onChange={e=>setCalc({...calc,[k]:Number(e.target.value)})}/></label>))}
         </div>
-        <ul className="grid gap-1.5 font-medium">
-          <li>Local profit: {money(localProfit(calc.sale,calc.cost,calc.expenses))}</li>
-          <li>eBay est. profit (13.6% + $0.40, 8.25% tax basis): {money(ebay.profit)}
-            {" "}(fee {money(ebay.fee)}, payout {money(ebay.payout)})</li>
-          <li>Max buy @ target profit: {money(maxBuy(calc.sale,calc.target,calc.expenses))}</li>
-        </ul>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([["Estimated profit",money(deal.estimatedProfit)],
+             ["ROI",deal.roiPercent==null?"—":`${deal.roiPercent.toFixed(1)}%`],
+             ["Minimum selling price",money(deal.minimumSellingPrice)],
+             ["Max buy @ target profit",money(deal.maxBuyPrice)],
+             ["Total cost (buy + expenses)",money(deal.totalCost)],
+             ["Expenses",money(deal.totalExpenses)],
+             ["Breakeven price",money(deal.breakevenPrice)],
+             ["Recommended list price",money(deal.recommendedPrice)]] as const).map(([label,value])=>(
+            <div key={label} className="rounded-2xl bg-[var(--surface-2)] p-3.5">
+              <div className="text-[13px] font-semibold text-[var(--text-3)]">{label}</div>
+              <div className="mt-0.5 text-lg font-bold tracking-tight">{value}</div></div>))}
+        </div>
+        <p className="font-medium">
+          Verdict: <b>{deal.verdict==="strong"?"Strong deal":deal.verdict==="ok"?"Meets target profit":
+            deal.verdict==="thin"?"Thin margin — negotiate or pass":"Pass at this price"}</b>
+          {" "}· Local cash profit {money(localProfit(calc.sale,calc.cost,deal.totalExpenses))}
+          {" "}· eBay est. {money(ebay.profit)} (fee {money(ebay.fee)}, payout {money(ebay.payout)})
+          {" "}· Max buy check {money(maxBuy(calc.sale,calc.target,deal.totalExpenses))}</p>
+        <p className="text-sm text-[var(--text-3)]">Advisory only — verify condition, locks, battery and
+          completed-sale prices in person before buying. Nothing is purchased or messaged automatically.</p>
       </div>
     </details>
   </div>);

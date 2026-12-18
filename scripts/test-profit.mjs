@@ -72,3 +72,25 @@ assert.equal(productAging({ createdAt: "2026-12-10T15:00:00Z",
 assert.equal(productAging({ purchaseDate: "2026-12-01" }, agingNow).days, 16);
 assert.equal(productAging({}, agingNow).days, null);
 console.log("test-profit: all assertions passed");
+
+// 9) Deal calculator (Phase 3)
+import { dealAnalysis } from "../lib/calc.ts";
+const deal = dealAnalysis({ purchasePrice:500, expectedResalePrice:750,
+  repairs:25, accessories:15, transport:10, advertising:10, targetProfit:100 });
+assert.equal(deal.totalExpenses, 60);
+assert.equal(deal.totalCost, 560);
+assert.equal(deal.estimatedProfit, 190);
+assert.ok(Math.abs(deal.roiPercent - 190/560*100) < 0.01);
+assert.equal(deal.breakevenPrice, 560);
+assert.equal(deal.minimumSellingPrice, 660);
+assert.equal(deal.maxBuyPrice, 590); // 750 - 100 target - 60 expenses
+assert.equal(deal.recommendedPrice, 750);
+assert.equal(deal.verdict, "strong");
+// Thin / pass deals and max-buy guardrail
+assert.equal(dealAnalysis({purchasePrice:700,expectedResalePrice:750,otherExpenses:15}).verdict,"thin");
+assert.equal(dealAnalysis({purchasePrice:800,expectedResalePrice:750}).verdict,"pass");
+assert.equal(dealAnalysis({purchasePrice:0,expectedResalePrice:0}).roiPercent,null);
+// Recommended price never below minimum selling price
+const low = dealAnalysis({purchasePrice:640,expectedResalePrice:653,targetProfit:100});
+assert.equal(low.recommendedPrice, 740);
+console.log("test-deal: all assertions passed");

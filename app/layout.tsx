@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image",
     title: "Digital Den Austin", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}` },
   robots: { index: true, follow: true },
+  // Google Search Console: set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in
+  // Vercel env (owner-provided token) — no code change needed to verify.
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",

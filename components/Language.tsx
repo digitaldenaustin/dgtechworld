@@ -1,0 +1,31 @@
+"use client";
+import { createContext, useContext, useEffect, useState } from "react";
+import { STRINGS, type Lang, type StringKey } from "@/lib/i18n";
+const Ctx = createContext<{lang:Lang; setLang:(l:Lang)=>void; t:(k:StringKey)=>string; cat:(c:string)=>string}>(
+  { lang:"en", setLang:()=>{}, t:k=>STRINGS.en[k], cat:c=>c });
+export const useLang = () => useContext(Ctx);
+/** Storefront-only EN/ES. Persists in localStorage; admin stays English. */
+export function LanguageProvider({ children }:{children:React.ReactNode}) {
+  const [lang,setLangState] = useState<Lang>("en");
+  useEffect(()=>{ try { const saved = localStorage.getItem("dda-lang");
+    if (saved==="es"||saved==="en") setLangState(saved); } catch {} },[]);
+  useEffect(()=>{ document.documentElement.lang = lang; },[lang]);
+  const setLang = (l:Lang) => { setLangState(l);
+    try { localStorage.setItem("dda-lang",l); } catch {} };
+  const t = (k:StringKey) => STRINGS[lang][k];
+  const cat = (c:string) => STRINGS[lang].categories[c] ?? c;
+  return <Ctx.Provider value={{lang,setLang,t,cat}}>{children}</Ctx.Provider>;
+}
+/** Translated string usable from server components. */
+export function T({ k }:{k:StringKey}) { const {t}=useLang(); return <>{t(k)}</>; }
+export function LangToggle() {
+  const {lang,setLang} = useLang();
+  return (<div className="flex shrink-0 overflow-hidden rounded-[10px] border border-[var(--line-strong)]"
+      role="group" aria-label="Language / Idioma">
+    {(["en","es"] as Lang[]).map(l=>(
+      <button key={l} type="button" onClick={()=>setLang(l)} aria-pressed={lang===l}
+        className="min-h-[38px] px-2.5 text-[13px] font-bold uppercase"
+        style={lang===l?{background:"var(--text)",color:"var(--surface)"}:{color:"var(--text-2)"}}>
+        {l}</button>))}
+  </div>);
+}

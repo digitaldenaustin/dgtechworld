@@ -101,3 +101,39 @@ export function profitSummaries(
   return [ mk("Today", d=>d===day), mk("Last 7 days", d=>d>=weekStart&&d<=day),
     mk("This month", d=>d.startsWith(month)), mk("All time", ()=>true) ];
 }
+
+// ---------------------------------------------------------------------------
+// Phase 3: AI purchasing assistant deal calculator (advisory only — never
+// auto-purchases, messages sellers, or publishes ads).
+// All amounts in dollars (UI). Expenses = repairs + accessories + transport
+// + advertising + fees + shipping + other, counted once.
+// ---------------------------------------------------------------------------
+export interface DealInput { purchasePrice:number; expectedResalePrice:number;
+  repairs?:number; accessories?:number; transport?:number; advertising?:number;
+  fees?:number; shipping?:number; otherExpenses?:number; targetProfit?:number }
+export interface DealAnalysis { totalExpenses:number; totalCost:number;
+  estimatedProfit:number; roiPercent:number|null; marginPercent:number|null;
+  breakevenPrice:number; minimumSellingPrice:number; maxBuyPrice:number;
+  recommendedPrice:number; verdict:"strong"|"ok"|"thin"|"pass" }
+export function dealAnalysis(d:DealInput): DealAnalysis {
+  const expenses = (d.repairs??0)+(d.accessories??0)+(d.transport??0)
+    +(d.advertising??0)+(d.fees??0)+(d.shipping??0)+(d.otherExpenses??0);
+  const totalCost = d.purchasePrice + expenses;
+  const profit = d.expectedResalePrice - totalCost;
+  const target = d.targetProfit ?? 100;
+  return {
+    totalExpenses: expenses, totalCost, estimatedProfit: profit,
+    roiPercent: totalCost>0 ? profit/totalCost*100 : null,
+    marginPercent: d.expectedResalePrice>0 ? profit/d.expectedResalePrice*100 : null,
+    breakevenPrice: totalCost,
+    minimumSellingPrice: totalCost + target,
+    maxBuyPrice: d.expectedResalePrice - target - expenses,
+    // Quick-sale recommendation: expected resale rounded down to a clean
+    // local price point ($5 steps under $500, $10 above); never below min.
+    recommendedPrice: Math.max(totalCost+target,
+      Math.floor(d.expectedResalePrice/(d.expectedResalePrice>=500?10:5))
+        *(d.expectedResalePrice>=500?10:5)),
+    verdict: profit>=150 ? "strong" : profit>=target ? "ok"
+      : profit>0 ? "thin" : "pass",
+  };
+}
