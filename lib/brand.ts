@@ -36,4 +36,4 @@ export const SERVICE_AREA_SHORT =
 
 export const PICKUP_NOTE =
   "Austin-area pickup — exact location shared once a pickup is arranged.";
-export const PICKUP_NOTE_SHORT = "Austin-area pickup";
+export const PICKUP_NOTE_SHORT = "Austin-area pickup";export const CONTACT={phoneDisplay:"(512) 593-7387",phoneE164:"+15125937387",tel:"tel:+15125937387",email:"digitaldenaustin@gmail.com",mailto:"mailto:digitaldenaustin@gmail.com"} as const;export const smsLink=(body?:string)=>`sms:${CONTACT.phoneE164}${body?`?&body=${encodeURIComponent(body)}`:""}`;export const productSms=(title:string,slug?:string,lang:"en"|"es"="en")=>smsLink(lang==="es"?`Hola, me interesa ${title}${slug?` (https://dgtechworld.com/products/${slug})`:""}. ¿Sigue disponible?`:`Hi, I'm interested in ${title}${slug?` (https://dgtechworld.com/products/${slug})`:""}. Is it still available?`);
