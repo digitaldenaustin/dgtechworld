@@ -28,7 +28,7 @@ export function InquiryForm({ productId, slug, title, price }:
   const { t } = useLang();
   const [kind,setKind] = useState<"inquiry"|"pickup">("inquiry");
   const [state,setState] = useState<"idle"|"sending"|"done"|"error">("idle");
-  const [msg,setMsg] = useState("");
+  const [msg,setMsg] = useState("");const[refId,setRefId]=useState("");
   const [startedAt] = useState(()=>Date.now());
   useEffect(()=>{ const h=(e:Event)=>setKind((e as CustomEvent).detail==="pickup"?"pickup":"inquiry");
     window.addEventListener("dda-inquiry-kind",h); return ()=>window.removeEventListener("dda-inquiry-kind",h); },[]);
@@ -49,7 +49,7 @@ export function InquiryForm({ productId, slug, title, price }:
       if (Date.now()-last < 600000) { setState("error"); setMsg(t("inquiryWait")); return; }
     } catch {}
     const note = String(f.get("message")||"").trim();
-    const payload = {
+    const id=crypto.randomUUID();setRefId(id);const payload = {id,
       product_id: UUID.test(productId) ? productId : null,
       customer_name: name.slice(0,200), customer_email: email.slice(0,320),
       customer_phone: String(f.get("customer_phone")||"").trim() || null,
@@ -69,9 +69,9 @@ export function InquiryForm({ productId, slug, title, price }:
     }
     setState("error"); setMsg(t("inquiryError"));
   }
-  if (state==="done") return (
+  if(state==="done") return (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Confirmation"><div className="card w-full max-w-md p-6 text-center"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--success-soft)] text-3xl text-[var(--success)]">✓</div><h2 className="mt-4 text-2xl font-bold">{kind==="pickup"?"Pickup request sent!":"Question sent!"}</h2><p className="muted mt-2">{t("inquiryDone")}</p>{refId&&<p className="mt-2 text-sm">Reference: <b>{refId}</b></p>}<p className="mt-1 text-sm">{title}{price?` · ${price}`:""}</p><div className="mt-5 grid grid-cols-3 gap-2"><a className="btn-ghost justify-center" href="sms:+15125937387">Text</a><a className="btn-ghost justify-center" href="tel:+15125937387">Call</a><a className="btn-ghost justify-center" href="mailto:digitaldenaustin@gmail.com">Email</a></div><div className="mt-3 grid grid-cols-2 gap-2"><a href="/" className="btn justify-center">Continue</a><button type="button" className="btn justify-center" onClick={()=>setState("idle")}>Close</button></div></div></div>);/*
     <div className="mt-6 rounded-2xl bg-[var(--success-soft)] p-5 text-[15px] font-medium text-[var(--success)]">
-      {t("inquiryDone")}</div>);
+      {t("inquiryDone")}</div>);*/
   return (
     <form onSubmit={onSubmit} className="mt-6 grid gap-3 border-t border-[var(--line)] pt-6">
       <h2 className="font-semibold tracking-tight">{t("inquiryTitle")}</h2>
