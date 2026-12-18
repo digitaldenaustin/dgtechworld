@@ -24,7 +24,7 @@ export function ProductCard({ product }: { product: Product }) {
       <Link href={`/products/${product.slug}`} className="relative block bg-[var(--surface-2)]">
         {product.images[0]
           ? <Image src={product.images[0]} alt={product.title} width={900} height={675} unoptimized={shouldUnoptimizeImage(product.images[0])}
-              className="aspect-[4/3] h-auto w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
+              className="aspect-[4/3] h-auto w-full object-contain transition duration-300 group-hover:scale-[1.02]" />
           : <div className="faint grid aspect-[4/3] place-items-center">
               <span className="grid justify-items-center gap-2 text-sm font-medium">
                 <ImageOff size={26} strokeWidth={1.6} />{t("photoSoon")}</span></div>}

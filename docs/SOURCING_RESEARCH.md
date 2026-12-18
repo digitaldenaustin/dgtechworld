@@ -45,3 +45,13 @@ target profit − expected expenses.
 - Keep, downgrade, or cancel Marketplace Monitor after value audit?
 - Which categories get priority alerts (phones/gaming/MacBooks/cameras)?
 - Minimum profit/ROI thresholds per category for "strong deal" alerts?
+
+## Phase 5 implemented (2026-12-17)
+`/admin/sourcing`: saved searches, manual alert/deal paste import (never
+fetches URLs), deal evaluator (max buy/verdict; resale from owner or
+≥3-comp median, never invented), watchlist statuses, price-comp records
+(source/date/price, median). Migration 010 admin-only RLS.
+eBay Browse API: readiness only — owner sets EBAY_CLIENT_ID /
+EBAY_CLIENT_SECRET / EBAY_ENVIRONMENT server-side; disabled otherwise.
+Marketplace Monitor / Flipify: verification gates in UI; connect only
+after official-API/ToS verification + explicit owner approval.

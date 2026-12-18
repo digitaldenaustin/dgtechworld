@@ -2,17 +2,19 @@
 import { useEffect, useState } from "react";
 import type { Product, Sale, Expense, Customer, AdSpend, Purchase, PlatformListing, MarketingCampaign, Inquiry } from "./types";
 import type { DeviceRequest } from "./phase4";
+import type { SavedSearch, SourcingDeal, PriceComp } from "./phase5";
 import { seedProducts } from "./seed";
 import { createClient, supabaseConfigured } from "./supabase/client";
 import { resolveImageUrls, isStoragePath } from "./supabase/images";
 
 export interface AdminData { products: Product[]; sales: Sale[]; expenses: Expense[];
   customers: Customer[]; ads: AdSpend[]; purchases: Purchase[]; listings: PlatformListing[];
-  campaigns: MarketingCampaign[]; requests: DeviceRequest[]; inquiries: Inquiry[] }
+  campaigns: MarketingCampaign[]; requests: DeviceRequest[]; inquiries: Inquiry[];
+  searches: SavedSearch[]; deals: SourcingDeal[]; comps: PriceComp[] }
 const KEY = "digital-den-os-v1";
 export const emptyData = (): AdminData => ({ products: seedProducts, sales: [],
   expenses: [], customers: [], ads: [], purchases: [], listings: [],
-  campaigns: [], requests: [], inquiries: [] });
+  campaigns: [], requests: [], inquiries: [], searches: [], deals: [], comps: [] });
 
 export function loadLocal(): AdminData {
   try { const raw = localStorage.getItem(KEY);
@@ -47,7 +49,7 @@ export function useAdminData() {
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
-        const [products, sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups] =
+        const [products, sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups, searches, deals, comps] =
           await Promise.all([
             sb.from("products")
               .select("*, product_images(storage_path, alt_text, sort_order, is_primary)")
@@ -62,6 +64,9 @@ export function useAdminData() {
             sb.from("device_requests").select("*").order("created_at", { ascending: false }),
             sb.from("sell_submissions").select("*").order("created_at", { ascending: false }),
             sb.from("pickup_requests").select("*").order("created_at", { ascending: false }),
+            sb.from("saved_searches").select("*").order("created_at", { ascending: false }),
+            sb.from("sourcing_deals").select("*").order("created_at", { ascending: false }),
+            sb.from("price_comps").select("*").order("comp_date", { ascending: false }),
           ]);
         if (!products.error && products.data) {
           setSource("supabase");
@@ -80,6 +85,9 @@ export function useAdminData() {
             listings: (listings.data ?? []).map(rowToListing),
             campaigns: (campaigns.data ?? []).map(rowToCampaign),
             requests: (requests.data ?? []).map(rowToRequest),
+            searches: (searches.data ?? []).map(rowToSearch),
+            deals: (deals.data ?? []).map(rowToDeal),
+            comps: (comps.data ?? []).map(rowToComp),
             inquiries: [...(sells.data ?? []).map(rowToSellInquiry),
               ...(pickups.data ?? []).map(rowToPickupInquiry)]
               .sort((a,b)=>(b.createdAt??"").localeCompare(a.createdAt??"")),
@@ -316,7 +324,7 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests";
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests"|"saved_searches"|"sourcing_deals"|"price_comps";
 async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
@@ -440,3 +448,47 @@ export function rowToPickupInquiry(r: Row): Inquiry {
     message:[r.preferred_time,r.message].filter(Boolean).join(" · "),
     status:String(r.status??"new"), createdAt:str(r.created_at) };
 }
+
+export function rowToSearch(r: Row): SavedSearch {
+  return { id:String(r.id), name:String(r.name), platform:String(r.platform),
+    category:str(r.category), keywords:String(r.keywords??""), model:str(r.model), condition:str(r.condition),
+    maxPrice:centsToDollars(r.max_price_cents), radiusMiles:Number(r.radius_miles??60),
+    active:Boolean(r.active), notes:str(r.notes) };
+}
+export const searchToRow=(x:SavedSearch)=>({ name:x.name, platform:x.platform,
+  category:x.category||null, keywords:x.keywords, model:x.model||null, condition:x.condition||null, max_price_cents:dollarsToCents(x.maxPrice),
+  radius_miles:x.radiusMiles||60, active:x.active, notes:x.notes||null });
+export const syncSearch=(x:SavedSearch)=>syncRow("saved_searches",x.id,searchToRow(x));
+export function rowToDeal(r: Row): SourcingDeal {
+  return { id:String(r.id), title:String(r.title), platform:String(r.platform),
+    url:str(r.url), askingPrice:centsToDollars(r.asking_price_cents)??0,
+    category:str(r.category), location:str(r.location),
+    status:(String(r.status??"new") as SourcingDeal["status"]),
+    expectedResale:centsToDollars(r.expected_resale_cents),
+    targetProfit:centsToDollars(r.target_profit_cents)??100,
+    expenses:centsToDollars(r.expenses_cents)??0,
+    searchId:str(r.search_id), notes:str(r.notes), createdAt:str(r.created_at),
+    seller:str(r.seller), condition:str(r.condition),
+    priceHistory:Array.isArray(r.price_history)?r.price_history as {date:string;price:number}[]:undefined,
+    sourceLabel:(r.source_label==="live"?"live":"manual") };
+}
+export const dealToRow=(x:SourcingDeal)=>({ title:x.title, platform:x.platform,
+  url:x.url||null, asking_price_cents:dollarsToCents(x.askingPrice)??0,
+  category:x.category||null, location:x.location||null, status:x.status,
+  expected_resale_cents:dollarsToCents(x.expectedResale),
+  target_profit_cents:dollarsToCents(x.targetProfit??100)??10000,
+  expenses_cents:dollarsToCents(x.expenses??0)??0,
+  search_id:isUuid(x.searchId)?x.searchId:null, notes:x.notes||null,
+  seller:x.seller||null, condition:x.condition||null,
+  price_history:x.priceHistory??[], source_label:x.sourceLabel??"manual" });
+export const syncDeal=(x:SourcingDeal)=>syncRow("sourcing_deals",x.id,dealToRow(x));
+export function rowToComp(r: Row): PriceComp {
+  return { id:String(r.id), item:String(r.item), category:str(r.category),
+    source:String(r.source), price:centsToDollars(r.price_cents)??0,
+    compDate:dateOnly(r.comp_date)??"", url:str(r.url), notes:str(r.notes),
+    kind:(r.kind==="asking"?"asking":"sold") };
+}
+export const compToRow=(x:PriceComp)=>({ item:x.item, category:x.category||null,
+  source:x.source, price_cents:dollarsToCents(x.price)??0,
+  comp_date:x.compDate||null, url:x.url||null, notes:x.notes||null, kind:x.kind??"sold" });
+export const syncComp=(x:PriceComp)=>syncRow("price_comps",x.id,compToRow(x));

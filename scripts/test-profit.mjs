@@ -134,3 +134,50 @@ assert.deepEqual(await resolveImageUrls(fakeSb, ["pub/1.jpg", "draft/secret.jpg"
   ["https://x.supabase.co/storage/v1/object/sign/product-images/pub/1.jpg?token=t", "/local.jpg"]);
 assert.deepEqual(await resolveImageUrls(null, ["draft/secret.jpg", "/local.jpg"]), ["/local.jpg"]);
 console.log("image delivery: all assertions passed");
+
+// Phase 5 sourcing
+import { evaluateDeal, parseDealImport, compStats, suggestedResale,
+  matchSearch, ebayReadiness } from "../lib/phase5.ts";
+const d1=evaluateDeal({id:"1",title:"PS5 Pro",platform:"Facebook Marketplace",
+  askingPrice:650,status:"new",expectedResale:850,targetProfit:100,expenses:15});
+assert.equal(d1.maxBuyPrice,735); assert.equal(d1.verdict,"strong");
+assert.equal(evaluateDeal({id:"2",title:"X",platform:"OfferUp",askingPrice:10,status:"new"}).verdict,"needs-resale");
+const parsed=parseDealImport("PS5 Pro 2TB | $650 | https://example.com/a\nAirPods Max $175","OfferUp");
+assert.equal(parsed.length,2); assert.equal(parsed[0].askingPrice,650);
+assert.equal(parsed[0].title,"PS5 Pro 2TB"); assert.equal(parsed[1].askingPrice,175);
+const comps=[700,750,800,900].map((price,i)=>({id:String(i),item:"PS5 Pro",source:"eBay sold",price,compDate:"2026-12-17"}));
+assert.equal(compStats(comps).median,775);
+assert.equal(suggestedResale(comps,"PS5 Pro"),775);
+assert.equal(suggestedResale(comps.slice(0,2),"PS5 Pro"),null);
+assert.ok(matchSearch({id:"s",name:"PS5",platform:"Facebook Marketplace",keywords:"ps5 pro",maxPrice:700,radiusMiles:60,active:true},
+  {id:"1",title:"PS5 Pro 2TB",platform:"Facebook Marketplace",askingPrice:650,status:"new"}));
+assert.equal(ebayReadiness({}).ready,false);
+assert.equal(ebayReadiness({EBAY_CLIENT_ID:"x",EBAY_CLIENT_SECRET:"y"}).ready,true);
+console.log("test-phase5: all assertions passed");
+
+// Phase 5 intelligence expansion
+import { dealEconomics, dealScore, findDuplicateDeals, priceDrop, recordPrice,
+  compStatsByKind, dealToInventoryDraft } from "../lib/phase5.ts";
+const dd={id:"d1",title:"PS5 Pro 2TB",platform:"Facebook Marketplace",askingPrice:650,
+  status:"new",expectedResale:900,targetProfit:100,expenses:15,url:"https://x/item/1?a=1",seller:"Sam"};
+const ec=dealEconomics(dd); assert.equal(ec.quickSale,810); assert.equal(ec.maxBuy,695);
+assert.equal(ec.netQuick,145);
+assert.ok(dealScore(dd).score>=55);
+assert.equal(findDuplicateDeals([dd,{...dd,id:"d2",url:"https://x/item/1"}]).length,1);
+const dropped=recordPrice(dd,600,"2026-12-17"); assert.equal(priceDrop(dropped).drop,50);
+const byKind=compStatsByKind([...comps,{id:"9",item:"PS5 Pro",source:"FB",price:950,compDate:"2026-12-17",kind:"asking"}]);
+assert.equal(byKind.sold.median,775); assert.equal(byKind.asking.median,950);
+const draft=dealToInventoryDraft(dd,"new-id");
+assert.equal(draft.status,"draft"); assert.equal(draft.isPublished,false);
+assert.equal(draft.purchaseCost,650); assert.equal(draft.availabilityVerified,false);
+console.log("test-phase5-intelligence: all assertions passed");
+// Premium gallery helpers
+import { clampIndex, nextIndex, prevIndex, clampZoom, moveItem, makeCover,
+  swipeDirection } from "../lib/gallery.ts";
+assert.equal(nextIndex(9,10),0); assert.equal(prevIndex(0,10),9);
+assert.equal(clampIndex(99,10),9); assert.equal(clampZoom(9),4); assert.equal(clampZoom(0),1);
+assert.deepEqual(makeCover(["a","b","c"],2),["c","a","b"]);
+assert.deepEqual(moveItem(["a","b","c"],0,2),["b","c","a"]);
+assert.equal(swipeDirection(-80,5),"next"); assert.equal(swipeDirection(80,5),"prev");
+assert.equal(swipeDirection(-20,80),null);
+console.log("test-gallery: all assertions passed");

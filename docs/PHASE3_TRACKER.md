@@ -27,3 +27,14 @@ Updated 2026-12-17. Dev branch only; no production/spend/external changes.
 | Marketplace diagnostics | Done | low views/high-no-inquiry/inquiry-no-sale, promo compare |
 | Budget simulator | Done | $50/100/150/200 editable assumptions, break-even |
 | GSC/GBP + Phase 5 research | Prep done | docs/PHASE4_MARKETING.md; no profile/ads/API connection without approval |
+
+## Phase 5 (2026-12-17)
+| Item | Status | Notes |
+|---|---|---|
+| Public photo fix verified | Done | de3e6b2; anon API 33 photos, six products |
+| Sourcing command center | Done (local) | /admin/sourcing + nav: saved searches (platform/category/keywords/max price/60mi), manual paste deal import → evaluator max-buy/verdict, watchlist statuses, price comps + median (≥3 for suggested resale) |
+| eBay Browse readiness | Prep | env names EBAY_CLIENT_ID/SECRET/ENVIRONMENT only; disabled without owner credentials; no fake data |
+| Vendor gates | Prep | Marketplace Monitor/Flipify official-API verification checklist in UI + SOURCING_RESEARCH; no connect/subscribe without approval |
+| Migration 010 | Local | saved_searches/sourcing_deals/price_comps admin-only RLS; pending push + dev DB apply |
+| Blockers | — | push approval, migration 010 apply, owner eBay dev app, vendor verification, compliance/production approvals |
+| Phase 5 intelligence expansion | Done (local) | score/priority, duplicates (url/title/price/seller), sold-vs-asking comps, quick-sale/normal/max-buy/net/ROI, price-drop manual tracking, fraud indicators + category inspection checklists, convert deal→purchased inventory draft, manual-vs-live labels, mobile-responsive admin; migration 011 |

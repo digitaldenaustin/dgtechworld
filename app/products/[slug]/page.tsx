@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { formatPrice, getPublicProduct, getPublicProducts } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
-import { ChevronLeft, Check, MapPin, ImageOff, BatteryMedium, HardDrive, Signal, PackageCheck } from "lucide-react";
+import { ChevronLeft, Check, MapPin, BatteryMedium, HardDrive, Signal, PackageCheck } from "lucide-react";
 import { T } from "@/components/Language";
 import { ShareButton } from "@/components/ShareButton";
 import { InquiryForm } from "@/components/InquiryForm";
 import { StorefrontShell } from "@/components/StorefrontShell";
 import { SERVICE_AREAS } from "@/lib/brand";
-import { shouldUnoptimizeImage } from "@/lib/supabase/images";
+import { ProductGallery } from "@/components/ProductGallery";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
   const { slug } = await params;
@@ -49,16 +49,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       <Link href="/inventory" className="inline-flex items-center gap-1 font-semibold text-[var(--brand)]">
         <ChevronLeft size={18} /><T k="allInventory"/></Link>
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
-        <div className="grid content-start gap-3 sm:grid-cols-2">
-          {product.images.length ? product.images.map((image,i)=>(
-            <div key={image} className={`relative overflow-hidden rounded-[20px] bg-[var(--surface-2)] ${i===0?"sm:col-span-2 aspect-[16/10]":"aspect-[4/3]"}`}>
-              <Image src={image} alt={`${product.title} photo ${i+1}`} fill unoptimized={shouldUnoptimizeImage(image)}
-                className="object-cover" sizes="(max-width:1024px) 100vw, 55vw" priority={i===0}/>
-            </div>))
-          : <div className="faint grid aspect-[16/10] place-items-center rounded-[20px] bg-[var(--surface-2)] sm:col-span-2">
-              <span className="grid justify-items-center gap-2 text-sm font-medium">
-                <ImageOff size={28} strokeWidth={1.6} /><T k="photosSoon"/></span></div>}
-        </div>
+        <ProductGallery images={product.images} title={product.title} />
         <aside><div className="card p-6 md:p-8 lg:sticky lg:top-24">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`chip ${product.status==="pending"?"chip-warning":"chip-success"}`}>
