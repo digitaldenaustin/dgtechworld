@@ -17,7 +17,7 @@ const PRESETS: Record<string,Partial<Product>> = {
   Cameras:{condition:"Good",included:["Camera body","Battery"]},
 };
 const blank = (): Product => ({ id:uid(), slug:"", title:"", shortTitle:"", category:"Phones",
-  brand:"", condition:"Good", status:"testing", isPublished:false, summary:"",
+  brand:"", condition:"Good", status:"testing", isPublished:false, availabilityVerified:false, summary:"",
   highlights:[], included:[], notes:["Cash only","Austin-area pickup — exact location shared once a pickup is arranged"],
   images:[], price:null, purchaseCost:null,
   listingDate:new Date().toISOString().slice(0,10),
@@ -31,7 +31,7 @@ export default function InventoryAdmin() {
   const [status,setStatus]=useState(""); const [sort,setSort]=useState("new");
   const [view,setView]=useState<"cards"|"table">("cards");
   const [platform,setPlatform]=useState(PLATFORMS[0]);
-  const [listing,setListing]=useState(""); const [msg,setMsg]=useState("");
+  const [listing,setListing]=useState(""); const [msg,setMsg]=useState(""); const [publishedSlug,setPublishedSlug]=useState("");
   const [calc,setCalc]=useState({sale:750,cost:670,ship:25,target:100,expenses:15,repairs:0,accessories:0,transport:0,advertising:0,fees:0});
   const [showForm,setShowForm]=useState(false);
   const [showListing,setShowListing]=useState(false);
@@ -42,7 +42,7 @@ export default function InventoryAdmin() {
     open(); addEventListener("hashchange",open);
     const q=new URLSearchParams(location.search).get("status"); if(q)setStatus(q);
     return ()=>removeEventListener("hashchange",open); },[]);
-  const openAdd=()=>{ setForm(blank()); setEditing(null); setShowForm(true); };
+  const openAdd=()=>{ setPublishedSlug(""); setForm(blank()); setEditing(null); setShowForm(true); };
   const openEdit=(prod:Product)=>{ setForm(prod); setEditing(prod.id); setShowForm(true); };
   const openListing=(prod?:Product)=>{ if(prod)setListing(generateListing(prod,platform));
     setShowListing(true); };
@@ -57,10 +57,10 @@ export default function InventoryAdmin() {
   const set=(k:keyof Product,v:unknown)=>setForm(f=>({...f,[k]:v}));
   const num=(v:string)=>v===""?null:Number(v);
 
-  async function save(e:React.FormEvent){ e.preventDefault(); setMsg("");
+  async function save(e:React.FormEvent){ e.preventDefault(); setMsg(""); const publish=((e.nativeEvent as SubmitEvent).submitter as HTMLElement|null)?.dataset.publish==="true";
     const p={...form, slug:form.slug||slugify(form.title),
-      shortTitle:form.shortTitle||form.title};
-    if(!p.title){setMsg("Title is required.");return;}
+      shortTitle:form.shortTitle||form.title,status:publish&&(form.status==="testing"||form.status==="pending_verification")?"available":form.status,isPublished:publish&&form.status!=="sold",availabilityVerified:!!form.availabilityVerified};
+    if(!p.title){setMsg("Title is required.");return;} if(p.isPublished){const b=publishBlockers(p); if(b.length){setMsg(`Cannot publish yet: ${b.join(", ")}. Fix that, or use Save Draft.`);return;}}
     const dupWarnings=findDuplicates(p,data.products);
     const hardDup=dupWarnings.some(w=>w.startsWith("Slug")||w.startsWith("Serial"));
     if(dupWarnings.length && !confirm(`Duplicate warning:\n${dupWarnings.join("\n")}\n\nSave anyway?`))return;
@@ -88,19 +88,19 @@ export default function InventoryAdmin() {
     }
     const err=res.error||purchaseErr;
     setMsg(err?`Saved on this device — sync didn't go through (${err}).`:`Saved “${p.title}”.`); setShowForm(false);
-    setForm(blank()); setEditing(null);
+    setPublishedSlug(!err&&p.isPublished?p.slug:""); setForm(blank()); setEditing(null);
   }
   async function togglePublish(p:Product){
     if(!p.isPublished){
-      const blockers=publishBlockers({...p,status:p.status==="testing"?"available":p.status});
+      const blockers=publishBlockers({...p,availabilityVerified:true,status:(p.status==="testing"||p.status==="pending_verification")?"available":p.status});
       if(blockers.length){setMsg(`Cannot publish yet: ${blockers.join(", ")}.`);return;}}
     const next={...p,isPublished:!p.isPublished,
-      status:!p.isPublished&&p.status==="testing"?"available" as const:p.status};
+      availabilityVerified:!p.isPublished?true:p.availabilityVerified, status:!p.isPublished&&(p.status==="testing"||p.status==="pending_verification")?"available" as const:p.status};
     update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
     const res=await syncProduct(next);
     setMsg(res.error?`Saved on this device — sync didn't go through (${res.error}).`
       :next.isPublished?`“${p.shortTitle}” is now live on the storefront.`
-      :`“${p.shortTitle}” removed from the storefront.`);
+      :`“${p.shortTitle}” removed from the storefront.`); setPublishedSlug(!res.error&&next.isPublished?next.slug:"");
   }
   async function markSold(p:Product){
     const priceStr=prompt(`Sale price for ${p.title}?`,String(p.price??""));
@@ -164,7 +164,7 @@ export default function InventoryAdmin() {
         <button className="btn btn-sm" onClick={openAdd}><Plus size={16}/>Add product</button>
       </div>
     </div>
-    {msg&&<p role="status" className="rounded-2xl bg-[var(--brand-soft)] p-4 text-sm font-medium text-[var(--brand)]">{msg}</p>}
+    {msg&&<p role="status" className="rounded-2xl bg-[var(--brand-soft)] p-4 text-sm font-medium text-[var(--brand)]">{msg}{publishedSlug&&<> <a className="underline" href={`/products/${publishedSlug}`} target="_blank" rel="noreferrer">View on Website</a></>}</p>}
 
     {showForm&&(<>
     <div className="sheet-backdrop" onClick={()=>setShowForm(false)}/>
@@ -335,9 +335,9 @@ export default function InventoryAdmin() {
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <label className="flex items-center gap-2 font-bold">
-          <input type="checkbox" checked={form.isPublished}
-            onChange={e=>set("isPublished",e.target.checked)}/>
-          Publish to storefront</label>
+          <input type="checkbox" checked={!!form.availabilityVerified}
+            onChange={e=>set("availabilityVerified",e.target.checked)}/>
+          I confirm this item is available / in stock</label>
         <label className="flex items-center gap-2 font-bold">
           <input type="checkbox" checked={form.boxIncluded??false}
             onChange={e=>set("boxIncluded",e.target.checked)}/>
@@ -353,7 +353,7 @@ export default function InventoryAdmin() {
         <p className="font-bold">Expected local profit: {money(form.price-form.purchaseCost-(form.repairCost??0)-(form.accessoriesCost??0)-(form.transportCost??0)-(form.advertisingCost??0))}
           {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost)/form.price*100):0}% margin)</p>}
       <div className="sticky bottom-0 -mx-1 flex gap-2 bg-[var(--surface)] px-1 pb-1 pt-3">
-        <button className="btn flex-1" style={{minHeight:52}}>{editing?"Save changes":"Add product"}</button>
+        <button type="submit" data-publish="false" className="btn-ghost flex-1" style={{minHeight:52}}>Save Draft</button><button type="submit" data-publish="true" className="btn flex-1" style={{minHeight:52}}>{"Save & Publish"}</button>
         <button type="button" className="btn-ghost" onClick={()=>setShowForm(false)}>Cancel</button>
       </div>
     </form></>)}
@@ -435,11 +435,11 @@ export default function InventoryAdmin() {
               <dd className="mt-0.5 font-semibold" style={(a.days??0)>=14?{color:"var(--danger)"}:(a.days??0)>=7?{color:"var(--warning)"}:undefined}>
                 {a.days==null?"—":`${a.days}d`}</dd></div>
           </dl>
-          <div className="mt-auto grid grid-cols-4 gap-1.5">
+          <div className="mt-auto grid grid-cols-2 gap-1.5">
             <button className="btn-ghost btn-sm !px-2" onClick={()=>openEdit(p)}><Pencil size={15}/>Edit</button>
             <button className="btn-ghost btn-sm !px-2" onClick={()=>togglePublish(p)}>
-              <Globe size={15}/>{p.isPublished?"Unlist":"Publish"}</button>
-            <button className="btn-ghost btn-sm !px-2" onClick={()=>openListing(p)}><FileText size={15}/>Listing</button>
+              <Globe size={15}/>{p.isPublished?"Unpublish":"Verify & Publish"}</button>
+            {p.isPublished?<a className="btn-ghost btn-sm !px-2 text-center" href={`/products/${p.slug}`} target="_blank" rel="noreferrer">View on Website</a>:<button className="btn-ghost btn-sm !px-2" onClick={()=>openListing(p)}><FileText size={15}/>Listing</button>}
             {p.status!=="sold"
               ? <button className="btn btn-sm !px-2" onClick={()=>markSold(p)}><HandCoins size={15}/>Sell</button>
               : <span className="chip chip-brand justify-center !py-2">Sold</span>}
