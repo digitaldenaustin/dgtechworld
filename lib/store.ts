@@ -172,12 +172,12 @@ export function rowToProduct(r: Row): Product {
 export function publishBlockers(p: Product): string[] {
   const b: string[] = [];
   if (p.isTestData) b.push("test item");
-  if (p.status === "pending_verification") b.push("pending verification");
+  if (p.status === "pending_verification" && !p.availabilityVerified) b.push("pending verification");
   if (!p.availabilityVerified) b.push("availability not verified");
   // Unknown purchase cost no longer blocks dev-storefront publication once
   // customer-facing details are verified; it is flagged financially
   // incomplete (see financialIncomplete) and excluded from profit totals.
-  if (!["available","pending"].includes(p.status)) b.push(`status is ${p.status}`);
+  if (!["available","pending"].includes(p.status) && !(p.status==="pending_verification" && p.availabilityVerified)) b.push(`status is ${p.status}`);
   if (!p.price || p.price <= 0) b.push("no selling price");
   if (!p.images?.length) b.push("no exact-item photo");
   return b;
