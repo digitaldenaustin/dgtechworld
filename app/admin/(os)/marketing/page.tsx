@@ -4,6 +4,8 @@ import { useAdminData, uid, syncAdSpend, syncCampaign, syncProduct, syncRequest,
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { money } from "@/lib/calc";
 import { CATEGORIES, type MarketingCampaign } from "@/lib/types";
+import { REEL_TEMPLATES, CONTENT_PLATFORMS, draftFromProduct, draftStale,
+  contentCalendar30, weeklyReport, utmLink, type ContentDraft } from "@/lib/phase7";
 import { MARKETING_PLATFORMS, budgetSimulation, campaignMetrics, diagnoseListings,
   matchRequests, metricsByPlatform, promoComparison, referralSummary,
   socialCaption, weeklyCalendar, type DeviceRequest } from "@/lib/phase4";
@@ -23,6 +25,9 @@ export default function MarketingPage(){
   const [productId,setProductId]=useState(""); const [lang,setLang]=useState<"en"|"es">("en");
   const [format,setFormat]=useState<"post"|"story"|"promo">("post");
   const [req,setReq]=useState({name:"",contact:"",wanted:"",category:"Phones",maxPrice:"",consent:false,restock:true,priceDrop:false});
+  const [drafts,setDrafts]=useState<ContentDraft[]>([]);
+  const [draftPlatform,setDraftPlatform]=useState<string>("Facebook Page");
+  const [draftFormat,setDraftFormat]=useState("post");
   const [costs,setCosts]=useState<Record<string,string>>({});
   const [imp,setImp]=useState({productId:"",fbUrl:"",imageUrls:"",views:"",inquiries:""});
   const product=data.products.find(p=>p.id===productId)??data.products.find(p=>p.isPublished)??data.products[0];
@@ -210,7 +215,7 @@ export default function MarketingPage(){
       </div>
       <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left">
         {["Budget","Est. clicks","Inquiries","Sales","Break-even sales","Net profit","ROI"].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead>
-        <tbody>{[50,100,150,200].map(b=>{const s=budgetSimulation(b,{avgProfitPerSale:num(sim.profit),
+        <tbody>{[50,100,150,300].map(b=>{const s=budgetSimulation(b,{avgProfitPerSale:num(sim.profit),
           inquiryToSaleRate:num(sim.inqRate)/100,clickToInquiryRate:num(sim.clickRate)/100,costPerClick:num(sim.cpc)});
           return <tr key={b} className="border-t"><td className="p-2 font-bold">{money(b)}</td>
             <td className="p-2">{s.clicks.toFixed(0)}</td><td className="p-2">{s.inquiries.toFixed(1)}</td>
@@ -271,6 +276,49 @@ export default function MarketingPage(){
       <p className="text-sm">Referral sources: {referrals.sources.map(s=>`${s.source} (${s.count})`).join(", ")||"none yet"} ·
         Repeat customers: {referrals.repeatCustomers.map(r=>`${r.name} (${r.sales} sales)`).join(", ")||"none yet"} ·
         Consented contacts: {referrals.consented}</p>
+    </Section>
+
+
+    <Section t="Phase 7 publishing center (approval-gated, manual upload)">
+      <p className="muted text-sm">Generate drafts from live inventory, approve/schedule, download caption + asset, upload manually in Meta Business Suite. No auto-posting until official Graph API permissions are granted and approved. Stale drafts (sold/unpublished/price changed) are flagged and must not publish.</p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <select className="input" aria-label="Draft platform" value={draftPlatform} onChange={e=>setDraftPlatform(e.target.value)}>
+          {CONTENT_PLATFORMS.map(p=><option key={p}>{p}</option>)}</select>
+        <select className="input" aria-label="Draft format" value={draftFormat} onChange={e=>setDraftFormat(e.target.value)}>
+          {["post","story","reel","carousel"].map(p=><option key={p}>{p}</option>)}</select>
+        <button className="btn btn-sm" onClick={()=>{ if(!product)return;
+          const d=draftFromProduct(product,draftPlatform,draftFormat,lang);
+          setDrafts(prev=>[d,...prev.filter(x=>x.id!==d.id)]);
+          setMsg("Draft created (duplicate-safe id). Approve before any external publishing."); }}>Create draft from selected product</button>
+      </div>
+      {product&&<p className="text-sm">UTM link: <code>{utmLink(product.slug,draftPlatform)}</code></p>}
+      {drafts.map(d=>(<div key={d.id} className="rounded-2xl bg-[var(--surface-2)] p-3 text-sm">
+        <b>{d.platform} · {d.format} · {d.language.toUpperCase()}</b> <span className="chip">{d.status}</span>
+        {draftStale(d,data.products)&&<span className="chip chip-warning ml-2">STALE — do not publish</span>}
+        <span className="block faint">Asset: {d.assetName} · price at creation {d.priceAtCreation!=null?money(d.priceAtCreation):"—"}</span>
+        <textarea className="input mt-2" rows={4} value={d.caption}
+          onChange={e=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,caption:e.target.value}:x))}/>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button className="btn-ghost btn-sm" onClick={()=>copy(d.caption)}>Copy caption</button>
+          <button className="btn-ghost btn-sm" onClick={()=>{const a=document.createElement("a");
+            a.href=URL.createObjectURL(new Blob([d.caption],{type:"text/plain"}));
+            a.download=`${d.id}.txt`;a.click();}}>Download caption</button>
+          {(["approved","scheduled","published","cancelled"] as const).map(st=>(
+            <button key={st} className="btn-ghost btn-sm" disabled={draftStale(d,data.products)&&st!=="cancelled"}
+              onClick={()=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,status:st}:x))}>{st}</button>))}
+          <input type="datetime-local" className="input !w-56" aria-label="Schedule"
+            onChange={e=>setDrafts(prev=>prev.map(x=>x.id===d.id?{...x,scheduledFor:e.target.value,status:"scheduled"}:x))}/>
+        </div></div>))}
+      <p className="text-sm"><b>Reel templates:</b> {REEL_TEMPLATES.join(" · ")}</p>
+      <details><summary className="cursor-pointer font-semibold">30-day content calendar</summary>
+        {contentCalendar30(data.products).map(d=>(<p key={d.day} className="text-sm">
+          {d.date} {d.weekday} — {d.theme} · {d.product} · {d.format} · {d.language} · {d.time}</p>))}
+      </details>
+      {(()=>{const r=weeklyReport(data.sales,data.expenses,data.ads,data.products,data.inquiries.length);
+        return <p className="text-sm"><b>Weekly report (7d):</b> sales {r.sales} · revenue {money(r.revenue)} ·
+          confirmed profit {money(r.confirmedProfit)} · opex {money(r.opex)} · marketing {money(r.marketing)} ·
+          net confirmed {money(r.netConfirmed)} · inquiries {r.inquiries} ·
+          unknown-cost inventory {r.unknownCostInventory}. {r.note}</p>;})()}
     </Section>
 
     <Section t="Marketplace performance diagnostics">

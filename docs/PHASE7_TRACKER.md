@@ -1,0 +1,17 @@
+# PHASE 7 TRACKER — Customer acquisition & sales growth
+Updated 2026-12-17. Dev branch only; no external publishing/spend/production.
+## Completed
+- 7A audit (parent browser): Page "DigitalDen" id 61580648241305, 0 followers, blank branding, health Fair; portfolio "Thomas Gannon" unverified/ads stopped/no ad account; IG @thom_gans 9 followers; 3 empty catalogs, no Shop. **Identity mismatch flagged — owner confirmation before any live change.** Audit+preview: goal workspace Phase7/docs/facebook-audit-7a.md
+- 7B assets generated (goal workspace files/Phase7/): profile logo 1024, FB cover 1640x924, 6 post PNGs + EN/ES captions, 6 Story 1080x1920, 6 product MP4 Reels 1080x1920 (13.8-15.0s, exact photos, silent AAC), combined inventory MP4, brand intro MP4, we-buy MP4, carousel intro+6, pinned post EN/ES. 33 exact photos re-fetched via anon signed URLs (10/5/4/2/8/4 verified).
+- 7C: 30-day calendar CSV/MD, group research (4 groups, rules noted), platform-per-item recommendations, ad simulations $50/100/150/300 break-even.
+- 7D: lib/phase7.ts drafts/approval/scheduling/manual-upload workflow in /admin/marketing, duplicate-safe IDs, stale-draft protection, UTM links, 10 reel templates (testimonial = template only, genuine feedback required), migration 013 content_drafts+referral_codes (admin RLS). Graph API feasibility doc; manual Business Suite workflow until permissions+approval.
+- 7E: existing aging/diagnostics + stale content flags; price recs advisory only.
+- 7F: wanted matching (existing), referral codes table (incentive 0/inactive until approval), weekly report computed in dashboard.
+## Pending / blockers / approvals
+- Owner: confirm Thomas Gannon/@thom_gans ownership; approve Page redesign preview; IG rename vs new; pinned post publish; production+compliance before ads/GBP/catalog; six purchase costs; iPhone check.
+- More local groups research with per-group rules; OfferUp deferred by owner.
+- Migration 013 not yet applied live (push + Supabase deploy needed); dashboard drafts are local-state until then.
+## Files changed
+lib/phase7.ts, app/admin/(os)/marketing/page.tsx, supabase/migrations/202612170013_phase7_content.sql, docs/PHASE7_TRACKER.md; assets in goal workspace Phase7/.
+## Tests
+See commit; npm test + build.
