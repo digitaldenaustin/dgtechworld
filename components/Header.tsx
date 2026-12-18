@@ -18,10 +18,10 @@ export function Header() {
       style={{ background: "linear-gradient(180deg,#11161f 0%,#0b0f16 100%)",
         paddingTop: "env(safe-area-inset-top)" }}>
       <div className="container flex h-16 items-center justify-between gap-3">
-        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="Digital Den Austin home">
+        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="DigitalDen home">
           <span className="rounded-[12px] ring-1 ring-white/20"><Logo size={40} /></span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[17px] font-bold tracking-tight">Digital Den Austin</span>
+            <span className="block truncate text-[17px] font-bold tracking-tight">DigitalDen</span>
             <span className="hidden text-[11px] font-medium text-slate-400 lg:block">
               {t("serving")}</span>
           </span>

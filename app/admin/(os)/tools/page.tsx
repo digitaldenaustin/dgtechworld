@@ -8,7 +8,7 @@ import { analytics, checklistFor, dealCompare, platformListing, type ListingPlat
 import { publishBlockers } from "@/lib/store";
 import type { PlatformListing } from "@/lib/types";
 
-const PLATFORMS: ListingPlatform[] = ["Facebook Marketplace","OfferUp","eBay","Swappa","Digital Den Austin"];
+const PLATFORMS: ListingPlatform[] = ["Facebook Marketplace","OfferUp","eBay","Swappa","DigitalDen"];
 const num = (v:string)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
 
 export default function ToolsPage(){

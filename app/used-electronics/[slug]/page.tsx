@@ -24,7 +24,7 @@ export default async function LandingPage({params}:{params:Promise<{slug:string}
   const items=page.category?products.filter(p=>p.category===page.category):[];
   const jsonLd=[{ "@context":"https://schema.org","@type":"WebPage",name:page.title,
       description:page.description,
-      about:{"@type":"Organization",name:"Digital Den Austin",
+      about:{"@type":"Organization",name:"DigitalDen",
         url:"https://www.dgtechworld.com",
         areaServed:SERVICE_AREAS.map(name=>({"@type":"City",name}))} },
     { "@context":"https://schema.org","@type":"FAQPage",

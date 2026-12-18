@@ -17,3 +17,6 @@ Updated 2026-12-17. Dev branch only; no external publishing/spend/production.
 lib/phase7.ts, app/admin/(os)/marketing/page.tsx, supabase/migrations/202612170013_phase7_content.sql, docs/PHASE7_TRACKER.md; assets in goal workspace Phase7/.
 ## Tests
 See commit; npm test + build.
+
+## Rebrand 2026-12-17 (owner directive)
+- Official brand **DigitalDen** everywhere (website/admin/metadata/JSON-LD/OG/templates/docs/assets); Austin only service-area/SEO/geo. Tagline unchanged. Catalog DigitalDen Inventory, ads DigitalDen Ads, admin DigitalDen OS, preferred FB username @DigitalDen. Domain dgtechworld.com + email unchanged. Historical migrations left as-is (applied history). Instagram deferred entirely. Thomas Gannon portfolio/assets not to be modified; new Page/portfolio plan prepared in goal Phase7/docs (pending approval).

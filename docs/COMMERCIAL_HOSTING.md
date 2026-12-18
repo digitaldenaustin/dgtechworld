@@ -6,7 +6,7 @@ file as a quote.
 
 ## Vercel
 - **Hobby plan is for personal/non-commercial use.** A business storefront
-  (Digital Den Austin selling electronics) requires **Vercel Pro**
+  (DigitalDen selling electronics) requires **Vercel Pro**
   (historically ~$20/user/month) for commercial use, plus usage overages.
 - Preview deployments on Hobby are fine for development/testing.
 - Mandatory recurring cost at production: **Vercel Pro seat(s)**.

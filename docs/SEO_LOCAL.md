@@ -1,6 +1,6 @@
 # Local SEO — Austin + 60-mile service area
 
-Brand: **Digital Den Austin**. Buy smarter. Sell easier.
+Brand: **DigitalDen**. Buy smarter. Sell easier.
 Serving Austin and surrounding communities within 60 miles: Austin, Round Rock,
 Pflugerville, Cedar Park, Georgetown, Leander, Hutto, Taylor, Manor, Elgin,
 Bastrop, Buda, Kyle, San Marcos, Killeen, Fort Hood, Temple, Harker Heights,

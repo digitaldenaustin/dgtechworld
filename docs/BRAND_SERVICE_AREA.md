@@ -1,7 +1,10 @@
-# Digital Den Austin — Brand & Service Area
+# DigitalDen — Brand & Service Area
 
 ## Hero / tagline (exact)
-- Brand name: **Digital Den Austin**
+- Brand name: **DigitalDen** (official; not "Digital Den Austin" — Austin appears only in service-area/SEO/geographic copy)
+- Facebook Page: DigitalDen · preferred username @DigitalDen (if available) · Meta portfolio: DigitalDen
+- Catalog: DigitalDen Inventory · Ad account: DigitalDen Ads · Admin: DigitalDen OS
+- Website: dgtechworld.com (domain/email unchanged)
 - Headline: **Buy smarter. Sell easier.**
 - Tagline: **Quality electronics. Competitive prices. Local transactions.**
 - Service line: **Serving Austin and surrounding communities within 60 miles.**
@@ -32,12 +35,12 @@ Canonical copy lives in `lib/brand.ts` (`SERVICE_AREAS`, `SERVICE_PHRASE`,
   inspection/testing allowed.
 
 ## Marketing templates
-- Short: "Digital Den Austin — Buy smarter. Sell easier. Serving Austin and
+- Short: "DigitalDen — Buy smarter. Sell easier. Serving Austin and
   surrounding communities within 60 miles."
 - Listing footer: "Cash only. No trades. No holds. First come, first served.
   Austin-area pickup — exact location shared once a pickup is arranged.
   Serving Austin and surrounding communities within 60 miles. Inspect and
   test before paying."
-- Sell post: "Selling your tech? Digital Den Austin buys locally — quality
+- Sell post: "Selling your tech? DigitalDen buys locally — quality
   electronics, competitive prices, local transactions across Austin and
   surrounding communities within 60 miles. Cash after inspection."

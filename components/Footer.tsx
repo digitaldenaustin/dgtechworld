@@ -12,7 +12,7 @@ export function Footer() {
         <div>
           <div className="flex items-center gap-3">
             <Logo size={36} />
-            <span className="text-lg font-bold tracking-tight">Digital Den Austin</span>
+            <span className="text-lg font-bold tracking-tight">DigitalDen</span>
           </div>
           <p className="muted mt-3 max-w-sm text-[15px]">
             {t("footerTagline")}</p>
@@ -35,7 +35,7 @@ export function Footer() {
             digitaldenaustin@gmail.com</a>
           <span className="muted">{t("cashLine")}</span>
           <span className="muted">{t("pickupNote")}</span>
-          <span className="faint mt-4 text-sm">© 2026 Digital Den Austin · dgtechworld.com</span>
+          <span className="faint mt-4 text-sm">© 2026 DigitalDen · dgtechworld.com</span>
         </div>
       </div>
       <div className="container border-t border-[var(--line)] py-6">

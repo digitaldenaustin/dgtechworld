@@ -1,4 +1,4 @@
-# Rollback — Digital Den OS Supabase
+# Rollback — DigitalDen OS Supabase
 
 > **2026-12-17 clean rebuild (003):** owner approved rebuilding the EMPTY
 > dev database. `202612170003_clean_rebuild.sql` drops only app-owned public

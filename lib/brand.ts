@@ -1,8 +1,13 @@
-/** Central geographic branding for Digital Den Austin.
+/** Central geographic branding for DigitalDen.
  *  One service area, no storefront address: exact pickup locations stay
  *  private until a transaction is arranged. Nothing here should imply
  *  multiple physical stores or delivery. */
-export const BRAND_NAME = "Digital Den Austin";
+export const BRAND_NAME = "DigitalDen";
+export const FACEBOOK_USERNAME = "@ShopDigitalDen"; // preferred, subject to availability/approval
+export const CATALOG_NAME = "DigitalDen Inventory";
+export const AD_ACCOUNT_NAME = "DigitalDen Ads";
+export const ADMIN_NAME = "DigitalDen OS";
+export const WEBSITE = "dgtechworld.com";
 export const SERVICE_PHRASE = "Serving Austin and surrounding communities";
 export const SERVICE_RADIUS = "within a 60-mile radius of Austin";
 export const SERVICE_PHRASE_WITH_RADIUS =

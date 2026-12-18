@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="card mx-auto max-w-lg p-8 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-[13px] text-lg font-bold text-white"
           style={{ background: "linear-gradient(145deg,#2563eb,#1e40af)" }}>D</span>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight">Digital Den OS isn&apos;t set up yet</h1>
+        <h1 className="mt-5 text-2xl font-bold tracking-tight">DigitalDen OS isn&apos;t set up yet</h1>
         <p className="muted mt-3 leading-7">
           The dashboard is locked until the owner account is connected.
           {process.env.NODE_ENV === "development" && (

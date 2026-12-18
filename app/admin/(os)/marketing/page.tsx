@@ -157,7 +157,7 @@ export default function MarketingPage(){
       x.drawImage(img,(W-img.width*scale)/2,0,img.width*scale,img.height*scale);
     }catch{ setMsg("Photo could not be drawn (CORS) — graphic generated without photo."); } }
     x.fillStyle="rgba(11,15,22,.92)"; x.fillRect(0,H*0.66,W,H*0.34);
-    x.fillStyle="#f5b301"; x.font="700 34px system-ui"; x.fillText("DIGITAL DEN AUSTIN",48,H*0.71);
+    x.fillStyle="#f5b301"; x.font="700 34px system-ui"; x.fillText("DIGITALDEN",48,H*0.71);
     x.fillStyle="#fff"; x.font="800 54px system-ui";
     x.fillText(product.title.slice(0,34),48,H*0.77);
     x.font="800 72px system-ui"; x.fillStyle="#60a5fa";

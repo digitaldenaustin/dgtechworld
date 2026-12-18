@@ -5,7 +5,7 @@ No production changes until owner explicitly approves. Dev/preview stays on
 
 ## Architecture
 - **Separate production Supabase project** (new project, e.g.
-  `digital-den-austin-prod`, US region near Austin). Dev data never copied
+  `digitalden-prod`, US region near Austin). Dev data never copied
   except owner-confirmed real inventory.
 - Apply migrations 001→004 fresh; verify schema/policies/RLS exactly as dev.
 - Vercel **Production** env vars only: `NEXT_PUBLIC_SUPABASE_URL`,

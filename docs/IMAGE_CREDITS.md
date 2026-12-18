@@ -6,7 +6,7 @@ stock (labeled "Illustrative photo"). Product cards/pages always use
 photographs of the exact individual device being sold.
 
 Hero + 8 category images are **original AI-generated photorealistic
-studio assets** created for Digital Den Austin on 2026-12-17 (no
+studio assets** created for DigitalDen on 2026-12-17 (no
 third-party photography), stored in `public/images/marketing/` as
 1600×1200 WebP (quality 80, 31–73 KB each). Visually inspected
 (contact sheet): current-generation flagship designs, consistent

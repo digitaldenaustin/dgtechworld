@@ -17,7 +17,7 @@ export async function generateMetadata({ params }:{params:Promise<{slug:string}>
   const p = await getPublicProduct(slug);
   if (!p) return { title: "Product not found" };
   const url = `https://www.dgtechworld.com/products/${p.slug}`;
-  return { title: `${p.title} — ${formatPrice(p.price)} | Digital Den Austin`,
+  return { title: `${p.title} — ${formatPrice(p.price)} | DigitalDen`,
     description: `${p.summary} Serving Austin and surrounding communities within 60 miles, including Round Rock, Leander, San Marcos and Killeen. Austin-area pickup; inspect and test before paying.`,
     alternates: { canonical: url },
     openGraph: { title: p.title, description: p.summary, url, type: "website",
@@ -38,7 +38,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       availability: product.status==="available"
         ? "https://schema.org/InStock" : "https://schema.org/LimitedAvailability",
       url:`https://www.dgtechworld.com/products/${product.slug}`,
-      seller: { "@type":"Organization", name:"Digital Den Austin",
+      seller: { "@type":"Organization", name:"DigitalDen",
         url:"https://www.dgtechworld.com",
         areaServed: SERVICE_AREAS.map(name => ({ "@type":"City", name })) } } };
   const unlocked = /no sim restrictions/i.test(product.carrierLock ?? "");

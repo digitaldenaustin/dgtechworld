@@ -110,8 +110,8 @@ export function referralSummary(customers:Customer[], sales:Sale[]){
 export function socialCaption(p:Product, lang:"en"|"es", format:"post"|"story"|"promo"){
   const price=p.price!=null?`$${p.price}`:(lang==="es"?"Precio por mensaje":"Message for price");
   const unlock=/no sim restrictions/i.test(p.carrierLock??"");
-  if(lang==="es") return `${format==="story"?"¡Disponible ahora! ":""}${p.title} — ${price}\nCondición: ${p.condition}${p.batteryHealth?` · Batería ${p.batteryHealth}`:""}${unlock?"\nDesbloqueado para todas las compañías — Sin restricciones de SIM.":""}\nProbado, fotos del artículo exacto. Recogida en el área de Austin (60 millas); inspecciona y prueba antes de pagar. Efectivo, precio firme.\n#AustinTX #ElectrónicaUsada #DigitalDenAustin`;
-  return `${format==="story"?"Available now! ":""}${p.title} — ${price}\nCondition: ${p.condition}${p.batteryHealth?` · Battery ${p.batteryHealth}`:""}${unlock?"\nFactory unlocked for all carriers — No SIM Restrictions.":""}\nTested, exact-item photos. Austin-area pickup within 60 miles; inspect and test before paying. Cash, firm price.\n#AustinTX #UsedElectronics #DigitalDenAustin`;
+  if(lang==="es") return `${format==="story"?"¡Disponible ahora! ":""}${p.title} — ${price}\nCondición: ${p.condition}${p.batteryHealth?` · Batería ${p.batteryHealth}`:""}${unlock?"\nDesbloqueado para todas las compañías — Sin restricciones de SIM.":""}\nProbado, fotos del artículo exacto. Recogida en el área de Austin (60 millas); inspecciona y prueba antes de pagar. Efectivo, precio firme.\n#AustinTX #ElectrónicaUsada #DigitalDen`;
+  return `${format==="story"?"Available now! ":""}${p.title} — ${price}\nCondition: ${p.condition}${p.batteryHealth?` · Battery ${p.batteryHealth}`:""}${unlock?"\nFactory unlocked for all carriers — No SIM Restrictions.":""}\nTested, exact-item photos. Austin-area pickup within 60 miles; inspect and test before paying. Cash, firm price.\n#AustinTX #UsedElectronics #DigitalDen`;
 }
 export function weeklyCalendar(products:Product[]){
   const avail=products.filter(p=>p.isPublished&&p.status==="available"&&!p.isTestData);
@@ -148,8 +148,8 @@ export const LANDING_PAGES: LandingPage[] = [
    {q:"How fast do I get an offer?",a:"After you submit complete details and photos, you receive a straightforward local offer; final price is confirmed after inspection."},
    {q:"What do you buy?",a:"Phones, tablets, gaming consoles, MacBooks/laptops, cameras, drones, VR, smartwatches, audio and other consumer electronics."},
    {q:"Where do we meet?",a:"Austin-area pickup within our 60-mile service area; exact location is arranged privately once an offer is accepted."}]},
- {slug:"round-rock-electronics",title:"Used Electronics in Round Rock, TX — Digital Den Austin",
+ {slug:"round-rock-electronics",title:"Used Electronics in Round Rock, TX — DigitalDen",
   heading:"Used electronics near Round Rock",description:"Tested phones, PS5 consoles, MacBooks and cameras serving Round Rock and surrounding communities within 60 miles of Austin.",
-  intro:"Digital Den Austin serves Round Rock, Pflugerville, Cedar Park, Georgetown, Leander and Hutto with tested electronics, exact-item photos and local pickup arranged privately.",faqs:faq("device")},
+  intro:"DigitalDen serves Round Rock, Pflugerville, Cedar Park, Georgetown, Leander and Hutto with tested electronics, exact-item photos and local pickup arranged privately.",faqs:faq("device")},
 ];
 export const landingBySlug=(slug:string)=>LANDING_PAGES.find(p=>p.slug===slug);

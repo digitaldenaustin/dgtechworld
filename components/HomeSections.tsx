@@ -41,7 +41,7 @@ export function HomeSections({ products }:{products:Product[]}) {
       </div>
       <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
         <div className="relative z-10">
-          <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">Digital Den Austin</p>
+          <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">DigitalDen</p>
           <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[48px]">{t("heroTitle")}</h1>
           <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">

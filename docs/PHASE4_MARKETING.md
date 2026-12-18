@@ -21,7 +21,7 @@ created, paid services, external listings, or production without approval.
 - GBP requires a real business presence customers can visit OR a service-area
   business that travels to customers, with a verifiable address (can be hidden
   for service-area businesses) and compliance with Google guidelines.
-- Digital Den Austin is pickup-by-arrangement with private exact location:
+- DigitalDen is pickup-by-arrangement with private exact location:
   likely service-area setup, address hidden, service area = Austin + 60mi
   communities. Risks: verification may require video/mail proof; using a
   home address publicly is a privacy decision for the owner.

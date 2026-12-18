@@ -1,7 +1,7 @@
 {
-  "name": "Digital Den OS",
-  "short_name": "Digital Den",
-  "description": "Digital Den Austin \u2014 Buy smarter. Sell easier. Serving Austin and surrounding communities within 60 miles.",
+  "name": "DigitalDen OS",
+  "short_name": "DigitalDen",
+  "description": "DigitalDen \u2014 Buy smarter. Sell easier. Serving Austin and surrounding communities within 60 miles.",
   "id": "/admin",
   "start_url": "/admin",
   "scope": "/",

@@ -51,7 +51,7 @@ export function AdminShell({ email, mode, children }:
           <div className="flex items-center gap-3 px-2">
             <Logo size={40} />
             <span className="leading-tight">
-              <span className="block font-bold tracking-tight">Digital Den OS</span>
+              <span className="block font-bold tracking-tight">DigitalDen OS</span>
               <span className="faint block text-[12px] font-medium">
                 {isDev && mode === "dev" ? "Development" : "Serving Austin and surrounding communities"}</span>
             </span>
@@ -87,7 +87,7 @@ export function AdminShell({ email, mode, children }:
               <span className="flex items-center gap-2.5">
                 <span className="grid h-8 w-8 place-items-center rounded-[9px] text-sm font-bold text-white"
                   style={{ background: "linear-gradient(145deg,#2563eb,#1e40af)" }}>D</span>
-                <b className="tracking-tight">Digital Den OS</b>
+                <b className="tracking-tight">DigitalDen OS</b>
               </span>
               {themeBtn}
             </div>

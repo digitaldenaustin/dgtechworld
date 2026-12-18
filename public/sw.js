@@ -1,4 +1,4 @@
-/* Digital Den OS service worker: installability + offline shell only.
+/* DigitalDen OS service worker: installability + offline shell only.
    Never caches admin pages, API/auth, or Supabase responses — business data
    must always come from the network. */
 const CACHE = "digital-den-v2";

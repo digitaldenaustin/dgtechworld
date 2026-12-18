@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export Digital Den OS database. Requires DATABASE_URL for the target project
+# Export DigitalDen OS database. Requires DATABASE_URL for the target project
 # (Supabase dashboard -> Settings -> Database). Never commit the output.
 set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL first (dev or prod, be deliberate)}"

@@ -1,4 +1,4 @@
-# Digital Den Austin Roadmap
+# DigitalDen Roadmap
 
 ## Phase 1 — Storefront foundation
 - Next.js storefront

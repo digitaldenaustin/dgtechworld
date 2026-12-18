@@ -1,4 +1,4 @@
-# Backup & Recovery — Digital Den OS
+# Backup & Recovery — DigitalDen OS
 
 ## What to back up
 1. **Database** (products, sales, purchases, expenses, customers, listings,

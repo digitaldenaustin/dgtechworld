@@ -1,4 +1,4 @@
-// Database types for the clean Digital Den OS schema
+// Database types for the clean DigitalDen OS schema
 // (supabase/migrations/202612170003_clean_rebuild.sql + 202612170004_phase2.sql).
 // Hand-generated to mirror that migration; regenerate with
 // `supabase gen types typescript --project-id bxjrsaeklxcxgetyyfdc`

@@ -19,7 +19,7 @@ export const TESTING_CHECKLISTS: Record<string,string[]> = {
 };
 export const checklistFor = (cat:string) => TESTING_CHECKLISTS[cat] ?? TESTING_CHECKLISTS.Other;
 
-export type ListingPlatform = "Facebook Marketplace"|"OfferUp"|"eBay"|"Swappa"|"Digital Den Austin";
+export type ListingPlatform = "Facebook Marketplace"|"OfferUp"|"eBay"|"Swappa"|"DigitalDen";
 /** Per-platform listing copy EN/ES from verified product facts only.
  *  Price: owner's asking price; eBay suggestion grosses up est. fees so
  *  net ≈ local price (labeled estimate, owner confirms). */

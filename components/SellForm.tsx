@@ -114,7 +114,7 @@ export function SellForm() {
         <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="input"
           onChange={e=>setPhotos(Array.from(e.target.files??[]).slice(0,6))}/>
         {photos.length>0 && <span className="text-sm text-[var(--text-3)]">{photos.map(f=>f.name).join(", ")}</span>}
-        <span className="text-xs text-[var(--text-3)]">Up to 6 photos, 5MB each. Photos are stored privately and only seen by Digital Den Austin.</span></label>
+        <span className="text-xs text-[var(--text-3)]">Up to 6 photos, 5MB each. Photos are stored privately and only seen by DigitalDen.</span></label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"
         className="hidden" placeholder="Leave blank"/>
       <label className="grid gap-1"><span className="label">Anything else we should know?</span>

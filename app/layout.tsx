@@ -5,20 +5,20 @@ import { HERO_HEADLINE, HERO_TAGLINE, SERVICE_PHRASE_WITH_RADIUS } from "@/lib/b
 const SITE = "https://www.dgtechworld.com";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `Digital Den Austin | ${HERO_HEADLINE}`,
-           template: "%s | Digital Den Austin" },
+  title: { default: `DigitalDen | ${HERO_HEADLINE}`,
+           template: "%s | DigitalDen" },
   description: `${HERO_TAGLINE} Shop tested pre-owned iPhones, PS5 consoles, MacBooks, cameras and electronics. ${SERVICE_PHRASE_WITH_RADIUS} Inspect and test before paying.`,
   alternates: { canonical: "/" },
   manifest: "/manifest.webmanifest",
-  applicationName: "Digital Den OS",
-  appleWebApp: { capable: true, title: "Digital Den", statusBarStyle: "black-translucent" },
+  applicationName: "DigitalDen OS",
+  appleWebApp: { capable: true, title: "DigitalDen", statusBarStyle: "black-translucent" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
            apple: [{ url: "/apple-icon", sizes: "180x180" }] },
-  openGraph: { type: "website", siteName: "Digital Den Austin", url: SITE,
-    title: `Digital Den Austin | ${HERO_HEADLINE}`,
+  openGraph: { type: "website", siteName: "DigitalDen", url: SITE,
+    title: `DigitalDen | ${HERO_HEADLINE}`,
     description: `${HERO_TAGLINE} Tested used electronics with honest condition notes. ${SERVICE_PHRASE_WITH_RADIUS}` },
   twitter: { card: "summary_large_image",
-    title: "Digital Den Austin", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}` },
+    title: "DigitalDen", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}` },
   robots: { index: true, follow: true },
   // Google Search Console: set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in
   // Vercel env (owner-provided token) — no code change needed to verify.

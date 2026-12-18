@@ -1,6 +1,6 @@
 # dgtechworld
 
-Digital Den Austin — Buy smarter. Sell easier.
+DigitalDen — Buy smarter. Sell easier.
 Quality electronics. Competitive prices. Local transactions.
 Serving Austin and surrounding communities within 60 miles.
 Marketplace built with Next.js, TypeScript and Tailwind CSS.
@@ -27,7 +27,7 @@ Copy `.env.example` to `.env.local` when Supabase integration begins.
 ## Deployment
 Connect this GitHub repository to Vercel. Every push to `main` will create a production deployment.
 
-## Digital Den OS (branch `development/digital-den-os`, local only)
+## DigitalDen OS (branch `development/digital-den-os`, local only)
 Admin dashboard at `/admin`, Supabase schema/migrations in `supabase/`,
 security inspection in `docs/SECURITY_INSPECTION.md`, workflow demo in
 `docs/WORKFLOW_DEMO.md`. No push/merge/deploy without owner approval.

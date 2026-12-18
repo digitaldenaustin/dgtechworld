@@ -1,4 +1,4 @@
-# Supabase — Digital Den OS
+# Supabase — DigitalDen OS
 
 > **Status update (2026-12-17, clean rebuild):** owner approved rebuilding
 > the EMPTY dev database. Migration sequence: `001_init` (applied, 88
