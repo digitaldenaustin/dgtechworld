@@ -330,7 +330,7 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests"|"saved_searches"|"sourcing_deals"|"price_comps"|"notification_prefs";
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests"|"saved_searches"|"sourcing_deals"|"price_comps"|"notification_prefs"|"pickup_requests"|"sell_submissions";
 async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
@@ -511,4 +511,4 @@ export const prefsToRow=(p:NotificationPrefs)=>({ aging:p.aging,
   daily_summary:p.dailySummary, weekly_report:p.weeklyReport,
   price_drops:p.priceDrops, frequency:p.frequency });
 export const syncPrefs=(id:string,p:NotificationPrefs)=>
-  syncRow("notification_prefs",id,prefsToRow(p));
+  syncRow("notification_prefs",id,prefsToRow(p));export const syncInquiryStatus=(kind:"sell"|"pickup",id:string,status:string)=>syncRow(kind==="sell"?"sell_submissions":"pickup_requests",id,{status});
