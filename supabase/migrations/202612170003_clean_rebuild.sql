@@ -56,21 +56,29 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------
--- 1) Drop application-owned objects (storage policies first: they depend on
---    is_admin() / is_published_image()).
+-- 1) Drop application-owned objects. Policies FIRST, dynamically: legacy
+--    policy names vary (live DB had e.g. product_images_published_read on
+--    storage.objects depending on is_published_image(text), which blocked
+--    dropping that function on the first 003 attempt). Enumerating names is
+--    fragile, so drop EVERY policy on storage.objects and EVERY policy in
+--    the public schema, whatever they are called. Secure policies are
+--    recreated below. This touches policies only — managed auth/storage
+--    schemas, buckets and objects are not deleted.
 -- ----------------------------------------------------------------------------
-drop policy if exists product_images_admin_delete  on storage.objects;
-drop policy if exists product_images_admin_insert  on storage.objects;
-drop policy if exists product_images_admin_update  on storage.objects;
-drop policy if exists product_images_public_select on storage.objects;
-drop policy if exists sell_submissions_admin_delete on storage.objects;
-drop policy if exists sell_submissions_admin_select on storage.objects;
-drop policy if exists sell_submissions_public_insert on storage.objects;
--- names this migration creates (so a rerun is clean)
-drop policy if exists product_images_admin_all   on storage.objects;
-drop policy if exists product_images_sign_published on storage.objects;
-drop policy if exists sell_photos_admin_all      on storage.objects;
-drop policy if exists sell_photos_public_insert  on storage.objects;
+do $$
+declare
+  p record;
+begin
+  for p in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where (schemaname = 'storage' and tablename = 'objects')
+       or schemaname = 'public'
+  loop
+    execute format('drop policy if exists %I on %I.%I',
+                   p.policyname, p.schemaname, p.tablename);
+  end loop;
+end $$;
 
 drop view if exists public.public_products;
 
