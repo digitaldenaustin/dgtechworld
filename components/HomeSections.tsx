@@ -4,7 +4,7 @@ import Image from "next/image";
 import { MapPin, ClipboardCheck, Eye, ArrowRight, BadgePercent, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { useLang } from "@/components/Language";
-import { CATEGORY_TILES, HERO_TILES } from "@/lib/categoryPhotos";
+import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
 import type { Product } from "@/lib/types";
 import { SERVICE_AREA_LIST } from "@/lib/brand";
 
@@ -48,12 +48,9 @@ export function HomeSections({ products }:{products:Product[]}) {
             <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
         </div>
         <div className="relative overflow-hidden rounded-[20px] bg-[#0b1220]">
-          <div className="grid aspect-[16/10] grid-cols-3 grid-rows-2 gap-1.5 p-1.5">
-            {HERO_TILES.map((src,i)=>(
-              <Image key={src} src={src} alt="" priority={i===0} width={900} height={675}
-                sizes="(max-width:768px) 33vw, 20vw"
-                className={`h-full w-full rounded-[14px] object-cover saturate-[.88] contrast-[1.05] ${i===0?"col-span-1 row-span-2":""}`}/>))}
-          </div>
+          <Image src={HERO_IMG} alt="" priority width={1600} height={1200}
+            sizes="(max-width:768px) 100vw, 55vw"
+            className="aspect-[16/10] w-full object-cover"/>
           <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
             {t("illustrative")}</span>
         </div>
@@ -68,7 +65,7 @@ export function HomeSections({ products }:{products:Product[]}) {
             className="group relative overflow-hidden rounded-[18px] bg-[#101828] shadow-[var(--shadow)]">
             <Image src={c.img} alt={c.alt} loading="lazy" width={900} height={675}
               sizes="(max-width:640px) 50vw, 25vw"
-              className="aspect-[4/3] w-full object-cover saturate-[.88] contrast-[1.05] opacity-95 transition duration-300 group-hover:scale-[1.04]"/>
+              className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
               <span className="flex items-center justify-between gap-2 font-semibold tracking-tight text-white">
                 {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>

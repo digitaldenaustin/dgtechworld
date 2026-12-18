@@ -1,28 +1,22 @@
-/** Illustrative marketing photography (NOT inventory photos, not a claim
- *  of availability of any specific model). Photorealistic flagship-style
- *  studio photos from Unsplash (Unsplash License: commercial use, no
- *  attribution required; provenance in docs/IMAGE_CREDITS.md). Visually
- *  inspected 2026-12-17: no hands, no cartoons, no watermarks, no
- *  lifestyle clutter. next/image serves AVIF/WebP responsive srcset. */
+/** Illustrative marketing imagery (NOT inventory photos, not a claim of
+ *  availability of any specific model). Original AI-generated
+ *  photorealistic studio assets (public/images/marketing/*.webp,
+ *  1600x1200, WebP q80), visually inspected 2026-12-17: current flagship
+ *  designs, charcoal studio, no hands/desks/clutter/logos/text.
+ *  Provenance: docs/IMAGE_CREDITS.md. Product listings always use
+ *  photographs of the individual device being sold. */
 export interface CategoryTile { key:string; labelKey:string; img:string; alt:string; }
-const u=(id:string,w=900)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 export const CATEGORY_TILES: CategoryTile[]=[
- {key:"Phones",labelKey:"Smartphones",alt:"Flagship smartphone studio photography",img:u("photo-1607936854279-55e8a4c64888")},
- {key:"Gaming",labelKey:"GamingConsoles",alt:"PlayStation 5 console studio photography",img:u("photo-1606813907291-d86efa9b94db")},
- {key:"Computers",labelKey:"LaptopsComputers",alt:"MacBook Pro studio photography",img:u("photo-1541807084-5c52b6b3adef")},
- {key:"Cameras",labelKey:"CamerasDrones",alt:"Sony mirrorless camera studio photography",img:u("photo-1516035069371-29a1b244cc32")},
- {key:"Tablets",labelKey:"Tablets",alt:"iPad Pro with stylus photography",img:u("photo-1544244015-0df4b3ffc6b0")},
- {key:"Wearables",labelKey:"Smartwatches",alt:"Apple Watch studio photography",img:u("photo-1624096104992-9b4fa3a279dd")},
- {key:"Audio",labelKey:"AudioAccessories",alt:"Premium wireless earbuds studio photography",img:u("photo-1572569511254-d8f925fe2cbb")},
- {key:"VR",labelKey:"VrGlasses",alt:"Meta Quest VR headset photography",img:u("photo-1622979135225-d2ba269cf1ac")},
+ {key:"Phones",labelKey:"Smartphones",alt:"Flagship smartphones studio photography",img:"/images/marketing/category-smartphones.webp"},
+ {key:"Gaming",labelKey:"GamingConsoles",alt:"Flagship gaming consoles studio photography",img:"/images/marketing/category-gaming.webp"},
+ {key:"Computers",labelKey:"LaptopsComputers",alt:"Premium laptop studio photography",img:"/images/marketing/category-laptops.webp"},
+ {key:"Cameras",labelKey:"CamerasDrones",alt:"Mirrorless camera and drone studio photography",img:"/images/marketing/category-cameras.webp"},
+ {key:"Tablets",labelKey:"Tablets",alt:"Tablet with keyboard and stylus studio photography",img:"/images/marketing/category-tablets.webp"},
+ {key:"Wearables",labelKey:"Smartwatches",alt:"Titanium smartwatch with orange band studio photography",img:"/images/marketing/category-smartwatches.webp"},
+ {key:"Audio",labelKey:"AudioAccessories",alt:"Premium over-ear headphones and earbuds studio photography",img:"/images/marketing/category-audio.webp"},
+ {key:"VR",labelKey:"VrGlasses",alt:"VR headset and smart glasses studio photography",img:"/images/marketing/category-vr.webp"},
 ];
-/** Cohesive hero collage: flagship phone, MacBook Pro, PS5, Watch, Quest
- *  in one consistent charcoal-graded grid. Illustrative only. */
-export const HERO_TILES=[
- u("photo-1607936854279-55e8a4c64888",900),
- u("photo-1541807084-5c52b6b3adef",900),
- u("photo-1606813907291-d86efa9b94db",900),
- u("photo-1624096104992-9b4fa3a279dd",900),
- u("photo-1622979135225-d2ba269cf1ac",900),
-];
-export const HERO_IMG=HERO_TILES[0];
+/** Single dedicated hero image: flagship phone, laptop, console,
+ *  titanium watch and VR headset in one charcoal studio composition. */
+export const HERO_IMG="/images/marketing/hero.webp";
+export const HERO_TILES=[HERO_IMG];
