@@ -31,8 +31,10 @@ export function Footer() {
         </nav>
         <div className="grid content-start gap-2.5 text-[15px]">
           <span className="label mb-1">{t("contact")}</span>
-          <a href={CONTACT.tel} className="font-medium hover:text-[var(--brand)]">{lang==="es"?"Llamar":"Call"} {CONTACT.phoneDisplay}</a><a href={smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")} className="font-medium hover:text-[var(--brand)]">{lang==="es"?"Escríbenos":"Text Us"} {CONTACT.phoneDisplay}</a><a href={CONTACT.mailto} className="font-medium hover:text-[var(--brand)]">
+          <a href={CONTACT.tel} className="font-medium hover:text-[var(--brand)]">{lang === "es" ? "Llamar" : "Call"} {CONTACT.phoneDisplay}</a><a href={smsLink(lang === "es" ? "Hola, tengo una pregunta." : "Hi, I have a question.")} className="font-medium hover:text-[var(--brand)]">{lang === "es" ? "Escríbenos" : "Text Us"} {CONTACT.phoneDisplay}</a><a href={CONTACT.mailto} className="font-medium hover:text-[var(--brand)]">
             {CONTACT.email}</a>
+          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className="font-medium hover:text-[var(--brand)]">Facebook</a>
+          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" className="font-medium hover:text-[var(--brand)]">Instagram @shopdigitaldenatx</a>
           <span className="muted">{t("cashLine")}</span>
           <span className="muted">{t("pickupNote")}</span>
           <span className="faint mt-4 text-sm">© 2026 DigitalDen · dgtechworld.com</span>
