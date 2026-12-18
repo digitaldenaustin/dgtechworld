@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+const QUICK = [["/admin/sales#add-purchase","＋ Purchase"],["/admin/inventory#quick-add","＋ Product"],
+  ["/admin/sales#record-sale","Record Sale"],["/admin/expenses#add-expense","＋ Expense"],
+  ["/admin/inventory#listing-generator","Generate Listing"]];
 const NAV = [["/admin","Dashboard"],["/admin/inventory","Inventory"],
   ["/admin/sales","Sales & Purchases"],["/admin/expenses","Expenses"],
   ["/admin/customers","Customers"],["/admin/ads","Advertising"],["/","View storefront"]];
@@ -21,7 +24,12 @@ export function AdminShell({ email, mode, children }:
           <div className="text-xl font-black">Digital Den OS</div>
           <div className="mt-1 text-xs font-bold uppercase tracking-widest text-blue-600">
             {mode==="dev"?"Local dev mode":"Supabase admin"}</div>
-          <nav className="mt-8 grid gap-1">
+          <div className="mt-6 grid gap-1">
+            <div className="label">Quick actions</div>
+            {QUICK.map(([href,label])=>(
+              <Link key={href} href={href} className="rounded-xl bg-blue-50 px-3 py-2 font-bold text-blue-700 hover:bg-blue-100 dark:bg-slate-800 dark:text-blue-300">{label}</Link>))}
+          </div>
+          <nav className="mt-6 grid gap-1">
             {NAV.map(([href,label])=>(
               <Link key={href} href={href}
                 className={`rounded-xl px-3 py-2.5 font-bold ${path===href?"bg-blue-600 text-white":"hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
@@ -45,7 +53,13 @@ export function AdminShell({ email, mode, children }:
                   {label}</Link>))}
             </nav>
           </header>
-          <main className="p-4 md:p-8">{children}</main>
+          <main className="p-4 pb-24 md:p-8 md:pb-8">{children}</main>
+          <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/97 pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900/97 md:hidden">
+            {QUICK.map(([href,label])=>(
+              <Link key={href} href={href}
+                className="px-1 py-3 text-center text-[11px] font-black leading-tight text-blue-700 dark:text-blue-300">
+                {label.replace("Generate ","")}</Link>))}
+          </nav>
         </div>
       </div>
     </div>);

@@ -1,15 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useAdminData, uid } from "@/lib/store";
-import { money, saleNetProfit, agingBucket } from "@/lib/calc";
+import { money, saleNetProfit, agingBucket, profitSummaries } from "@/lib/calc";
+import { downloadCsv } from "@/lib/csv";
 import { BarChart } from "@/components/Charts";
 import type { Product } from "@/lib/types";
 export default function Dashboard() {
   const { data, update, ready, source, error } = useAdminData();
   if (!ready) return <p className="font-bold">Loading dashboard…</p>;
-  const avail = data.products.filter(p=>p.status==="available");
+  const isVerified = (p:typeof data.products[0]) =>
+    p.status!=="pending_verification" && p.costVerified && p.availabilityVerified;
+  const avail = data.products.filter(p=>p.status==="available"&&isVerified(p));
+  const unverified = data.products.filter(p=>!isVerified(p)&&p.status!=="sold"&&p.status!=="archived");
   const invValue = avail.reduce((s,p)=>s+(p.price??0),0);
-  const costValue = data.products.filter(p=>p.status!=="sold")
+  const unverifiedValue = unverified.reduce((s,p)=>s+(p.price??0),0);
+  const costValue = data.products.filter(p=>p.status!=="sold"&&isVerified(p))
     .reduce((s,p)=>s+(p.purchaseCost??0),0);
   const revenue = data.sales.reduce((s,x)=>s+x.salePrice,0);
   const profit = data.sales.reduce((s,x)=>s+saleNetProfit(x),0);
@@ -39,8 +44,12 @@ export default function Dashboard() {
       purchases:[{id:uid(),productId:demo.id,productTitle:demo.title,
         date:demo.purchaseDate!,cost:260,source:"TEST DEMO",isTestData:true},...data.purchases] });
   }
+  const summaries = profitSummaries(data.sales, data.expenses, data.ads);
+  const agingAlerts = [3,7,14,21,30].map(d=>({days:d,
+    count:aging.filter(x=>(x.a.days??0)>=d).length})).filter(x=>x.count>0);
   const cards:[string,string][] = [
-    ["Available inventory value",money(invValue)],["Capital in stock (cost)",money(costValue)],
+    ["Confirmed inventory value",money(invValue)],["Capital in stock (verified cost)",money(costValue)],
+    ["Unverified imports (excluded)",`${unverified.length} items · ${money(unverifiedValue)} asking`],
     ["Available / total items",`${avail.length} / ${data.products.length}`],
     ["Revenue (recorded sales)",money(revenue)],["Net profit (sales)",money(profit)],
     ["Expenses",money(expenses)],["Ad spend",money(adSpend)],
@@ -60,6 +69,36 @@ export default function Dashboard() {
       {cards.map(([k,v])=>(<div key={k} className="card p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="text-xs font-black uppercase tracking-wide text-slate-500">{k}</div>
         <div className="mt-2 text-2xl font-black">{v}</div></div>))}
+    </div>
+    <div className="card p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-black">Profit summaries (sales net − expenses − ad spend)</h3>
+        <div className="flex flex-wrap gap-1">
+          <button className="btn-ghost" onClick={()=>downloadCsv("inventory.csv",
+            data.products.map(p=>({title:p.title,slug:p.slug,status:p.status,
+              published:p.isPublished,price:p.price??"",cost:p.purchaseCost??"",
+              repair:p.repairCost??0,accessories:p.accessoriesCost??0,
+              transport:p.transportCost??0,advertising:p.advertisingCost??0,
+              listing_date:p.listingDate??"",serial_imei:p.serialImeiPrivate??""})))}>Inventory CSV</button>
+          <button className="btn-ghost" onClick={()=>downloadCsv("sales.csv",
+            data.sales.map(s=>({date:s.saleDate,product:s.productTitle,platform:s.platform,
+              sale_price:s.salePrice,cost_basis:s.costBasis,fees:s.fees,shipping:s.shippingCost,
+              tax:s.tax??0,packaging:s.packagingCost,other:s.otherExpenses,
+              net_profit:saleNetProfit(s)})))}>Sales CSV</button>
+          <button className="btn-ghost" onClick={()=>downloadCsv("expenses.csv",
+            data.expenses.map(e=>({date:e.date,category:e.category,vendor:e.vendor??"",
+              amount:e.amount,product_id:e.productId??"",notes:e.notes??""})))}>Expenses CSV</button>
+        </div></div>
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summaries.map(s=>(<div key={s.label} className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800">
+          <div className="label">{s.label}</div>
+          <div className={`mt-1 text-xl font-black ${s.net<0?"text-red-600":"text-emerald-600"}`}>{money(s.net)}</div>
+          <div className="text-xs text-slate-500">{s.salesCount} sales · rev {money(s.revenue)}
+            · exp {money(s.expenses)} · ads {money(s.adSpend)}</div></div>))}
+      </div>
+      {agingAlerts.length>0&&<p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 dark:bg-slate-800 dark:text-amber-300">
+        Aging alerts: {agingAlerts.map(a=>`${a.count} item(s) ${a.days}+ days`).join(" · ")}
+        {" "}— day 3 listing quality, 7 pricing, 14 channel/price, 21 wholesale, 30 justify holding.</p>}
     </div>
     <div className="grid gap-4 lg:grid-cols-2">
       <BarChart title="Revenue by month" data={byMonth(s=>s.salePrice)}/>

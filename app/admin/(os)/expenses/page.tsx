@@ -10,7 +10,7 @@ export default function Page(){
   return (<div className="grid gap-6">
     <div><h1 className="text-3xl font-black">Expenses</h1>
     <p className="font-bold text-slate-500">{money(items.reduce((s,x)=>s+x.amount,0))} total recorded</p></div>
-    <form className="card grid gap-3 p-5 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3"
+    <form id="add-expense" className="card grid gap-3 p-5 scroll-mt-24 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3"
       onSubmit={async e=>{e.preventDefault();
         const record={id:uid(),...Object.fromEntries(
           [["category","Category","text"],["vendor","Vendor","text"],["amount","Amount $","number"],["notes","Notes","text"]].map(([k,,type])=>[k,type==="number"?Number(f[k]||0):type==="checkbox"?f[k]==="on":(f[k]||undefined)])),

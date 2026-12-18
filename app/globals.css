@@ -33,3 +33,11 @@ button, input, select, textarea { font: inherit; }
 .dark .btn-ghost{background:#0f172a;color:#e2e8f0;border-color:#334155}
 .label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .dark body{background:#020617;color:#e2e8f0}
+
+/* Phase 2 mobile: 16px inputs stop iOS auto-zoom; 44px tap targets */
+@media (max-width:767px){
+  .input{font-size:16px;min-height:44px}
+  .btn,.btn-ghost{min-height:44px;align-items:center}
+  .card{border-radius:18px}
+  table{font-size:14px}
+}

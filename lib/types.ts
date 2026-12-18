@@ -1,4 +1,4 @@
-export type ProductStatus = "available"|"pending"|"sold"|"reserved"|"testing"|"repair"|"parts_only"|"not_listed"|"archived";
+export type ProductStatus = "draft"|"pending_verification"|"available"|"pending"|"sold"|"reserved"|"testing"|"repair"|"parts_only"|"not_listed"|"archived";
 export interface Product {
   id: string; slug: string; title: string; shortTitle: string;
   category: string; brand: string; model?: string; storage?: string; color?: string;
@@ -12,18 +12,20 @@ export interface Product {
   // private (admin only; absent from public view)
   serialImeiPrivate?: string; purchaseDate?: string; purchaseCost?: number|null;
   purchaseSource?: string; supplier?: string;
-  repairCost?: number; transportCost?: number; advertisingCost?: number;
+  repairCost?: number; accessoriesCost?: number; transportCost?: number; advertisingCost?: number;
   expectedPrice?: number|null; minimumPrice?: number|null;
   price: number|null; compareAtPrice?: number|null;
   stock?: number; featured?: boolean;
   specs?: Record<string,string>;
   listingDate?: string; soldDate?: string;
   privateNotes?: string; createdAt?: string; isTestData?: boolean;
+  source?: string; originalListingDate?: string; externalListingUrl?: string;
+  costVerified?: boolean; availabilityVerified?: boolean;
 }
 export interface Sale { id:string; productId?:string; productTitle:string; customerName?:string;
   saleDate:string; platform:string; salePrice:number; fees:number; shippingCost:number;
-  packagingCost:number; otherExpenses:number; costBasis:number; notes?:string; isTestData?:boolean }
-export interface Expense { id:string; date:string; category:string; vendor?:string; amount:number; productId?:string; notes?:string; isTestData?:boolean }
+  tax?:number; packagingCost:number; otherExpenses:number; costBasis:number; notes?:string; isTestData?:boolean }
+export interface Expense { id:string; date:string; category:string; vendor?:string; amount:number; productId?:string; saleId?:string; notes?:string; isTestData?:boolean }
 export interface Customer { id:string; name:string; contactPreference?:string; contactValue?:string;
   interests?:string; consent:boolean; referralSource?:string; status:string; notes?:string; isTestData?:boolean }
 export interface AdSpend { id:string; date:string; platform:string; campaign?:string; amount:number;
@@ -32,4 +34,4 @@ export interface AdSpend { id:string; date:string; platform:string; campaign?:st
 export interface Purchase { id:string; productId?:string; productTitle:string; date:string;
   cost:number; source?:string; supplier?:string; notes?:string; isTestData?:boolean }
 export const CATEGORIES = ["Phones","Gaming","Cameras","Laptops","VR","Wearables","Tablets","Audio","Drones","Computers","Other"];
-export const STATUSES: ProductStatus[] = ["available","pending","sold","reserved","testing","repair","parts_only","not_listed","archived"];
+export const STATUSES: ProductStatus[] = ["draft","pending_verification","available","pending","sold","reserved","testing","repair","parts_only","not_listed","archived"];

@@ -122,6 +122,7 @@ export function rowToProduct(r: Row): Product {
     purchaseCost:centsToDollars(r.cost_cents),
     purchaseSource:str(r.purchase_source), supplier:str(r.supplier),
     repairCost:centsToDollars(r.repair_cost_cents) ?? 0,
+    accessoriesCost:centsToDollars(r.accessories_cost_cents) ?? 0,
     transportCost:centsToDollars(r.transport_cost_cents) ?? 0,
     advertisingCost:centsToDollars(r.advertising_cost_cents) ?? 0,
     expectedPrice:centsToDollars(r.expected_price_cents),
@@ -132,7 +133,11 @@ export function rowToProduct(r: Row): Product {
     stock:r.quantity == null ? 1 : Number(r.quantity), featured:Boolean(r.featured),
     listingDate:dateOnly(r.listing_date), soldDate:dateOnly(r.sold_date),
     privateNotes:str(r.private_notes), images:imgs, imagePaths:imgs,
-    isTestData:Boolean(r.is_test), createdAt:str(r.created_at) };
+    isTestData:Boolean(r.is_test), createdAt:str(r.created_at),
+    source:str(r.source), originalListingDate:dateOnly(r.original_listing_date),
+    externalListingUrl:str(r.external_listing_url),
+    costVerified:Boolean(r.cost_verified),
+    availabilityVerified:Boolean(r.availability_verified) };
 }
 
 export function productToRow(p: Product) {
@@ -160,6 +165,7 @@ export function productToRow(p: Product) {
     cost_cents:dollarsToCents(p.purchaseCost),
     purchase_source:p.purchaseSource || null, supplier:p.supplier || null,
     repair_cost_cents:dollarsToCents(p.repairCost) ?? 0,
+    accessories_cost_cents:dollarsToCents(p.accessoriesCost) ?? 0,
     transport_cost_cents:dollarsToCents(p.transportCost) ?? 0,
     advertising_cost_cents:dollarsToCents(p.advertisingCost) ?? 0,
     expected_price_cents:dollarsToCents(p.expectedPrice),
@@ -169,7 +175,12 @@ export function productToRow(p: Product) {
     quantity:p.stock ?? 1,
     published_at:!p.isTestData && p.isPublished ? new Date().toISOString() : null, featured:p.featured ?? false,
     listing_date:p.listingDate || null, sold_date:p.soldDate || null,
-    private_notes:p.privateNotes || null };
+    private_notes:p.privateNotes || null,
+    source:p.source || null,
+    original_listing_date:p.originalListingDate || null,
+    external_listing_url:p.externalListingUrl || null,
+    cost_verified:Boolean(p.costVerified),
+    availability_verified:Boolean(p.availabilityVerified) };
 }
 
 export function rowToSale(r: Row): Sale {
@@ -181,7 +192,8 @@ export function rowToSale(r: Row): Sale {
     fees:centsToDollars(r.fees_cents) ?? 0,
     shippingCost:centsToDollars(r.shipping_cents) ?? 0,
     packagingCost:centsToDollars(r.packaging_cents) ?? 0,
-    otherExpenses:(centsToDollars(r.other_expenses_cents) ?? 0) + (centsToDollars(r.tax_cents) ?? 0),
+    tax:centsToDollars(r.tax_cents) ?? 0,
+    otherExpenses:centsToDollars(r.other_expenses_cents) ?? 0,
     costBasis:centsToDollars(r.cost_cents) ?? 0, notes:str(r.notes) };
 }
 export function saleToRow(s: Sale) {
@@ -192,6 +204,7 @@ export function saleToRow(s: Sale) {
     fees_cents:dollarsToCents(s.fees) ?? 0,
     shipping_cents:dollarsToCents(s.shippingCost) ?? 0,
     packaging_cents:dollarsToCents(s.packagingCost) ?? 0,
+    tax_cents:dollarsToCents(s.tax) ?? 0,
     other_expenses_cents:dollarsToCents(s.otherExpenses) ?? 0,
     cost_cents:dollarsToCents(s.costBasis) ?? 0,
     notes:s.notes || null };
@@ -214,12 +227,13 @@ export function rowToExpense(r: Row): Expense {
   return { id:String(r.id), date:String(r.expense_date),
     category:String(r.category), vendor:str(r.vendor),
     amount:centsToDollars(r.amount_cents) ?? 0,
-    productId:str(r.product_id), notes:str(r.notes) };
+    productId:str(r.product_id), saleId:str(r.sale_id), notes:str(r.notes) };
 }
 export function expenseToRow(e: Expense) {
   return { expense_date:e.date, category:e.category, vendor:e.vendor || null,
     amount_cents:dollarsToCents(e.amount) ?? 0,
-    product_id:isUuid(e.productId) ? e.productId : null, notes:e.notes || null };
+    product_id:isUuid(e.productId) ? e.productId : null,
+    sale_id:isUuid(e.saleId) ? e.saleId : null, notes:e.notes || null };
 }
 
 export function rowToCustomer(r: Row): Customer {

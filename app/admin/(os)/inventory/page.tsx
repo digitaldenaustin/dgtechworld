@@ -6,6 +6,8 @@ import { formatPrice, slugify } from "@/lib/format";
 import { money, agingBucket, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
 import { generateListing, generateDescription, PLATFORMS } from "@/lib/listing";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { findDuplicates } from "@/lib/duplicates";
+import { downloadCsv } from "@/lib/csv";
 
 const PRESETS: Record<string,Partial<Product>> = {
   Phones:{condition:"Good",carrierLock:"Factory unlocked — No SIM Restrictions",included:["Phone only"]},
@@ -45,12 +47,10 @@ export default function InventoryAdmin() {
     const p={...form, slug:form.slug||slugify(form.title),
       shortTitle:form.shortTitle||form.title};
     if(!p.title){setMsg("Title is required.");return;}
-    const dupSlug=data.products.find(x=>x.slug===p.slug&&x.id!==p.id);
-    if(dupSlug){setMsg(`Duplicate slug “${p.slug}” already used by ${dupSlug.title}. Change the title/slug.`);return;}
-    if(p.serialImeiPrivate){
-      const dup=data.products.find(x=>x.serialImeiPrivate===p.serialImeiPrivate&&x.id!==p.id);
-      if(dup && !confirm(`Warning: serial/IMEI already on “${dup.title}”. Save anyway?`))return;
-    }
+    const dupWarnings=findDuplicates(p,data.products);
+    const hardDup=dupWarnings.some(w=>w.startsWith("Slug")||w.startsWith("Serial"));
+    if(dupWarnings.length && !confirm(`Duplicate warning:\n${dupWarnings.join("\n")}\n\nSave anyway?`))return;
+    if(hardDup) setMsg("Saved with duplicate warning — slug/serial uniqueness is also enforced in the database.");
     const products=editing?data.products.map(x=>x.id===p.id?p:x):[p,...data.products];
     let purchases=data.purchases;
     if(!editing&&p.purchaseCost!=null) purchases=[{id:uid(),productId:p.id,
@@ -93,7 +93,7 @@ export default function InventoryAdmin() {
     if(priceStr==null)return;
     const salePrice=Number(priceStr); if(!salePrice){setMsg("Enter a valid sale price.");return;}
     const platformStr=prompt("Platform (local/Facebook/OfferUp/eBay)?","local")||"local";
-    const costBasis=(p.purchaseCost??0)+(p.repairCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
+    const costBasis=(p.purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
     const sale={id:uid(),productId:p.id,productTitle:p.title,
       saleDate:new Date().toISOString().slice(0,10),platform:platformStr,salePrice,
       fees:0,shippingCost:0,packagingCost:0,otherExpenses:0,costBasis,isTestData:p.isTestData};
@@ -136,9 +136,12 @@ export default function InventoryAdmin() {
       <p className="text-sm font-bold text-slate-500">{source==="supabase"
         ?"Supabase connected — changes sync to the products table."
         :"Local dev mode — data in this browser only, seed/test items labeled."}</p></div>
+    <div><button className="btn-ghost" onClick={()=>downloadCsv("inventory.csv",
+      data.products.map(p=>({title:p.title,slug:p.slug,status:p.status,published:p.isPublished,
+        price:p.price??"",cost:p.purchaseCost??"",listing_date:p.listingDate??""})))}>Export inventory CSV</button></div>
     {msg&&<p className="rounded-xl bg-blue-50 p-3 font-bold text-blue-800 dark:bg-slate-800 dark:text-blue-200">{msg}</p>}
 
-    <form onSubmit={save} className="card grid gap-3 p-5 dark:border-slate-800 dark:bg-slate-900">
+    <form id="quick-add" onSubmit={save} className="card grid gap-3 p-5 scroll-mt-24 dark:border-slate-800 dark:bg-slate-900">
       <h2 className="text-xl font-black">{editing?"Edit product":"Quick-add product"}</h2>
       <div className="flex flex-wrap gap-2">{Object.keys(PRESETS).map(c=>(
         <button type="button" key={c} className="btn-ghost"
@@ -190,6 +193,9 @@ export default function InventoryAdmin() {
         <label className="grid gap-1"><span className="label">Repair cost $ (private)</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.repairCost??""}
             onChange={e=>set("repairCost",num(e.target.value)??0)}/></label>
+        <label className="grid gap-1"><span className="label">Accessories cost $ (private)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.accessoriesCost??""}
+            onChange={e=>set("accessoriesCost",num(e.target.value)??0)}/></label>
         <label className="grid gap-1"><span className="label">Transport cost $ (private)</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.transportCost??""}
             onChange={e=>set("transportCost",num(e.target.value)??0)}/></label>
@@ -296,8 +302,10 @@ export default function InventoryAdmin() {
             onChange={e=>set("featured",e.target.checked)}/>
           Featured</label>
       </div>
+      {findDuplicates({...form,slug:form.slug||slugify(form.title)},data.products).map(w=>(
+        <p key={w} className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">⚠ {w}</p>))}
       {form.price!=null&&form.purchaseCost!=null&&
-        <p className="font-bold">Expected local profit: {money(localProfit(form.price,form.purchaseCost))}
+        <p className="font-bold">Expected local profit: {money(form.price-form.purchaseCost-(form.repairCost??0)-(form.accessoriesCost??0)-(form.transportCost??0)-(form.advertisingCost??0))}
           {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost)/form.price*100):0}% margin)</p>}
       <div className="flex gap-2">
         <button className="btn">{editing?"Save changes":"Add product"}</button>
@@ -332,6 +340,7 @@ export default function InventoryAdmin() {
             <span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{p.status}</span>
             <span className="rounded-full bg-slate-100 px-2 py-1 dark:bg-slate-800">{p.isPublished?"Published":"Unpublished"}</span>
             {p.isTestData&&<span className="rounded-full bg-amber-100 px-2 py-1 text-amber-800">Test/seed</span>}
+            {(!p.costVerified||!p.availabilityVerified)&&<span className="rounded-full bg-amber-100 px-2 py-1 text-amber-800">Unverified{p.source?` · ${p.source}`:""}</span>}
             {(a.days??0)>=7&&<span className="rounded-full bg-red-100 px-2 py-1 text-red-700">{a.label}</span>}
           </div>
           <b>{p.title}</b>
@@ -339,6 +348,14 @@ export default function InventoryAdmin() {
           <div className="font-black">{formatPrice(p.price)}
             {p.purchaseCost!=null&&p.price!=null&&
               <span className="ml-2 text-sm text-emerald-600">profit {money(p.price-p.purchaseCost)}</span>}</div>
+          <label className="grid gap-1"><span className="label">Status (tap to update)</span>
+            <select className="input" value={p.status} onChange={async e=>{
+              const next={...p,status:e.target.value as Product["status"],
+                isPublished:e.target.value==="sold"?false:p.isPublished};
+              update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
+              const res=await syncProduct(next);
+              setMsg(res.error?`Status saved locally; sync failed: ${res.error}`:`“${p.shortTitle}” → ${next.status}.`);}}>
+              {STATUSES.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
           <div className="flex flex-wrap gap-1">
             <button className="btn-ghost" onClick={()=>{setForm(p);setEditing(p.id);window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button>
             <button className="btn-ghost" onClick={()=>togglePublish(p)}>{p.isPublished?"Unpublish":"Publish"}</button>
@@ -368,7 +385,7 @@ export default function InventoryAdmin() {
       </div>)}
 
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="card grid gap-3 p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div id="listing-generator" className="card grid gap-3 p-5 scroll-mt-24 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-xl font-black">Listing generator</h2>
         <select className="input" value={platform} onChange={e=>setPlatform(e.target.value)}>
           {PLATFORMS.map(p=><option key={p}>{p}</option>)}</select>
