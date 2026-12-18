@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, HandCoins, Mail } from "lucide-react";
+import { Home, LayoutGrid, HandCoins, MessageSquareText, Phone } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { LangToggle, useLang } from "@/components/Language";
+import { LangToggle, useLang } from "@/components/Language";import { CONTACT, smsLink } from "@/lib/brand";
 
 const NAV = [
   { href: "/inventory", key: "buyTech" },
@@ -11,7 +11,7 @@ const NAV = [
 ] as const;
 export function Header() {
   const path = usePathname();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const current = (href: string) => path === href ? "page" as const : undefined;
   return (<>
     <header className="sticky top-0 z-50 border-b border-white/10 text-white"
@@ -31,9 +31,9 @@ export function Header() {
             <Link key={n.href} href={n.href} aria-current={current(n.href)}
               className="rounded-[10px] px-3.5 py-2 text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white aria-[current=page]:text-white">
               {t(n.key)}</Link>))}
-          <a href="mailto:digitaldenaustin@gmail.com"
+          <a href={CONTACT.tel} aria-label={`Call ${CONTACT.phoneDisplay}`}
             className="rounded-[10px] px-3.5 py-2 text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">
-            {t("contact")}</a>
+            <Phone size={16} className="mr-1 inline" aria-hidden />{CONTACT.phoneDisplay}</a>
         </nav>
         <span className="flex shrink-0 items-center gap-2">
           <LangToggle dark />
@@ -47,7 +47,7 @@ export function Header() {
       <Link href="/" aria-current={current("/")}><Home size={21} strokeWidth={2.1} />{t("home")}</Link>
       <Link href="/inventory" aria-current={current("/inventory")}><LayoutGrid size={21} strokeWidth={2.1} />{t("buyTech")}</Link>
       <Link href="/sell" aria-current={current("/sell")}><HandCoins size={21} strokeWidth={2.1} />{t("sellTech")}</Link>
-      <a href="mailto:digitaldenaustin@gmail.com"><Mail size={21} strokeWidth={2.1} />{t("contact")}</a>
+      <a href={smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")}><MessageSquareText size={21} strokeWidth={2.1} />{lang==="es"?"Escríbenos":"Text Us"}</a>
     </nav>
   </>);
 }
