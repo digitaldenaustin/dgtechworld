@@ -12,6 +12,16 @@
 -- Later, once the CLI is linked: `supabase link --project-ref <ref>` and this
 -- file can be tracked as applied (`supabase migration repair` if needed).
 --
+-- LIVE-SCHEMA VARIANCE (discovered 2026-12-17, first apply attempt):
+-- the live dgtechworld-db schema differs from the earlier inspection --
+-- products.compare_at_price did NOT exist (apply failed at its COMMENT and
+-- rolled back, nothing was applied), while products.storage, color,
+-- summary, testing_notes and battery_health already existed. This file is
+-- therefore defensive: section 2a creates the five base tables if missing
+-- and adds EVERY assumed-existing column IF NOT EXISTS before any COMMENT,
+-- constraint, index, view or policy references it. Safe defaults are used
+-- when adding NOT NULL columns to a possibly non-empty table.
+--
 -- CONVENTIONS (one authoritative field per attribute, no duplicates):
 -- * ALL money is integer CENTS. Existing integer columns adopt this meaning:
 --   products.price            = list price in cents (0 = "contact for price",
@@ -55,7 +65,86 @@ $$;
 grant execute on function public.is_admin() to anon, authenticated;
 
 -- ----------------------------------------------------------------------------
--- 2) Existing tables: add Digital Den OS columns (preserve everything)
+-- 2a) Ensure base tables + every assumed-existing column BEFORE referencing
+--     them anywhere below (comments/constraints/indexes/view/policies).
+--     Live schema variance is real (see header): never assume a column from
+--     inspection exists. Adding a column that already exists is a no-op
+--     notice; existing columns, types and data are preserved untouched.
+-- ----------------------------------------------------------------------------
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid()
+);
+alter table public.products
+  add column if not exists slug             text not null default '',
+  add column if not exists title            text not null default '',
+  add column if not exists brand            text,
+  add column if not exists model            text,
+  add column if not exists category         text not null default '',
+  add column if not exists condition        text not null default '',
+  add column if not exists price            integer not null default 0,
+  add column if not exists compare_at_price integer,
+  add column if not exists description      text,
+  add column if not exists specs            jsonb not null default '{}'::jsonb,
+  add column if not exists stock            integer not null default 1,
+  add column if not exists status           text not null default 'available',
+  add column if not exists featured         boolean not null default false,
+  add column if not exists created_at       timestamptz not null default now(),
+  add column if not exists updated_at       timestamptz not null default now();
+
+create table if not exists public.product_images (
+  id uuid primary key default gen_random_uuid()
+);
+alter table public.product_images
+  add column if not exists product_id uuid references public.products(id) on delete cascade,
+  add column if not exists url        text not null default '',
+  add column if not exists alt        text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists created_at timestamptz not null default now();
+
+create table if not exists public.sell_submissions (
+  id uuid primary key default gen_random_uuid()
+);
+alter table public.sell_submissions
+  add column if not exists customer_name  text not null default '',
+  add column if not exists customer_email text not null default '',
+  add column if not exists customer_phone text,
+  add column if not exists device_type    text not null default '',
+  add column if not exists brand          text,
+  add column if not exists model          text not null default '',
+  add column if not exists storage        text,
+  add column if not exists condition      text not null default '',
+  add column if not exists asking_price   integer,
+  add column if not exists details        text,
+  add column if not exists photo_urls     text[] not null default '{}',
+  add column if not exists status         text not null default 'new',
+  add column if not exists created_at     timestamptz not null default now();
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade
+);
+alter table public.profiles
+  add column if not exists email      text,
+  add column if not exists full_name  text,
+  add column if not exists role       text not null default 'customer',
+  add column if not exists created_at timestamptz not null default now();
+
+create table if not exists public.pickup_requests (
+  id uuid primary key default gen_random_uuid()
+);
+alter table public.pickup_requests
+  add column if not exists product_id     uuid references public.products(id) on delete set null,
+  add column if not exists customer_name  text not null default '',
+  add column if not exists customer_email text not null default '',
+  add column if not exists customer_phone text,
+  add column if not exists preferred_time text,
+  add column if not exists message        text,
+  add column if not exists status         text not null default 'new',
+  add column if not exists created_at     timestamptz not null default now();
+
+-- ----------------------------------------------------------------------------
+-- 2b) Existing tables: add Digital Den OS columns (preserve everything).
+--     Some of these already exist live (storage/color/summary/testing_notes/
+--     battery_health) -- IF NOT EXISTS makes those no-ops.
 -- ----------------------------------------------------------------------------
 alter table public.products
   add column if not exists short_title          text,
@@ -105,7 +194,7 @@ comment on column public.products.is_test is
 alter table public.product_images
   add column if not exists is_primary boolean not null default false;
 comment on column public.product_images.url is
-  'Authoritative image reference: public URL in the product-images bucket.';
+  'Authoritative image reference: storage path in the private product-images bucket (or external URL).';
 
 alter table public.sell_submissions
   add column if not exists carrier  text,
@@ -156,7 +245,8 @@ begin
 end $$;
 
 create unique index if not exists products_slug_unique
-  on public.products (slug);
+  on public.products (slug)
+  where slug is not null and slug <> '';
 -- Duplicate serial/IMEI prevention (when present)
 create unique index if not exists products_serial_unique
   on public.products (serial_imei_private)

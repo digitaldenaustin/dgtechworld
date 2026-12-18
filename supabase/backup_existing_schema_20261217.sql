@@ -12,6 +12,17 @@
 -- had 0 users, and there were no backups/migrations in the project, so no
 -- business data existed to export.
 --
+-- LIVE-SCHEMA VARIANCE discovered 2026-12-17 on first migration apply:
+-- the live schema differs from this reconstruction. The apply failed with
+-- 'column "compare_at_price" of relation "public.products" does not exist'
+-- at a COMMENT statement and rolled back (nothing was applied), and notices
+-- showed products.storage, color, summary, testing_notes and battery_health
+-- ALREADY EXIST live (they are not in the products reconstruction below).
+-- Treat this file as an approximate record only. The migration
+-- (202612170001_init.sql) is now defensive: it creates the five base tables
+-- if missing and adds every assumed-existing column IF NOT EXISTS before
+-- referencing it, so it tolerates this variance in either direction.
+--
 -- This file lives OUTSIDE supabase/migrations/ on purpose: it is a historical
 -- record, not something to apply. The adapted, non-destructive migration is
 -- supabase/migrations/202612170001_init.sql.
