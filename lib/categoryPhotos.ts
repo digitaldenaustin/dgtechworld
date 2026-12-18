@@ -16,7 +16,9 @@ export const CATEGORY_TILES: CategoryTile[]=[
  {key:"Audio",labelKey:"AudioAccessories",alt:"Premium over-ear headphones and earbuds studio photography",img:"/images/marketing/category-audio.webp"},
  {key:"VR",labelKey:"VrGlasses",alt:"VR headset and smart glasses studio photography",img:"/images/marketing/category-vr.webp"},
 ];
-/** Single dedicated hero image: flagship phone, laptop, console,
- *  titanium watch and VR headset in one charcoal studio composition. */
+/** Single dedicated hero image: flagship phone, Space Black laptop,
+ *  console, titanium watch (orange band), VR headset and premium
+ *  over-ear headphones in one charcoal studio composition with
+ *  reflective surface (1600x1000). */
 export const HERO_IMG="/images/marketing/hero.webp";
 export const HERO_TILES=[HERO_IMG];

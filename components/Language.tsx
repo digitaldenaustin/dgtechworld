@@ -18,14 +18,14 @@ export function LanguageProvider({ children }:{children:React.ReactNode}) {
 }
 /** Translated string usable from server components. */
 export function T({ k }:{k:StringKey}) { const {t}=useLang(); return <>{t(k)}</>; }
-export function LangToggle() {
+export function LangToggle({ dark=false }:{dark?:boolean}) {
   const {lang,setLang} = useLang();
-  return (<div className="flex shrink-0 overflow-hidden rounded-[10px] border border-[var(--line-strong)]"
+  return (<div className={`flex shrink-0 overflow-hidden rounded-[10px] border ${dark?"border-white/25 bg-white/5":"border-[var(--line-strong)]"}`}
       role="group" aria-label="Language / Idioma">
     {(["en","es"] as Lang[]).map(l=>(
       <button key={l} type="button" onClick={()=>setLang(l)} aria-pressed={lang===l}
         className="min-h-[38px] px-2.5 text-[13px] font-bold uppercase"
-        style={lang===l?{background:"var(--text)",color:"var(--surface)"}:{color:"var(--text-2)"}}>
+        style={dark?(lang===l?{background:"#fff",color:"#0b0f16"}:{color:"#cbd5e1"}):(lang===l?{background:"var(--text)",color:"var(--surface)"}:{color:"var(--text-2)"})}>
         {l}</button>))}
   </div>);
 }

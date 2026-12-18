@@ -15,7 +15,7 @@ clutter, logos or text. next/image serves responsive AVIF/WebP.
 
 | File | Subject (visual reference) |
 |---|---|
-| hero.webp | Flagship phone + Space Black laptop + PS5-style console + titanium watch (orange band) + Quest-style headset |
+| hero.webp | Flagship phone + Space Black laptop (vibrant wallpaper) + PS5-style console + titanium watch (orange band) + Quest-style headset + premium over-ear headphones, reflective charcoal surface (1600x1000) |
 | category-smartphones.webp | iPhone Pro Max-style + foldable flagship |
 | category-gaming.webp | PS5 Pro-style + Xbox Series X-style + Switch 2-style handheld |
 | category-laptops.webp | Latest MacBook Pro-style, Space Black |

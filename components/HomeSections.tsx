@@ -32,42 +32,47 @@ export function HomeSections({ products }:{products:Product[]}) {
   const faqs = [1,2,3,4,5].map(n=>({
     q:t(`faq${n}q` as "faq1q"), a:t(`faq${n}a` as "faq1a") }));
   return (<>
-    <section className="bg-[#101828] text-white">
-      <div className="container grid items-center gap-5 py-7 md:grid-cols-[1fr_1.1fr] md:py-10">
-        <div>
+    <section className="relative overflow-hidden text-white"
+      style={{background:"linear-gradient(100deg,#0b0f16 0%,#10161f 55%,#0b0f16 100%)"}}>
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] md:block" aria-hidden="true">
+        <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
+          sizes="60vw" className="h-full w-full object-cover object-[70%_center]"/>
+        <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#0d1219 0%,rgba(13,18,25,.55) 18%,transparent 42%)"}}/>
+      </div>
+      <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
+        <div className="relative z-10">
           <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">Digital Den Austin</p>
-          <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[50px]">{t("heroTitle")}</h1>
+          <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[48px]">{t("heroTitle")}</h1>
           <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16}}>
+            <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16,background:"#2563eb"}}>
               {t("buyTech")} <ArrowRight size={18}/></Link>
             <Link href="/sell" className="btn-ghost" style={{minHeight:50,paddingInline:24,fontSize:16,
-              background:"transparent",color:"#fff",borderColor:"rgba(255,255,255,.35)"}}>{t("sellTech")}</Link>
+              background:"transparent",color:"#fff",borderColor:"rgba(255,255,255,.4)"}}>{t("sellTech")}</Link>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300">
             <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
         </div>
-        <div className="relative overflow-hidden rounded-[20px] bg-[#0b1220]">
-          <Image src={HERO_IMG} alt="" priority width={1600} height={1200}
-            sizes="(max-width:768px) 100vw, 55vw"
-            className="aspect-[16/10] w-full object-cover"/>
-          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
-            {t("illustrative")}</span>
+        <div className="relative overflow-hidden rounded-[16px] bg-[#0b1220] md:hidden">
+          <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
+            sizes="100vw" className="aspect-[16/10] w-full object-cover"/>
         </div>
+        <span className="absolute bottom-2.5 right-2.5 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
+          {t("illustrative")}</span>
       </div>
     </section>
 
     <section className="container pt-8 md:pt-10">
       <Head title={t("shopByCategory")}/>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {CATEGORY_TILES.map(c=>(
           <Link key={c.key} href={`/inventory?category=${c.key}`}
-            className="group relative overflow-hidden rounded-[18px] bg-[#101828] shadow-[var(--shadow)]">
+            className="group relative overflow-hidden rounded-[14px] bg-[#0d1219] shadow-[var(--shadow)]">
             <Image src={c.img} alt={c.alt} loading="lazy" width={900} height={675}
-              sizes="(max-width:640px) 50vw, 25vw"
-              className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04]"/>
+              sizes="(max-width:1024px) 50vw, 25vw"
+              className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04] lg:aspect-[16/10]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
-              <span className="flex items-center justify-between gap-2 font-semibold tracking-tight text-white">
+              <span className="flex items-center justify-between gap-2 text-[15px] font-semibold tracking-tight text-white">
                 {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>
             </span>
           </Link>))}
