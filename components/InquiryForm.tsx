@@ -1,20 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
-import { useLang } from "@/components/Language";
+import { useLang } from "@/components/Language";import { CONTACT, productSms, smsLink } from "@/lib/brand";import { MessageSquareText, Phone } from "lucide-react";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Customer inquiry / pickup request -> pickup_requests (anon INSERT-only
  *  RLS, status forced 'new', message length-capped). Mailto fallback when
  *  the database is not configured or the insert fails. No exact pickup
  *  location is ever shown or promised here. */
-export function ProductActions({price}:{price:string}) {
+export function ProductActions({price,title,slug}:{price:string;title?:string;slug?:string}) {
   const { t } = useLang();
   const go=(kind:string)=>{ window.dispatchEvent(new CustomEvent("dda-inquiry-kind",{detail:kind}));
-    document.getElementById("inquire")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+    document.getElementById("inquire")?.scrollIntoView({behavior:"smooth",block:"start"}); };const {lang}=useLang();
   return (<>
     <div className="mt-5 grid gap-2.5">
       <button type="button" onClick={()=>go("pickup")} className="btn w-full" style={{minHeight:56,fontSize:17}}>{t("sendPickup")}</button>
-      <button type="button" onClick={()=>go("inquiry")} className="btn-ghost w-full" style={{minHeight:52,fontSize:16}}>{t("inquiryTab")}</button>
+      <button type="button" onClick={()=>go("inquiry")} className="btn-ghost w-full" style={{minHeight:52,fontSize:16}}>{t("inquiryTab")}</button><div className="grid grid-cols-2 gap-2.5"><a href={title?productSms(title,slug,lang):smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")} className="btn-ghost w-full flex items-center justify-center gap-2" style={{minHeight:52,fontSize:16}}><MessageSquareText size={18} aria-hidden />{lang==="es"?"Escríbenos":"Text Us"}</a><a href={CONTACT.tel} className="btn-ghost w-full flex items-center justify-center gap-2" style={{minHeight:52,fontSize:16}}><Phone size={18} aria-hidden />{lang==="es"?"Llamar":"Call Us"}</a></div>
     </div>
     <div className="fixed inset-x-0 z-40 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-[var(--line)] bg-[var(--surface)]/95 px-3 py-2 backdrop-blur md:hidden"
       style={{bottom:"calc(62px + env(safe-area-inset-bottom))"}}>
