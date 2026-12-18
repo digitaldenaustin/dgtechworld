@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { MapPin, ClipboardCheck, Eye } from "lucide-react";
-import { SERVICE_AREA_LIST } from "@/lib/brand";
+import { SERVICE_AREA_LIST, CONTACT, smsLink } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
 import { useLang } from "@/components/Language";
 export function Footer() {
-  const { t, cat } = useLang();
+  const { t, cat, lang } = useLang();
   return (
     <footer className="page-pad-bottom mt-20 border-t border-[var(--line)] bg-[var(--surface)] md:pb-10">
       <div className="container grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -31,8 +31,8 @@ export function Footer() {
         </nav>
         <div className="grid content-start gap-2.5 text-[15px]">
           <span className="label mb-1">{t("contact")}</span>
-          <a href="mailto:digitaldenaustin@gmail.com" className="font-medium hover:text-[var(--brand)]">
-            digitaldenaustin@gmail.com</a>
+          <a href={CONTACT.tel} className="font-medium hover:text-[var(--brand)]">{lang==="es"?"Llamar":"Call"} {CONTACT.phoneDisplay}</a><a href={smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")} className="font-medium hover:text-[var(--brand)]">{lang==="es"?"Escríbenos":"Text Us"} {CONTACT.phoneDisplay}</a><a href={CONTACT.mailto} className="font-medium hover:text-[var(--brand)]">
+            {CONTACT.email}</a>
           <span className="muted">{t("cashLine")}</span>
           <span className="muted">{t("pickupNote")}</span>
           <span className="faint mt-4 text-sm">© 2026 DigitalDen · dgtechworld.com</span>
