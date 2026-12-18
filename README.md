@@ -22,3 +22,10 @@ Copy `.env.example` to `.env.local` when Supabase integration begins.
 
 ## Deployment
 Connect this GitHub repository to Vercel. Every push to `main` will create a production deployment.
+
+## Digital Den OS (branch `development/digital-den-os`, local only)
+Admin dashboard at `/admin`, Supabase schema/migrations in `supabase/`,
+security inspection in `docs/SECURITY_INSPECTION.md`, workflow demo in
+`docs/WORKFLOW_DEMO.md`. No push/merge/deploy without owner approval.
+Local dev: copy `.env.example` to `.env.local`, set `ADMIN_DEV_PASSCODE`
+(local only) or connect Supabase, then `npm run dev`.

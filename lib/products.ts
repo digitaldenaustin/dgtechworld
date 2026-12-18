@@ -1,108 +1,50 @@
-export type ProductStatus = "available" | "pending" | "sold";
+import type { Product } from "./types";
+import { seedProducts } from "./seed";
+export type { Product, ProductStatus } from "./types";
+export { CATEGORIES } from "./types";
 
-export type Product = {
-  slug: string;
-  title: string;
-  shortTitle: string;
-  category: string;
-  brand: string;
-  price: number | null;
-  status: ProductStatus;
-  condition: string;
-  summary: string;
-  images: string[];
-  highlights: string[];
-  included: string[];
-  notes: string[];
-};
-
-export const products: Product[] = [
-  {
-    slug: "playstation-5-disc-edition",
-    title: "Sony PlayStation 5 Disc Edition",
-    shortTitle: "PS5 Disc Edition",
-    category: "Gaming",
-    brand: "Sony",
-    price: 299,
-    status: "available",
-    condition: "Excellent",
-    summary: "Barely used, fully tested, factory reset, and complete with original packaging.",
-    images: [
-      "/products/ps5/cover.jpeg",
-      "/products/ps5/package.jpeg",
-      "/products/ps5/testing.jpeg",
-      "/products/ps5/console.jpeg"
-    ],
-    highlights: ["Disc edition", "Fully tested", "Factory reset", "Test before purchase"],
-    included: ["PS5 console", "DualSense controller", "HDMI cable", "Power cable", "USB charging cable", "Original stand", "Manuals", "Original box and inserts"],
-    notes: ["Local pickup only in North Austin", "Price is firm", "No trades", "Everything included is shown in the photos"]
-  },
-  {
-    slug: "iphone-16-pro-max-256gb-unlocked",
-    title: "Apple iPhone 16 Pro Max 256GB — Factory Unlocked",
-    shortTitle: "iPhone 16 Pro Max",
-    category: "Phones",
-    brand: "Apple",
-    price: 599,
-    status: "available",
-    condition: "Excellent",
-    summary: "Factory unlocked with no SIM restrictions, clean IMEI, 89% battery health, and fully tested.",
-    images: [
-      "/products/iphone-16-pro-max/cover.jpeg",
-      "/products/iphone-16-pro-max/front.jpeg",
-      "/products/iphone-16-pro-max/about.jpeg",
-      "/products/iphone-16-pro-max/battery.jpeg"
-    ],
-    highlights: ["256GB", "Factory unlocked", "89% battery health", "Clean IMEI"],
-    included: ["iPhone 16 Pro Max 256GB"],
-    notes: ["Face ID, cameras, speakers and buttons tested", "Factory reset", "Cash only", "Local pickup in North Austin"]
-  },
-  {
-    slug: "nintendo-switch-oled-white",
-    title: "Nintendo Switch OLED — White",
-    shortTitle: "Nintendo Switch OLED",
-    category: "Gaming",
-    brand: "Nintendo",
-    price: null,
-    status: "available",
-    condition: "Excellent",
-    summary: "Fully functional OLED model with official dock, power adapter, HDMI cable, and Joy-Con grip.",
-    images: [
-      "/products/switch-oled/cover.jpeg",
-      "/products/switch-oled/screen.jpeg",
-      "/products/switch-oled/back.jpeg",
-      "/products/switch-oled/dock.jpeg"
-    ],
-    highlights: ["OLED model", "White Joy-Con", "Official dock", "Factory reset"],
-    included: ["Switch OLED console", "White Joy-Con controllers", "Official Nintendo dock", "Official power adapter", "HDMI cable", "Joy-Con grip"],
-    notes: ["Price will be added after confirmation", "Local pickup only", "No trades", "Photos show the exact item"]
-  },
-  {
-    slug: "sony-a7r-iii-camera-body",
-    title: "Sony A7R III Full-Frame Mirrorless Camera Body",
-    shortTitle: "Sony A7R III",
-    category: "Cameras",
-    brand: "Sony",
-    price: 750,
-    status: "available",
-    condition: "Good",
-    summary: "Fully tested professional full-frame camera body with a clean sensor and normal cosmetic wear.",
-    images: [
-      "/products/sony-a7r3/cover.jpeg",
-      "/products/sony-a7r3/back.jpeg",
-      "/products/sony-a7r3/sensor.jpeg",
-      "/products/sony-a7r3/accessories.jpeg"
-    ],
-    highlights: ["42.4MP full frame", "4K video", "5-axis stabilization", "Clean sensor"],
-    included: ["Sony A7R III camera body", "Genuine Sony NP-FZ100 battery", "Peak Design strap", "Neewer wireless remote/controller"],
-    notes: ["Normal cosmetic wear", "No lens or charger included", "Local pickup in North Austin", "No trades"]
-  }
-];
-
-export function getProduct(slug: string) {
-  return products.find((product) => product.slug === slug);
+/** Data layer: Supabase `public_products` view when configured (published
+ *  available/pending only, no private fields), else labeled local seed data.
+ *  Storefront and admin share this catalog source. */
+export async function getPublicProducts(): Promise<{products: Product[]; source: "supabase"|"seed"}> {
+  try {
+    const { createClient, supabaseConfigured } = await import("./supabase/server");
+    if (supabaseConfigured()) {
+      const supabase = await createClient();
+      if (supabase) {
+        const { data, error } = await supabase.from("public_products").select("*")
+          .order("created_at", { ascending: false });
+        if (!error && data) {
+          return { source: "supabase", products: data.map((r: Record<string, unknown>) => ({
+            id: String(r.id), slug: String(r.slug), title: String(r.title),
+            shortTitle: String(r.short_title ?? r.title), category: String(r.category),
+            brand: String(r.brand), model: (r.model as string) ?? undefined,
+            storage: (r.storage as string) ?? undefined, color: (r.color as string) ?? undefined,
+            condition: String(r.condition), status: r.status as Product["status"],
+            isPublished: true, summary: String(r.summary ?? ""),
+            description: (r.description as string) ?? undefined,
+            highlights: (r.highlights as string[]) ?? [], included: (r.included as string[]) ?? [],
+            notes: (r.notes as string[]) ?? [], defects: (r.defects as string) ?? undefined,
+            testingNotes: (r.testing_notes as string) ?? undefined,
+            batteryHealth: (r.battery_health as string) ?? undefined,
+            carrierLock: (r.carrier_lock as string) ?? undefined,
+            price: r.price == null ? null : Number(r.price),
+            images: Array.isArray(r.images)
+              ? (r.images as {storage_path:string}[]).map(i =>
+                  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${i.storage_path}`)
+              : [],
+            listingDate: (r.listing_date as string) ?? undefined,
+            createdAt: (r.created_at as string) ?? undefined,
+          })) };
+        }
+      }
+    }
+  } catch { /* fall through to seed */ }
+  return { source: "seed", products: seedProducts.filter(p => p.isPublished &&
+    (p.status === "available" || p.status === "pending")) };
 }
-
-export function formatPrice(price: number | null) {
-  return price === null ? "Contact for price" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(price);
+export async function getPublicProduct(slug: string) {
+  const { products } = await getPublicProducts();
+  return products.find(p => p.slug === slug);
 }
+export { formatPrice, slugify } from "./format";

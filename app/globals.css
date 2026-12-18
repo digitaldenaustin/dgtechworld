@@ -24,3 +24,12 @@ button, input, select, textarea { font: inherit; }
 .container { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
 .card { background: white; border: 1px solid var(--line); border-radius: 24px; }
 .shadow-soft { box-shadow: 0 18px 50px rgba(16, 24, 40, .08); }
+
+@custom-variant dark (&:where(.dark, .dark *));
+.input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+.dark .input{background:#0f172a;color:#e2e8f0;border-color:#334155}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:9px 14px;font-weight:800;background:#2563eb;color:#fff}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:9px 14px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.dark .btn-ghost{background:#0f172a;color:#e2e8f0;border-color:#334155}
+.label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dark body{background:#020617;color:#e2e8f0}
