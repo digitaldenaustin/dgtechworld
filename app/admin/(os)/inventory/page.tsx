@@ -263,27 +263,27 @@ export default function InventoryAdmin() {
             onChange={e=>onPhotos(e.target.files)}/>
           <span className="faint flex items-center gap-1.5 text-xs"><ImagePlus size={14}/>First photo is the cover — use ←/→ or Make cover to reorder (saved as cover + order). Photos stay private until published.</span></label>
       </div>
-      {form.images.length>0&&<div className="flex gap-2 overflow-x-auto pb-1">
+      {form.images.length>0&&<div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
         {form.images.map((src,i)=>(
-          <span key={i} className="relative shrink-0">
-            <img src={src} alt="" className="h-20 w-20 rounded-xl object-cover"/>
-            {i===0&&<span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">COVER</span>}
-            <span className="absolute bottom-1 left-1 flex gap-1">
-              {i>0&&<button type="button" aria-label="Move photo left" className="rounded bg-black/70 px-1.5 text-[11px] font-semibold text-white"
+          <span key={i} className="relative min-w-0">
+            <img src={src} alt="" className="aspect-square w-full rounded-xl object-cover"/>
+            {i===0&&<span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">COVER</span>}
+            <span className="mt-1 flex flex-wrap gap-1">
+              {i>0&&<button type="button" aria-label="Move photo left" className="min-h-8 flex-1 rounded-lg bg-black/70 px-2 text-xs font-semibold text-white"
                 onClick={()=>setForm(f=>{const imgs=[...f.images];const paths=[...(f.imagePaths??f.images)];
                   [imgs[i-1],imgs[i]]=[imgs[i],imgs[i-1]];[paths[i-1],paths[i]]=[paths[i],paths[i-1]];
                   return {...f,images:imgs,imagePaths:paths};})}>←</button>}
-              {i<form.images.length-1&&<button type="button" aria-label="Move photo right" className="rounded bg-black/70 px-1.5 text-[11px] font-semibold text-white"
+              {i<form.images.length-1&&<button type="button" aria-label="Move photo right" className="min-h-8 flex-1 rounded-lg bg-black/70 px-2 text-xs font-semibold text-white"
                 onClick={()=>setForm(f=>{const imgs=[...f.images];const paths=[...(f.imagePaths??f.images)];
                   [imgs[i+1],imgs[i]]=[imgs[i],imgs[i+1]];[paths[i+1],paths[i]]=[paths[i],paths[i+1]];
                   return {...f,images:imgs,imagePaths:paths};})}>→</button>}
-              {i>0&&<button type="button" className="rounded bg-black/70 px-1.5 text-[10px] font-semibold text-white"
+              {i>0&&<button type="button" className="min-h-8 w-full whitespace-nowrap rounded-lg bg-black/70 px-2 text-xs font-semibold text-white"
                 onClick={()=>setForm(f=>{const imgs=[...f.images];const paths=[...(f.imagePaths??f.images)];
                   const [im]=imgs.splice(i,1);imgs.unshift(im);const [pa]=paths.splice(i,1);paths.unshift(pa);
                   return {...f,images:imgs,imagePaths:paths};})}>Make cover</button>}
             </span>
             <button type="button" aria-label="Remove photo"
-              className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-semibold text-white"
+              className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-red-600 text-sm font-semibold text-white"
               onClick={()=>setForm(f=>({...f,
                 images:f.images.filter((_,j)=>j!==i),
                 imagePaths:(f.imagePaths??f.images).filter((_,j)=>j!==i)}))}>×</button>
