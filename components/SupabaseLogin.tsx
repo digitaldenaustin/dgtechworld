@@ -22,7 +22,7 @@ export function SupabaseLogin() {
     if(!sb){setMsg("Supabase is not configured.");return;}
     setBusy(true);
     const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/auth/set-password`,
+      redirectTo: `${window.location.origin}/auth/callback`,
     });
     setBusy(false);
     if (error) { setMsg(error.message); return; }
