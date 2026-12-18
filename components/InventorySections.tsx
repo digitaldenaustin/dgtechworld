@@ -5,18 +5,21 @@ import { ProductCard } from "@/components/ProductCard";
 import { useLang } from "@/components/Language";
 import { CATEGORIES, type Product } from "@/lib/types";
 const ALIASES: Record<string,string[]> = {
-  Computers:["Computers","Laptops"], Accessories:["Audio","Wearables"] };
-export function InventorySections({ products, category, search, sort }:
-  {products:Product[]; category:string; search:string; sort:string}) {
+  Computers:["Computers","Laptops"], Accessories:["Audio","Wearables","Accessories"],
+  Cameras:["Cameras","Drones"], Wearables:["Wearables"], Audio:["Audio","Accessories"],
+  VR:["VR"], Tablets:["Tablets"] };
+export function InventorySections({ products, category, search, sort, maxPrice }:
+  {products:Product[]; category:string; search:string; sort:string; maxPrice?:string}) {
   const { t, cat } = useLang();
   const wanted = ALIASES[category] ?? (category ? [category] : []);
   let list = products.filter(p =>
     (!wanted.length || wanted.includes(p.category)) &&
     (!search || `${p.title} ${p.brand} ${p.category} ${p.summary}`.toLowerCase()
-      .includes(search.toLowerCase())));
+      .includes(search.toLowerCase())) &&
+    (!maxPrice || (p.price!=null && p.price<=Number(maxPrice))));
   if (sort==="price-asc") list=[...list].sort((a,b)=>(a.price??1e9)-(b.price??1e9));
   if (sort==="price-desc") list=[...list].sort((a,b)=>(b.price??-1)-(a.price??-1));
-  const chips = ["","Phones","Gaming","Computers","Cameras","Accessories"];
+  const chips = ["","Phones","Gaming","Computers","Cameras","Tablets","Wearables","Audio","VR"];
   return (
     <div className="container py-10 md:py-14">
       <p className="eyebrow">{t("buyEyebrow")}</p>
@@ -30,7 +33,7 @@ export function InventorySections({ products, category, search, sort }:
               category===c?"!bg-[var(--text)] !text-[var(--surface)]":""}`}>
             {c?cat(c):t("all")}</Link>))}
       </div>
-      <form method="get" className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_auto_auto_auto]">
+      <form method="get" className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_auto_auto_auto_auto]">
         <label className="relative block">
           <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-3)]"/>
           <input name="search" defaultValue={search} placeholder={t("searchPlaceholder")}
@@ -43,6 +46,10 @@ export function InventorySections({ products, category, search, sort }:
           <option value="">{t("newest")}</option>
           <option value="price-asc">{t("priceLow")}</option>
           <option value="price-desc">{t("priceHigh")}</option>
+        </select>
+        <select name="maxPrice" defaultValue={maxPrice??""} className="input sm:w-auto" aria-label={t("anyPrice")}>
+          <option value="">{t("anyPrice")}</option>
+          {[100,250,500,750,1000].map(v=><option key={v} value={v}>{t("under")} ${v}</option>)}
         </select>
         <button className="btn" type="submit">{t("search")}</button>
       </form>

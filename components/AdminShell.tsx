@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
   Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText } from "lucide-react";
 
@@ -44,8 +45,7 @@ export function AdminShell({ email, mode, children }:
         {/* Desktop sidebar */}
         <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] px-4 py-5 md:flex">
           <div className="flex items-center gap-3 px-2">
-            <span className="grid h-10 w-10 place-items-center rounded-[11px] text-[17px] font-bold text-white"
-              style={{ background: "linear-gradient(145deg,#2563eb,#1e40af)" }}>D</span>
+            <Logo size={40} />
             <span className="leading-tight">
               <span className="block font-bold tracking-tight">Digital Den OS</span>
               <span className="faint block text-[12px] font-medium">

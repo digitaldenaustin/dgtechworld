@@ -1,37 +1,23 @@
 "use client";
 import Link from "next/link";
-import { MapPin, ClipboardCheck, Eye, ArrowRight, PackageSearch, BadgePercent, Sparkles } from "lucide-react";
+import { MapPin, ClipboardCheck, Eye, ArrowRight, BadgePercent, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
-import { CategoryArt } from "@/components/CategoryArt";
 import { useLang } from "@/components/Language";
+import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
 import type { Product } from "@/lib/types";
 import { SERVICE_AREA_LIST } from "@/lib/brand";
 
-const CATS = ["Phones","Gaming","Computers","Cameras","Accessories"];
-function SectionHead({ title, href }:{title:string;href?:string}) {
+function Head({ title, href }:{title:string;href?:string}) {
   const { t } = useLang();
   return (<div className="flex items-end justify-between gap-4">
-    <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h2>
-    {href && <Link href={href} className="flex shrink-0 items-center gap-1 font-semibold text-[var(--brand)]">
+    <h2 className="text-[22px] font-bold tracking-tight md:text-[28px]">{title}</h2>
+    {href && <Link href={href} className="flex shrink-0 items-center gap-1 py-2 font-semibold text-[var(--brand)]">
       {t("viewAll")} <ArrowRight size={16}/></Link>}
   </div>);
 }
-function Empty({ title, body }:{title:string;body:string}) {
-  const { t } = useLang();
-  return (<div className="card mt-5 grid justify-items-center gap-3 px-6 py-12 text-center">
-    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--surface-2)] text-[var(--text-3)]">
-      <PackageSearch size={26} strokeWidth={1.7}/></span>
-    <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-    <p className="muted max-w-md">{body}</p>
-    <div className="mt-2 flex flex-wrap justify-center gap-3">
-      <Link href="/sell" className="btn">{t("sellTech")}</Link>
-      <a href="mailto:digitaldenaustin@gmail.com?subject=Looking%20for%20a%20device"
-        className="btn-ghost">{t("askDevice")}</a>
-    </div></div>);
-}
-/** Product-focused homepage. Only real published products render as
- *  products; category tiles are labeled illustrations, and empty
- *  sections say so honestly instead of showing fabricated deals. */
+/** Premium marketplace homepage. Hero/category photography is illustrative
+ *  marketing imagery (docs/IMAGE_CREDITS.md), never inventory.
+ *  Featured/Recently Added render ONLY with real published products. */
 export function HomeSections({ products }:{products:Product[]}) {
   const { t, cat } = useLang();
   const featured = products.filter(p=>p.featured
@@ -42,95 +28,106 @@ export function HomeSections({ products }:{products:Product[]}) {
     { Icon:ClipboardCheck, title:t("tested"), body:t("testedBody") },
     { Icon:Eye, title:t("transparent"), body:t("transparentBody") },
   ];
+  const faqs = [1,2,3,4,5].map(n=>({
+    q:t(`faq${n}q` as "faq1q"), a:t(`faq${n}a` as "faq1a") }));
   return (<>
-    <section className="border-b border-[var(--line)] bg-[var(--surface)]">
-      <div className="container grid items-center gap-8 py-10 md:grid-cols-[1.05fr_.95fr] md:py-14">
+    <section className="bg-[#101828] text-white">
+      <div className="container grid items-center gap-5 py-7 md:grid-cols-[1fr_1.1fr] md:py-10">
         <div>
-          <p className="eyebrow">Digital Den Austin</p>
-          <h1 className="mt-3 text-[38px] font-bold leading-[1.05] tracking-[-.03em] md:text-[56px]">
-            {t("heroTitle")}</h1>
-          <p className="muted mt-4 max-w-xl text-lg leading-8">{t("heroSub")}</p>
-          <p className="mt-3 flex items-center gap-2 font-medium text-[var(--text-2)]">
-            <MapPin size={18} className="shrink-0 text-[var(--brand)]"/>{t("heroService")}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/inventory" className="btn" style={{minHeight:52,paddingInline:26,fontSize:16}}>
+          <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">Digital Den Austin</p>
+          <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[50px]">{t("heroTitle")}</h1>
+          <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16}}>
               {t("buyTech")} <ArrowRight size={18}/></Link>
-            <Link href="/sell" className="btn-ghost" style={{minHeight:52,paddingInline:26,fontSize:16}}>
-              {t("sellTech")}</Link>
+            <Link href="/sell" className="btn-ghost" style={{minHeight:50,paddingInline:24,fontSize:16,
+              background:"transparent",color:"#fff",borderColor:"rgba(255,255,255,.35)"}}>{t("sellTech")}</Link>
           </div>
+          <p className="mt-4 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300">
+            <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
         </div>
-        <div className="grid grid-cols-2 gap-3" aria-hidden="true">
-          <CategoryArt category="Phones" className="h-full w-full rounded-[18px] object-cover"/>
-          <div className="grid gap-3">
-            <CategoryArt category="Gaming" className="w-full rounded-[18px]"/>
-            <CategoryArt category="Cameras" className="w-full rounded-[18px]"/>
-          </div>
+        <div className="relative overflow-hidden rounded-[20px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={HERO_IMG} alt="" loading="eager" fetchPriority="high"
+            className="aspect-[16/9] w-full object-cover md:aspect-[16/10]"/>
+          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
+            {t("illustrative")}</span>
         </div>
       </div>
     </section>
 
-    <section className="container pt-12">
-      <SectionHead title={t("shopByCategory")}/>
-      <div className="no-scrollbar -mx-4 mt-5 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-5 md:px-0">
-        {CATS.map(c=>(
-          <Link key={c} href={`/inventory?category=${c}`}
-            className="card group min-w-[168px] overflow-hidden transition hover:shadow-[var(--shadow-lg)] md:min-w-0">
-            <CategoryArt category={c} className="aspect-[8/5] w-full transition duration-300 group-hover:scale-[1.03]"/>
-            <span className="flex items-center justify-between p-4 font-semibold tracking-tight">
-              {cat(c)} <ArrowRight size={16} className="text-[var(--brand)]"/></span>
+    <section className="container pt-8 md:pt-10">
+      <Head title={t("shopByCategory")}/>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {CATEGORY_TILES.map(c=>(
+          <Link key={c.key} href={`/inventory?category=${c.key}`}
+            className="group relative overflow-hidden rounded-[18px] bg-[#101828] shadow-[var(--shadow)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.img} alt={c.alt} loading="lazy"
+              className="aspect-[4/3] w-full object-cover opacity-90 transition duration-300 group-hover:scale-[1.04]"/>
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
+              <span className="flex items-center justify-between gap-2 font-semibold tracking-tight text-white">
+                {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>
+            </span>
           </Link>))}
       </div>
     </section>
 
-    <section className="container pt-12">
-      <div className="flex items-center gap-2.5">
-        <BadgePercent size={24} className="text-[var(--brand)]"/>
-        <SectionHead title={t("featuredDeals")} href={featured.length?"/inventory":undefined}/>
-      </div>
-      {featured.length
-        ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-        : <Empty title={t("freshTitle")} body={t("featuredEmpty")}/>}
-    </section>
+    {featured.length>0 && (
+      <section className="container pt-10">
+        <div className="flex items-center gap-2.5">
+          <BadgePercent size={24} className="text-[var(--brand)]"/>
+          <Head title={t("featuredDeals")} href="/inventory"/></div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
 
-    <section className="container pt-12">
-      <div className="flex items-center gap-2.5">
-        <Sparkles size={24} className="text-[var(--brand)]"/>
-        <SectionHead title={t("recentlyAdded")} href={recent.length?"/inventory":undefined}/>
-      </div>
-      {recent.length
-        ? <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-        : <Empty title={t("freshTitle")} body={t("freshBody")}/>}
-    </section>
+    {recent.length>0 && (
+      <section className="container pt-10">
+        <div className="flex items-center gap-2.5">
+          <Sparkles size={24} className="text-[var(--brand)]"/>
+          <Head title={t("recentlyAdded")} href="/inventory"/></div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
 
-    <section className="container pb-14 pt-12">
-      <div className="grid gap-4 md:grid-cols-3">
+    <section className="container pb-12 pt-10">
+      <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">
+        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
+          <div>
+            <h2 className="text-[26px] font-bold tracking-tight md:text-3xl">{t("sellTitle")}</h2>
+            <p className="mt-2 max-w-xl text-[15px] leading-6 text-slate-300">{t("sellBody")}</p>
+          </div>
+          <Link href="/sell" className="btn shrink-0"
+            style={{background:"#f59e0b",color:"#101828",minHeight:52,paddingInline:26}}>{t("sellTech")}</Link>
+        </div>
+      </div>
+
+      <h2 className="mt-10 text-[22px] font-bold tracking-tight md:text-[28px]">{t("whyShop")}</h2>
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
         {promises.map(({Icon,title,body})=>(
-          <div key={title} className="card p-6">
+          <div key={title} className="card p-5">
             <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-[var(--brand-soft)] text-[var(--brand)]">
               <Icon size={20} strokeWidth={2}/></span>
-            <h3 className="mt-4 font-semibold tracking-tight">{title}</h3>
-            <p className="muted mt-1.5 text-[15px] leading-6">{body}</p>
+            <h3 className="mt-3.5 font-semibold tracking-tight">{title}</h3>
+            <p className="muted mt-1 text-[14.5px] leading-6">{body}</p>
           </div>))}
       </div>
-      <div className="card mt-4 p-6 md:p-8">
+
+      <div className="card mt-3 p-6 md:p-7">
         <p className="eyebrow">{t("serviceArea")}</p>
         <h3 className="mt-1.5 text-xl font-semibold tracking-tight">{t("serving")}</h3>
         <p className="muted mt-2 max-w-3xl leading-7">
           {SERVICE_AREA_LIST} — within a 60-mile radius of Austin. {t("pickupNote")}</p>
       </div>
-      <div className="mt-4 overflow-hidden rounded-[20px] p-8 text-white md:p-12"
-        style={{background:"linear-gradient(135deg,#101828,#1e3a8a)"}}>
-        <div className="grid items-center gap-7 md:grid-cols-[1fr_auto]">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">{t("sellTitle")}</h2>
-            <p className="mt-2.5 max-w-xl text-[15px] leading-6 text-slate-300">{t("sellBody")}</p>
-          </div>
-          <Link href="/sell" className="btn shrink-0"
-            style={{background:"#fff",color:"#101828",minHeight:52,paddingInline:26}}>
-            {t("sellTech")}</Link>
-        </div>
+
+      <h2 className="mt-10 text-[22px] font-bold tracking-tight md:text-[28px]">{t("faq")}</h2>
+      <div className="card mt-4 divide-y divide-[var(--line)]">
+        {faqs.map(({q,a})=>(
+          <details key={q} className="group">
+            <summary className="cursor-pointer list-none px-5 py-4 font-semibold tracking-tight [&::-webkit-details-marker]:hidden">{q}</summary>
+            <p className="muted px-5 pb-5 text-[15px] leading-6">{a}</p>
+          </details>))}
       </div>
     </section>
   </>);

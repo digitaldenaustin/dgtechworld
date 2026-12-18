@@ -49,11 +49,11 @@ export function ProductCard({ product }: { product: Product }) {
             {deal && <span className="faint text-sm font-semibold line-through">
               {formatPrice(product.compareAtPrice!)}</span>}
           </span>
-          <span className="flex items-center gap-2">
-            <ShareButton compact path={`/products/${product.slug}`} title={product.title}/>
-            <Link href={`/products/${product.slug}`}
-              className="text-sm font-semibold text-[var(--brand)]">{t("details")}</Link>
-          </span>
+          <ShareButton compact path={`/products/${product.slug}`} title={product.title}/>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link href={`/products/${product.slug}`} className="btn btn-sm">{t("viewDetails")}</Link>
+          <Link href={`/products/${product.slug}#inquire`} className="btn-ghost btn-sm">{t("inquire")}</Link>
         </div>
       </div>
     </article>);

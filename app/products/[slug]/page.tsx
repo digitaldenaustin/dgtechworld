@@ -94,8 +94,8 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
             Desbloqueado para todas las compañías — Sin restricciones de SIM.</p>}
           {product.defects && <p className="mt-4 rounded-2xl bg-[var(--warning-soft)] p-4 text-[15px] leading-6 text-[var(--warning)]">
             <b><T k="pleaseNote"/>:</b> {product.defects}</p>}
-          <div className="mt-6"><ShareButton path={`/products/${product.slug}`} title={product.title}/></div>
-          <InquiryForm productId={product.id} slug={product.slug} title={product.title}/>
+          <div className="mt-6"><ShareButton path={`/products/${product.slug}`} title={product.title}/></div></div>
+          <div id="inquire" className="scroll-mt-24"><InquiryForm productId={product.id} slug={product.slug} title={product.title}/>
           <p className="faint mt-3 flex items-center justify-center gap-1.5 text-center text-sm"><MapPin size={15} /><T k="pickupLine"/></p>
           {product.highlights.length>0 && <div className="mt-7 border-t border-[var(--line)] pt-6">
             <h2 className="font-semibold tracking-tight"><T k="keyDetails"/></h2>

@@ -8,12 +8,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/inventory" } };
 export const dynamic = "force-dynamic";
 async function InventoryContent({ searchParams }:
-  { searchParams: Promise<{category?:string; search?:string; sort?:string}> }) {
-  const { category="", search="", sort="" } = await searchParams;
+  { searchParams: Promise<{category?:string; search?:string; sort?:string; maxPrice?:string}> }) {
+  const { category="", search="", sort="", maxPrice="" } = await searchParams;
   const { products } = await getPublicProducts();
-  return <InventorySections products={products} category={category} search={search} sort={sort}/>;
+  return <InventorySections products={products} category={category} search={search} sort={sort} maxPrice={maxPrice}/>;
 }
 export default function InventoryPage(props:
-  { searchParams: Promise<{category?:string; search?:string; sort?:string}> }) {
+  { searchParams: Promise<{category?:string; search?:string; sort?:string; maxPrice?:string}> }) {
   return (<StorefrontShell><InventoryContent {...props} /></StorefrontShell>);
 }
