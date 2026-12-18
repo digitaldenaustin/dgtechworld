@@ -44,4 +44,4 @@ export interface MarketingCampaign { id:string; name:string; platform:string;
   plannedBudget:number; notes?:string }
 export interface Inquiry { id:string; kind:"sell"|"pickup"; name:string;
   email?:string; phone?:string; subject:string; message?:string;
-  status:string; createdAt?:string }
+  status:string; createdAt?:string ;photos?:string[]}
