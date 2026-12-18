@@ -52,3 +52,11 @@ Updated 2026-12-17. Dev branch only; no production/spend/external changes.
 | Production readiness | Doc done | docs/PHASE6_PRODUCTION_READINESS.md: security/auth, backup/recovery, env separation, perf/SEO/a11y, checklist, rollback, costs; scripts/check-links.mjs |
 | Optional AI | Stub, disabled | AI_PROVIDER/AI_API_KEY env only; requires owner approval + spending; no simulated AI |
 | Blockers | — | push approval, migration 012 apply, iPhone check, six purchase costs, compliance/production approvals |
+
+## Product conversion + Phase 7 prep (2026-12-17)
+| Item | Status | Notes |
+|---|---|---|
+| Gallery crop fix | Done (local) | natural aspect capped, neutral bg, whole-image lightbox, larger thumbs, full-res zoom |
+| Conversion actions | Done (local) | Request Pickup/Ask below price + sticky mobile bar above bottom nav, share below actions, related available fill |
+| Inquiry workflow | Done (local) | prefill name/id/price, no account, honeypot/min-time/10-min duplicate fingerprint, no auto-reserve |
+| Phase 7 | Prep only | not defined by owner yet; remaining: iPhone check, six costs, compliance, production approvals, ads/GBP decisions |

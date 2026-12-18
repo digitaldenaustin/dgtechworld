@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { useLang } from "@/components/Language";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -7,13 +7,31 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *  RLS, status forced 'new', message length-capped). Mailto fallback when
  *  the database is not configured or the insert fails. No exact pickup
  *  location is ever shown or promised here. */
-export function InquiryForm({ productId, slug, title }:
-  {productId:string; slug:string; title:string}) {
+export function ProductActions({price}:{price:string}) {
+  const { t } = useLang();
+  const go=(kind:string)=>{ window.dispatchEvent(new CustomEvent("dda-inquiry-kind",{detail:kind}));
+    document.getElementById("inquire")?.scrollIntoView({behavior:"smooth",block:"start"}); };
+  return (<>
+    <div className="mt-5 grid gap-2.5">
+      <button type="button" onClick={()=>go("pickup")} className="btn w-full" style={{minHeight:56,fontSize:17}}>{t("sendPickup")}</button>
+      <button type="button" onClick={()=>go("inquiry")} className="btn-ghost w-full" style={{minHeight:52,fontSize:16}}>{t("inquiryTab")}</button>
+    </div>
+    <div className="fixed inset-x-0 z-40 grid grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-[var(--line)] bg-[var(--surface)]/95 px-3 py-2 backdrop-blur md:hidden"
+      style={{bottom:"calc(62px + env(safe-area-inset-bottom))"}}>
+      <span className="text-lg font-bold">{price}</span>
+      <button type="button" onClick={()=>go("pickup")} className="btn" style={{minHeight:48}}>{t("sendPickup")}</button>
+      <button type="button" onClick={()=>go("inquiry")} className="btn-ghost" style={{minHeight:48}}>{t("inquiryTab")}</button>
+    </div></>);
+}
+export function InquiryForm({ productId, slug, title, price }:
+  {productId:string; slug:string; title:string; price?:string}) {
   const { t } = useLang();
   const [kind,setKind] = useState<"inquiry"|"pickup">("inquiry");
   const [state,setState] = useState<"idle"|"sending"|"done"|"error">("idle");
   const [msg,setMsg] = useState("");
   const [startedAt] = useState(()=>Date.now());
+  useEffect(()=>{ const h=(e:Event)=>setKind((e as CustomEvent).detail==="pickup"?"pickup":"inquiry");
+    window.addEventListener("dda-inquiry-kind",h); return ()=>window.removeEventListener("dda-inquiry-kind",h); },[]);
   const mailto = `mailto:digitaldenaustin@gmail.com?subject=${
     encodeURIComponent(`${kind==="pickup"?"Pickup request":"Question"}: ${title}`)}`;
   async function onSubmit(e:React.FormEvent<HTMLFormElement>) {
@@ -26,8 +44,9 @@ export function InquiryForm({ productId, slug, title }:
       setState("error"); setMsg(t("inquiryRequired")); return; }
     if (Date.now()-startedAt < 3000) {
       setState("error"); setMsg(t("inquiryWait")); return; }
-    try { const last = Number(localStorage.getItem("dda-inquiry-last")||0);
-      if (Date.now()-last < 60000) { setState("error"); setMsg(t("inquiryWait")); return; }
+    const fp=`dda-inq-${productId}-${kind}-${email.toLowerCase()}`;
+    try { const last = Number(localStorage.getItem(fp)||0);
+      if (Date.now()-last < 600000) { setState("error"); setMsg(t("inquiryWait")); return; }
     } catch {}
     const note = String(f.get("message")||"").trim();
     const payload = {
@@ -36,14 +55,14 @@ export function InquiryForm({ productId, slug, title }:
       customer_phone: String(f.get("customer_phone")||"").trim() || null,
       preferred_time: kind==="pickup"
         ? String(f.get("preferred_time")||"").trim() || null : null,
-      message: `[${kind==="pickup"?"Pickup request":"Inquiry"}] ${title} (/products/${slug})${note?` — ${note}`:""}`.slice(0,2000),
+      message: `[${kind==="pickup"?"Pickup request":"Inquiry"}] ${title} | id:${productId} | price:${price??"contact"} (/products/${slug})${note?` — ${note}`:""}`.slice(0,2000),
       status: "new" };
     setState("sending");
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
         const { error } = await sb.from("pickup_requests").insert(payload);
-        try { localStorage.setItem("dda-inquiry-last",String(Date.now())); } catch {}
+        try { localStorage.setItem(fp,String(Date.now())); } catch {}
         if (!error) { setState("done"); return; }
         setState("error"); setMsg(`${t("inquiryError")} (${error.message})`); return;
       }
@@ -56,6 +75,7 @@ export function InquiryForm({ productId, slug, title }:
   return (
     <form onSubmit={onSubmit} className="mt-6 grid gap-3 border-t border-[var(--line)] pt-6">
       <h2 className="font-semibold tracking-tight">{t("inquiryTitle")}</h2>
+      <p className="rounded-xl bg-[var(--surface-2)] p-3 text-sm font-medium">{title}{price?` · ${price}`:""}<span className="faint block font-normal">No account needed. Sending does not reserve the item — first come, first served.</span></p>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("inquiryTitle")}>
         {([["inquiry",t("inquiryTab")],["pickup",t("pickupTab")]] as const).map(([k,label])=>(
           <button key={k} type="button" onClick={()=>setKind(k)} aria-pressed={kind===k}

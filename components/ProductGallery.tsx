@@ -11,6 +11,7 @@ export function ProductGallery({ images, title }: { images: string[]; title: str
   const [open, setOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [aspect, setAspect] = useState(4/3);
   const touch = useRef<{ x: number; y: number; t: number; dist: number; lastTap: number }>(
     { x: 0, y: 0, t: 0, dist: 0, lastTap: 0 });
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
@@ -72,15 +73,17 @@ export function ProductGallery({ images, title }: { images: string[]; title: str
     // eslint-disable-next-line @next/next/no-img-element
     <img src={images[index]} alt={`${title} photo ${index + 1} of ${n}`}
       className={cls} style={style} draggable={false}
+      onLoad={e=>{const i=e.currentTarget; if(i.naturalWidth&&i.naturalHeight)
+        setAspect(Math.min(1.6,Math.max(0.72,i.naturalWidth/i.naturalHeight)));}}
       loading={index === 0 ? "eager" : "lazy"} decoding="async" />);
 
   return (
     <div>
-      <div className="relative aspect-[4/3] select-none overflow-hidden rounded-[20px] bg-[var(--surface-2)]"
+      <div style={{aspectRatio:String(aspect)}} className="relative max-h-[72dvh] min-h-[320px] w-full select-none overflow-hidden rounded-[20px] bg-[#eef0f3] dark:bg-[var(--surface-2)]"
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        <button type="button" aria-label="Open fullscreen photo"
-          className="absolute inset-0 grid place-items-center" onClick={() => setOpen(true)}>
-          {img("max-h-full max-w-full object-contain")}
+        <button type="button"
+          className="absolute inset-0 cursor-zoom-in" onClick={() => setOpen(true)} aria-label="Open fullscreen photo">
+          {img("absolute inset-0 h-full w-full object-contain")}
         </button>
         {n > 1 && <>
           <button type="button" aria-label="Previous photo" onClick={prev}
@@ -92,11 +95,11 @@ export function ProductGallery({ images, title }: { images: string[]; title: str
           {index + 1} / {n}</span>
         <span className="absolute bottom-2 left-2 grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white"><Expand size={17} /></span>
       </div>
-      {n > 1 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Product photos">
+      {n > 1 && <div className="mt-3 flex gap-2.5 overflow-x-auto pb-2" role="tablist" aria-label="Product photos">
         {images.map((src, i) => (
           <button key={src + i} type="button" role="tab" aria-selected={i === index}
             aria-label={`Photo ${i + 1}`} onClick={() => go(i)}
-            className={`h-[68px] w-[68px] shrink-0 overflow-hidden rounded-xl bg-[var(--surface-2)] ring-2 ${i === index ? "ring-[var(--brand)]" : "ring-transparent opacity-75"}`}>
+            className={`h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl bg-[var(--surface-2)] ring-2 ${i === index ? "ring-[var(--brand)]" : "ring-transparent opacity-75"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
           </button>))}
