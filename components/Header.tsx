@@ -20,9 +20,9 @@ export function Header() {
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] text-[17px] font-bold text-white"
             style={{ background: "linear-gradient(145deg,#2563eb,#1e40af)" }}>D</span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[17px] font-bold tracking-tight">Digital Den</span>
-            <span className="hidden text-[11px] font-semibold uppercase tracking-[.14em] text-[var(--text-3)] sm:block">
-              North Austin</span>
+            <span className="block truncate text-[17px] font-bold tracking-tight">Digital Den Austin</span>
+            <span className="hidden text-[11px] font-medium text-[var(--text-3)] lg:block">
+              Serving Austin and surrounding communities</span>
           </span>
         </Link>
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">

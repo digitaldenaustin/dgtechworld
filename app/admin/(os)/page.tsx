@@ -66,7 +66,7 @@ export default function Dashboard() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-[28px] font-bold tracking-tight md:text-[32px]">Dashboard</h1>
-        <p className="faint text-sm font-medium">Digital Den Austin · North Austin</p>
+        <p className="faint text-sm font-medium">Digital Den Austin · Serving Austin and surrounding communities</p>
       </div>
       <div className="flex gap-2">
         {isDev && <button onClick={loadDemo} className="btn-ghost btn-sm">Load test item</button>}

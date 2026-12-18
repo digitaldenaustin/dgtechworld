@@ -18,7 +18,7 @@ const PRESETS: Record<string,Partial<Product>> = {
 };
 const blank = (): Product => ({ id:uid(), slug:"", title:"", shortTitle:"", category:"Phones",
   brand:"", condition:"Good", status:"testing", isPublished:false, summary:"",
-  highlights:[], included:[], notes:["Cash only","Local pickup in North Austin"],
+  highlights:[], included:[], notes:["Cash only","Austin-area pickup — exact location shared once a pickup is arranged"],
   images:[], price:null, purchaseCost:null,
   listingDate:new Date().toISOString().slice(0,10),
   createdAt:new Date().toISOString() });

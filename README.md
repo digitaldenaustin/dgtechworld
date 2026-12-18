@@ -1,6 +1,10 @@
 # dgtechworld
 
-Digital Den Austin marketplace starter built with Next.js, TypeScript and Tailwind CSS.
+Digital Den Austin — Buy smarter. Sell easier.
+Quality electronics. Competitive prices. Local transactions.
+Serving Austin and surrounding communities within 60 miles.
+Marketplace built with Next.js, TypeScript and Tailwind CSS.
+See `docs/BRAND_SERVICE_AREA.md` for branding and service-area copy.
 
 ## Phase 1 included
 - Mobile-first storefront

@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { HERO_HEADLINE, HERO_TAGLINE, SERVICE_PHRASE_WITH_RADIUS } from "@/lib/brand";
 const SITE = "https://www.dgtechworld.com";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "Digital Den Austin | Premium Electronics. Better Prices. Local Pickup.",
+  title: { default: `Digital Den Austin | ${HERO_HEADLINE}`,
            template: "%s | Digital Den Austin" },
-  description: "Shop tested pre-owned iPhones, PS5 consoles, MacBooks, cameras and electronics for local pickup in North Austin, Pflugerville and Round Rock. Inspect and test before paying.",
+  description: `${HERO_TAGLINE} Shop tested pre-owned iPhones, PS5 consoles, MacBooks, cameras and electronics. ${SERVICE_PHRASE_WITH_RADIUS} Inspect and test before paying.`,
   alternates: { canonical: "/" },
   manifest: "/manifest.webmanifest",
   applicationName: "Digital Den OS",
@@ -14,10 +15,10 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
            apple: [{ url: "/apple-icon", sizes: "180x180" }] },
   openGraph: { type: "website", siteName: "Digital Den Austin", url: SITE,
-    title: "Digital Den Austin | Premium Electronics. Better Prices. Local Pickup.",
-    description: "Tested used electronics with honest condition notes and local pickup in North Austin, Texas." },
+    title: `Digital Den Austin | ${HERO_HEADLINE}`,
+    description: `${HERO_TAGLINE} Tested used electronics with honest condition notes. ${SERVICE_PHRASE_WITH_RADIUS}` },
   twitter: { card: "summary_large_image",
-    title: "Digital Den Austin", description: "Premium electronics. Better prices. Local pickup in North Austin." },
+    title: "Digital Den Austin", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}` },
   robots: { index: true, follow: true },
 };
 export const viewport: Viewport = {

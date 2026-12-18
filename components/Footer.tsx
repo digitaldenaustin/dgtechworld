@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin, ClipboardCheck, Eye } from "lucide-react";
+import { SERVICE_AREA_LIST } from "@/lib/brand";
 export function Footer() {
   return (
     <footer className="page-pad-bottom mt-20 border-t border-[var(--line)] bg-[var(--surface)] md:pb-10">
@@ -11,9 +12,10 @@ export function Footer() {
             <span className="text-lg font-bold tracking-tight">Digital Den Austin</span>
           </div>
           <p className="muted mt-3 max-w-sm text-[15px]">
-            Tested pre-owned electronics with honest condition details and local pickup in North Austin.</p>
+            Buy smarter. Sell easier. Quality electronics. Competitive prices.
+            Local transactions.</p>
           <div className="mt-5 grid gap-2 text-[14px] font-medium text-[var(--text-2)]">
-            <span className="flex items-center gap-2"><MapPin size={16} className="text-[var(--brand)]" />Local pickup · North Austin, Texas</span>
+            <span className="flex items-center gap-2"><MapPin size={16} className="text-[var(--brand)]" />Serving Austin and surrounding communities within 60 miles</span>
             <span className="flex items-center gap-2"><ClipboardCheck size={16} className="text-[var(--brand)]" />Every device tested before listing</span>
             <span className="flex items-center gap-2"><Eye size={16} className="text-[var(--brand)]" />Inspect and test before you pay</span>
           </div>
@@ -30,8 +32,14 @@ export function Footer() {
           <a href="mailto:digitaldenaustin@gmail.com" className="font-medium hover:text-[var(--brand)]">
             digitaldenaustin@gmail.com</a>
           <span className="muted">Cash only · Firm prices · No trades or holds · First come, first served</span>
+          <span className="muted">Austin-area pickup — exact location shared once a pickup is arranged.</span>
           <span className="faint mt-4 text-sm">© 2026 Digital Den Austin · dgtechworld.com</span>
         </div>
+      </div>
+      <div className="container border-t border-[var(--line)] py-6">
+        <p className="faint text-sm leading-6">
+          <span className="font-semibold text-[var(--text-2)]">Service area:</span>{" "}
+          {SERVICE_AREA_LIST} and surrounding areas, within a 60-mile radius of Austin.</p>
       </div>
     </footer>);
 }

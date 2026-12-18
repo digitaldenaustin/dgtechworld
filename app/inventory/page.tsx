@@ -5,8 +5,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { getPublicProducts, CATEGORIES } from "@/lib/products";
 import { StorefrontShell } from "@/components/StorefrontShell";
 export const metadata: Metadata = {
-  title: "Available Used Electronics in North Austin",
-  description: "Browse tested used iPhones, PS5 consoles, MacBooks, cameras and electronics available for local pickup in North Austin, Pflugerville and Round Rock.",
+  title: "Available Used Electronics — Serving Austin and Surrounding Communities",
+  description: "Browse tested used iPhones, PS5 consoles, MacBooks, cameras and electronics. Quality electronics, competitive prices and local transactions for Austin, Pflugerville, Georgetown, Kyle and surrounding communities within 60 miles.",
   alternates: { canonical: "/inventory" } };
 export const dynamic = "force-dynamic";
 /* Friendly shortcuts map to the stored categories. */
@@ -32,7 +32,8 @@ async function InventoryContent({ searchParams }:
       <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">Available now</h1>
       <p className="muted mt-3 max-w-2xl text-lg leading-8">
         Every listing uses photos of the exact item, with clear notes on condition,
-        testing and what&apos;s included. Local pickup in North Austin.</p>
+        testing and what&apos;s included. Serving Austin and surrounding communities
+        within 60 miles — exact pickup location shared once a pickup is arranged.</p>
 
       <div className="no-scrollbar -mx-4 mt-7 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {chips.map(c => (

@@ -5,9 +5,10 @@ import { Smartphone, Gamepad2, Laptop, Camera, Headphones, MapPin,
 import { ProductCard } from "@/components/ProductCard";
 import { getPublicProducts } from "@/lib/products";
 import { StorefrontShell } from "@/components/StorefrontShell";
+import { HERO_HEADLINE, HERO_TAGLINE, PICKUP_NOTE, SERVICE_AREA_LIST, SERVICE_PHRASE_WITH_RADIUS } from "@/lib/brand";
 export const metadata: Metadata = {
-  title: "Used iPhones, PS5, MacBooks & Electronics in North Austin",
-  description: "Premium electronics, better prices, local pickup. Tested used iPhones, gaming consoles, MacBooks and cameras in North Austin, Pflugerville and Round Rock — inspect and test before paying.",
+  title: `Digital Den Austin | ${HERO_HEADLINE}`,
+  description: `${HERO_TAGLINE} Tested used iPhones, gaming consoles, MacBooks and cameras for buyers and sellers in Austin, Round Rock, Cedar Park, Georgetown and nearby communities — inspect and test before paying.`,
   alternates: { canonical: "/" } };
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ const SHORTCUTS = [
   { label: "Accessories", href: "/inventory?category=Accessories", Icon: Headphones },
 ];
 const PROMISES = [
-  { Icon: MapPin, title: "Local pickup", body: "Meet in North Austin (78728 / 78660) — also serving Wells Branch, Pflugerville, Round Rock, Cedar Park, Georgetown, Leander and Hutto." },
+  { Icon: MapPin, title: "Local pickup", body: `${SERVICE_PHRASE_WITH_RADIUS} ${PICKUP_NOTE}` },
   { Icon: ClipboardCheck, title: "Tested before listing", body: "Devices are function-tested before they go up for sale, and listings use photos of the exact item." },
   { Icon: Eye, title: "Transparent condition", body: "Cosmetic notes and defects are stated up front. Inspect and test the item yourself before paying." },
 ];
@@ -28,12 +29,17 @@ async function HomeContent() {
   return (<>
     <section className="border-b border-[var(--line)] border-[var(--line)] bg-[var(--surface)]">
       <div className="container py-14 md:py-20">
-        <p className="eyebrow">Digital Den Austin · North Austin</p>
+        <p className="eyebrow">Digital Den Austin</p>
         <h1 className="mt-4 max-w-3xl text-[42px] font-bold leading-[1.04] tracking-[-.03em] md:text-[64px]">
-          Premium electronics.<br />Better prices. <span className="text-[var(--brand)]">Local pickup.</span></h1>
-        <p className="muted mt-5 max-w-2xl text-lg leading-8">
+          Buy smarter. <span className="text-[var(--brand)]">Sell easier.</span></h1>
+        <p className="mt-5 text-xl font-semibold tracking-tight md:text-2xl">
+          Quality electronics. Competitive prices. Local transactions.</p>
+        <p className="muted mt-3 max-w-2xl text-lg leading-8">
           Tested pre-owned iPhones, PS5 and Xbox consoles, MacBooks, cameras and more —
           real photos of the exact item, honest condition notes, and inspection before you pay.</p>
+        <p className="mt-3 flex items-center gap-2 font-medium text-[var(--text-2)]">
+          <MapPin size={18} className="shrink-0 text-[var(--brand)]" />
+          Serving Austin and surrounding communities within 60 miles.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/inventory" className="btn" style={{ minHeight: 52, paddingInline: 26, fontSize: 16 }}>
             Buy Tech <ArrowRight size={18} /></Link>
@@ -93,7 +99,7 @@ async function HomeContent() {
           <h3 className="text-xl font-semibold tracking-tight">How pickup works</h3>
           <ol className="muted mt-3 grid list-decimal gap-2 pl-5 leading-7">
             <li>Message us about the item you want.</li>
-            <li>Agree on a pickup time in North Austin.</li>
+            <li>Agree on a pickup time and place in the Austin area — the exact location is shared once pickup is arranged.</li>
             <li>Inspect and test the exact item.</li>
             <li>Pay cash. No shipping, no surprises.</li>
           </ol>
@@ -106,6 +112,15 @@ async function HomeContent() {
             <li><b className="text-[var(--text)]">Holds or trades?</b> No holds, no trades — first come, first served, firm prices.</li>
           </ul>
         </div>
+      </div>
+      <div className="card mt-4 p-6 md:p-8">
+        <p className="eyebrow">Service area</p>
+        <h3 className="mt-1.5 text-xl font-semibold tracking-tight">
+          Serving Austin and surrounding communities</h3>
+        <p className="muted mt-2 max-w-3xl leading-7">
+          We buy and sell locally within a 60-mile radius of Austin, including {SERVICE_AREA_LIST} and surrounding areas.
+          Pickup is arranged individually for each transaction, and the exact pickup
+          location is shared once a pickup is arranged.</p>
       </div>
       <div className="mt-4 overflow-hidden rounded-[20px] p-8 text-white md:p-12"
         style={{ background: "linear-gradient(135deg,#101828,#1e3a8a)" }}>

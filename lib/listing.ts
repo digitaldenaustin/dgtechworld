@@ -1,5 +1,6 @@
 import type { Product } from "./types";
 import { formatPrice } from "./format";
+import { PICKUP_NOTE, SERVICE_PHRASE_WITH_RADIUS } from "./brand";
 export function generateListing(p: Product, platform: string): string {
   const unlocked = /no sim restrictions/i.test(p.carrierLock ?? "");
   const lines = [
@@ -14,7 +15,7 @@ export function generateListing(p: Product, platform: string): string {
     unlocked ? "Desbloqueado para todas las compañías — Sin restricciones de SIM." : "",
     "",
     "Cash only. No trades. No holds. First come, first served.",
-    "Local pickup in North Austin (78728/78660 area). Inspect and test before paying.",
+    `${PICKUP_NOTE} ${SERVICE_PHRASE_WITH_RADIUS} Inspect and test before paying.`,
     platform === "Website" ? "Shop: dgtechworld.com" :
       "Message with a pickup time — availability/lowest-price messages may not get a reply.",
   ];
@@ -40,6 +41,6 @@ export function generateDescription(p: Product): string {
   if (p.included.length) bits.push(`Includes: ${p.included.join(", ")}.`);
   if (p.boxIncluded) bits.push("Original box included.");
   if (p.defects) bits.push(`Please note: ${p.defects}`);
-  bits.push("Inspect and test before paying. Cash only, local pickup in North Austin.");
+  bits.push(`Inspect and test before paying. Cash only. ${PICKUP_NOTE}`);
   return bits.join(" ");
 }

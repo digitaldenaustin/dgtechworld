@@ -49,7 +49,7 @@ export function AdminShell({ email, mode, children }:
             <span className="leading-tight">
               <span className="block font-bold tracking-tight">Digital Den OS</span>
               <span className="faint block text-[12px] font-medium">
-                {isDev && mode === "dev" ? "Development" : "North Austin"}</span>
+                {isDev && mode === "dev" ? "Development" : "Serving Austin and surrounding communities"}</span>
             </span>
           </div>
           <Link href="/admin/inventory#quick-add" className="btn mt-6 w-full">
