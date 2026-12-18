@@ -56,6 +56,9 @@ export type sourcing_deals_update = Partial<sourcing_deals_insert>;
 export type price_comps_row = { id: string; item: string; category: string | null; source: string; price_cents: number; comp_date: string; url: string | null; notes: string | null; kind: string; created_at: string | null }
 export type price_comps_insert = { id?: string; item: string; category?: string | null; source: string; price_cents: number; comp_date?: string; url?: string | null; notes?: string | null; kind?: string; created_at?: string | null };
 export type price_comps_update = Partial<price_comps_insert>;
+export type notification_prefs_row = { id: string; aging: boolean; follow_up: boolean; missing_cost: boolean; daily_summary: boolean; weekly_report: boolean; price_drops: boolean; frequency: string; created_at: string | null; updated_at: string | null }
+export type notification_prefs_insert = { id?: string; aging?: boolean; follow_up?: boolean; missing_cost?: boolean; daily_summary?: boolean; weekly_report?: boolean; price_drops?: boolean; frequency?: string; created_at?: string | null; updated_at?: string | null };
+export type notification_prefs_update = Partial<notification_prefs_insert>;
 export type public_products_row = { id: string | null; slug: string | null; title: string | null; short_title: string | null; brand: string | null; model: string | null; category: string | null; condition: string | null; storage: string | null; color: string | null; status: string | null; summary: string | null; description: string | null; highlights: string[] | null; included: string[] | null; notes: string[] | null; defects: string | null; testing_notes: string | null; battery_health: string | null; carrier: string | null; unlocked: boolean | null; accessories: string | null; box_included: boolean | null; specs: Json | null; tags: string[] | null; quantity: number | null; featured: boolean | null; price_cents: number | null; compare_at_price_cents: number | null; warranty_days: number | null; shipping_available: boolean | null; local_pickup_available: boolean | null; location: string | null; listing_date: string | null; published_at: string | null; created_at: string | null; updated_at: string | null; images: Json | null }
 export type Database = { public: { Tables: {
   admin_allowlist: { Row: admin_allowlist_row; Insert: admin_allowlist_insert; Update: admin_allowlist_update; Relationships: [] };
@@ -74,6 +77,7 @@ export type Database = { public: { Tables: {
   saved_searches: { Row: saved_searches_row; Insert: saved_searches_insert; Update: saved_searches_update; Relationships: [] };
   sourcing_deals: { Row: sourcing_deals_row; Insert: sourcing_deals_insert; Update: sourcing_deals_update; Relationships: [] };
   price_comps: { Row: price_comps_row; Insert: price_comps_insert; Update: price_comps_update; Relationships: [] };
+  notification_prefs: { Row: notification_prefs_row; Insert: notification_prefs_insert; Update: notification_prefs_update; Relationships: [] };
   profiles: { Row: profiles_row; Insert: profiles_insert; Update: profiles_update; Relationships: [] };
 }; Views: { public_products: { Row: public_products_row; Relationships: [] } };
 Functions: { is_admin: { Args: Record<string, never>; Returns: boolean };

@@ -181,3 +181,43 @@ assert.deepEqual(moveItem(["a","b","c"],0,2),["b","c","a"]);
 assert.equal(swipeDirection(-80,5),"next"); assert.equal(swipeDirection(80,5),"prev");
 assert.equal(swipeDirection(-20,80),null);
 console.log("test-gallery: all assertions passed");
+
+// Phase 6: rule-based assistance, today center, notifications, lifecycle
+import { extractDeal, evaluateExtracted, missingInfo, generateCopy,
+  priceRecommendation, todaySummary, buildNotifications, DEFAULT_PREFS,
+  runLifecycleTest, aiReadiness, platformFromUrl } from "../lib/phase6.ts";
+const ex = extractDeal("PS5 Pro 2TB like new $650 Round Rock https://www.facebook.com/marketplace/item/999");
+assert.equal(ex.askingPrice, 650); assert.equal(ex.storage, "2TB");
+assert.equal(ex.condition, "Like New"); assert.equal(ex.location, "Round Rock");
+assert.equal(ex.platform, "Facebook Marketplace"); assert.equal(ex.category, "Gaming");
+assert.equal(platformFromUrl("https://offerup.com/item/1"), "OfferUp");
+assert.equal(evaluateExtracted(ex, []).evaluation.verdict, "needs-resale");
+const prod = { id:"p1", slug:"ps5", title:"PS5 Pro 2TB", shortTitle:"PS5 Pro",
+  category:"Gaming", brand:"Sony", model:"PS5 Pro", storage:"2TB",
+  condition:"Good", status:"available", isPublished:true, summary:"",
+  highlights:[], included:["2 controllers"], notes:[], images:["a.jpg"],
+  purchaseCost:null, costVerified:false, availabilityVerified:true,
+  price:900, listingDate:"2026-11-20" };
+assert.ok(missingInfo(prod).includes("purchase cost"));
+const copy = generateCopy(prod);
+assert.match(copy.listingEn, /Cash only/); assert.match(copy.listingEs, /Solo efectivo/);
+const rec = priceRecommendation(prod, [], [], new Date("2026-12-17T12:00:00Z"));
+assert.equal(rec.action, "review-drop"); assert.ok(rec.suggested < 900);
+const today = todaySummary({ products:[prod], deals:[], sales:[
+  {id:"s1",productTitle:"X",saleDate:"2026-12-17",platform:"local",salePrice:399,
+   fees:0,shippingCost:0,packagingCost:0,otherExpenses:0,costBasis:260}],
+  inquiries:[{id:"i1",kind:"pickup",name:"A",subject:"PS5",status:"new"}],
+  listings:[], comps:[] }, new Date("2026-12-17T12:00:00Z"));
+assert.equal(today.todayProfit, 139); assert.equal(today.capitalTied, 0);
+assert.ok(today.actions.length >= 2);
+const notes = buildNotifications({ products:[prod], deals:[], sales:[],
+  inquiries:[], listings:[], comps:[] }, DEFAULT_PREFS,
+  new Date("2026-12-17T12:00:00Z"));
+assert.ok(notes.some(n => n.kind === "missing-cost"));
+assert.equal(buildNotifications({products:[],deals:[],sales:[],inquiries:[],
+  listings:[],comps:[]}, {...DEFAULT_PREFS, frequency:"off"}).length, 0);
+assert.equal(aiReadiness({}).enabled, false);
+const life = runLifecycleTest();
+assert.equal(life.netProfit, 185); assert.equal(life.steps.length, 10);
+assert.ok(life.cleanupCount >= 2);
+console.log("test-phase6: all assertions passed");

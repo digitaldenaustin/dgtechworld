@@ -1,6 +1,6 @@
 import type { Product } from "./types";
-import { formatPrice } from "./format";
-import { PICKUP_NOTE, SERVICE_PHRASE_WITH_RADIUS } from "./brand";
+import { formatPrice } from "./format.ts";
+import { PICKUP_NOTE, SERVICE_PHRASE_WITH_RADIUS } from "./brand.ts";
 export function generateListing(p: Product, platform: string): string {
   const unlocked = /no sim restrictions/i.test(p.carrierLock ?? "");
   const lines = [

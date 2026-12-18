@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Product, Sale, Expense, Customer, AdSpend, Purchase, PlatformListing, MarketingCampaign, Inquiry } from "./types";
 import type { DeviceRequest } from "./phase4";
 import type { SavedSearch, SourcingDeal, PriceComp } from "./phase5";
+import { DEFAULT_PREFS, type NotificationPrefs } from "./phase6";
 import { seedProducts } from "./seed";
 import { createClient, supabaseConfigured } from "./supabase/client";
 import { resolveImageUrls, isStoragePath } from "./supabase/images";
@@ -10,11 +11,13 @@ import { resolveImageUrls, isStoragePath } from "./supabase/images";
 export interface AdminData { products: Product[]; sales: Sale[]; expenses: Expense[];
   customers: Customer[]; ads: AdSpend[]; purchases: Purchase[]; listings: PlatformListing[];
   campaigns: MarketingCampaign[]; requests: DeviceRequest[]; inquiries: Inquiry[];
-  searches: SavedSearch[]; deals: SourcingDeal[]; comps: PriceComp[] }
+  searches: SavedSearch[]; deals: SourcingDeal[]; comps: PriceComp[];
+  prefs: NotificationPrefs; prefsId?: string }
 const KEY = "digital-den-os-v1";
 export const emptyData = (): AdminData => ({ products: seedProducts, sales: [],
   expenses: [], customers: [], ads: [], purchases: [], listings: [],
-  campaigns: [], requests: [], inquiries: [], searches: [], deals: [], comps: [] });
+  campaigns: [], requests: [], inquiries: [], searches: [], deals: [], comps: [],
+  prefs: DEFAULT_PREFS });
 
 export function loadLocal(): AdminData {
   try { const raw = localStorage.getItem(KEY);
@@ -49,7 +52,7 @@ export function useAdminData() {
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
-        const [products, sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups, searches, deals, comps] =
+        const [products, sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups, searches, deals, comps, prefs] =
           await Promise.all([
             sb.from("products")
               .select("*, product_images(storage_path, alt_text, sort_order, is_primary)")
@@ -67,6 +70,7 @@ export function useAdminData() {
             sb.from("saved_searches").select("*").order("created_at", { ascending: false }),
             sb.from("sourcing_deals").select("*").order("created_at", { ascending: false }),
             sb.from("price_comps").select("*").order("comp_date", { ascending: false }),
+            sb.from("notification_prefs").select("*").limit(1),
           ]);
         if (!products.error && products.data) {
           setSource("supabase");
@@ -88,6 +92,8 @@ export function useAdminData() {
             searches: (searches.data ?? []).map(rowToSearch),
             deals: (deals.data ?? []).map(rowToDeal),
             comps: (comps.data ?? []).map(rowToComp),
+            prefs: prefs.data?.[0] ? rowToPrefs(prefs.data[0]) : DEFAULT_PREFS,
+            prefsId: prefs.data?.[0] ? String(prefs.data[0].id) : undefined,
             inquiries: [...(sells.data ?? []).map(rowToSellInquiry),
               ...(pickups.data ?? []).map(rowToPickupInquiry)]
               .sort((a,b)=>(b.createdAt??"").localeCompare(a.createdAt??"")),
@@ -324,7 +330,7 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests"|"saved_searches"|"sourcing_deals"|"price_comps";
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests"|"saved_searches"|"sourcing_deals"|"price_comps"|"notification_prefs";
 async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
@@ -492,3 +498,17 @@ export const compToRow=(x:PriceComp)=>({ item:x.item, category:x.category||null,
   source:x.source, price_cents:dollarsToCents(x.price)??0,
   comp_date:x.compDate||null, url:x.url||null, notes:x.notes||null, kind:x.kind??"sold" });
 export const syncComp=(x:PriceComp)=>syncRow("price_comps",x.id,compToRow(x));
+
+export function rowToPrefs(r: Row): NotificationPrefs {
+  return { aging:Boolean(r.aging), followUp:Boolean(r.follow_up),
+    missingCost:Boolean(r.missing_cost), dailySummary:Boolean(r.daily_summary),
+    weeklyReport:Boolean(r.weekly_report), priceDrops:Boolean(r.price_drops),
+    frequency:(["daily","weekly","off"].includes(String(r.frequency))
+      ? r.frequency : "daily") as NotificationPrefs["frequency"] };
+}
+export const prefsToRow=(p:NotificationPrefs)=>({ aging:p.aging,
+  follow_up:p.followUp, missing_cost:p.missingCost,
+  daily_summary:p.dailySummary, weekly_report:p.weeklyReport,
+  price_drops:p.priceDrops, frequency:p.frequency });
+export const syncPrefs=(id:string,p:NotificationPrefs)=>
+  syncRow("notification_prefs",id,prefsToRow(p));

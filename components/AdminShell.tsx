@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
-  Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar } from "lucide-react";
+  Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar, CalendarCheck } from "lucide-react";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/admin/today", label: "Today", Icon: CalendarCheck },
   { href: "/admin/inventory", label: "Inventory", Icon: Package },
   { href: "/admin/sales", label: "Sales & Purchases", Icon: Receipt },
   { href: "/admin/expenses", label: "Expenses", Icon: Wallet },

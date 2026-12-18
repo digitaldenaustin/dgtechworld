@@ -38,3 +38,17 @@ Updated 2026-12-17. Dev branch only; no production/spend/external changes.
 | Migration 010 | Local | saved_searches/sourcing_deals/price_comps admin-only RLS; pending push + dev DB apply |
 | Blockers | — | push approval, migration 010 apply, owner eBay dev app, vendor verification, compliance/production approvals |
 | Phase 5 intelligence expansion | Done (local) | score/priority, duplicates (url/title/price/seller), sold-vs-asking comps, quick-sale/normal/max-buy/net/ROI, price-drop manual tracking, fraud indicators + category inspection checklists, convert deal→purchased inventory draft, manual-vs-live labels, mobile-responsive admin; migration 011 |
+
+## Phase 6 (2026-12-17)
+| Item | Status | Notes |
+|---|---|---|
+| Photo-strip overflow fix | Done, pushed 270298a | wrap grid, readable Make cover |
+| Deal capture/extraction | Done (local) | paste text/shared URL rule-based extraction (product/model/storage/condition/price/location), screenshot evidence manual-confirm (no OCR), auto evaluator/max-buy, provenance labels estimated/manual/verified/live; Marketplace Monitor manual-only gate |
+| Inventory intelligence | Done (local) | missing-info + duplicate detection, generated title/specs/description + EN/ES listings from facts, advisory price recommendations (never auto-change) |
+| Daily command center | Done (local) | /admin/today + nav: best deals, testing/photos, ready to list, price review, inquiries, today sales/profit, capital tied, recommended actions |
+| Notifications | Done (local) | in-app aging/follow-up/missing-cost/daily/weekly/price-drop + prefs/frequency; migration 012 admin RLS; nothing sent externally |
+| Mobile quick capture | Done (local) | paste capture, screenshot, quick purchase/sale, photo/listing links |
+| E2E lifecycle test | Done | runLifecycleTest in npm test: discovery→sale→reporting, duplicates, recovery, TEST cleanup design |
+| Production readiness | Doc done | docs/PHASE6_PRODUCTION_READINESS.md: security/auth, backup/recovery, env separation, perf/SEO/a11y, checklist, rollback, costs; scripts/check-links.mjs |
+| Optional AI | Stub, disabled | AI_PROVIDER/AI_API_KEY env only; requires owner approval + spending; no simulated AI |
+| Blockers | — | push approval, migration 012 apply, iPhone check, six purchase costs, compliance/production approvals |
