@@ -20,6 +20,8 @@ export function Header() {
         <nav className="hidden items-center gap-7 text-sm font-bold md:flex">
           <Link href="/inventory" className="hover:text-blue-600">Inventory</Link>
           <Link href="/sell" className="hover:text-blue-600">Sell your device</Link>
+          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className="hover:text-blue-600">Facebook</a>
+          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" className="hover:text-blue-600">Instagram</a>
           <a href="mailto:digitaldenaustin@gmail.com" className="hover:text-blue-600">Contact</a>
         </nav>
         <Link
