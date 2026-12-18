@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useAdminData, uid, syncAdSpend, syncCampaign, syncProduct, syncRequest, financialIncomplete, publishBlockers } from "@/lib/store";
+import { useAdminData, uid, syncAdSpend, syncCampaign, syncProduct, syncRequest, financialIncomplete, publishBlockers, syncInquiryStatus } from "@/lib/store";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { money } from "@/lib/calc";
 import { CATEGORIES, type MarketingCampaign } from "@/lib/types";
@@ -277,13 +277,13 @@ export default function MarketingPage(){
         <b>{d.day}</b> — {d.kind}{d.product?`: ${d.product.title}`:""} <span className="faint">{d.note}</span></p>))}</div>
     </Section>
 
-    <Section t={`Inquiry inbox (${data.inquiries.length})`}>
+    <Section t={`Inquiry inbox (${data.inquiries.length}) — ${data.inquiries.filter(i=>!i.status||i.status==="new").length} unread`}><span id="inquiry-inbox"/>
       {data.inquiries.length===0&&<p className="muted">No website sell/pickup submissions loaded (admin sign-in + Supabase required).</p>}
       {data.inquiries.slice(0,30).map(i=>(<div key={i.id} className="rounded-2xl bg-[var(--surface-2)] p-3 text-sm">
         <b>{i.kind==="sell"?"Sell":"Pickup"}</b> · {i.subject} · <span className="chip">{i.status}</span>
         <span className="block">{i.name} {i.email??""} {i.phone??""}</span>
         {i.message&&<span className="muted block">{i.message}</span>}
-        <span className="faint">{i.createdAt?.slice(0,10)}</span></div>))}
+        <span className="faint block">{i.createdAt?new Date(i.createdAt).toLocaleString():""}</span><div className="mt-2 flex flex-wrap items-center gap-2"><select className="input" aria-label="Inquiry status" value={["new","contacted","pickup_scheduled","completed","cancelled"].includes(i.status)?i.status:"new"} onChange={async e=>{const v=e.target.value;update({...data,inquiries:data.inquiries.map(x=>x.id===i.id?{...x,status:v}:x)});const r=await syncInquiryStatus(i.kind,i.id,v);setMsg(r.error?`Saved locally; sync: ${r.error}`:`Inquiry status updated to ${v}.`);}}>{["new","contacted","pickup_scheduled","completed","cancelled"].map(s=><option key={s} value={s}>{s}</option>)}</select>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a>}</div></div>))}
     </Section>
 
     <Section t="Wanted devices, matching & consent workflows">
