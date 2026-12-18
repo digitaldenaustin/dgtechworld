@@ -116,3 +116,21 @@ assert.equal(matched[0].matches.length, 1); assert.equal(matched[0].notifyReady,
 assert.match(socialCaption({title:"iPhone 16",price:650,condition:"Good",carrierLock:"Factory unlocked — No SIM Restrictions"},"es","post"), /Sin restricciones de SIM/);
 assert.equal(new Set(LANDING_PAGES.map(p=>p.slug)).size, LANDING_PAGES.length);
 console.log("test-phase4: all assertions passed");
+
+// 10) Public image delivery: signed Supabase URLs bypass Next optimizer
+// (host not in remotePatterns -> blank cards; optimizer cache could outlive
+// signature/unpublish). Unsignable private paths are dropped, never leaked.
+import { shouldUnoptimizeImage, resolveImageUrls } from "../lib/supabase/images.ts";
+assert.equal(shouldUnoptimizeImage(
+  "https://bxjrsaeklxcxgetyyfdc.supabase.co/storage/v1/object/sign/product-images/x.jpg?token=abc"), true);
+assert.equal(shouldUnoptimizeImage("https://images.unsplash.com/photo-1"), false);
+assert.equal(shouldUnoptimizeImage("/images/marketing/hero.webp"), false);
+assert.equal(shouldUnoptimizeImage("data:image/png;base64,xx"), false);
+const fakeSb = { storage: { from: () => ({ createSignedUrls: async (paths) => ({
+  data: paths.map(p => p === "pub/1.jpg"
+    ? { path: p, signedUrl: "https://x.supabase.co/storage/v1/object/sign/product-images/pub/1.jpg?token=t" }
+    : { path: p, signedUrl: null }) }) }) } };
+assert.deepEqual(await resolveImageUrls(fakeSb, ["pub/1.jpg", "draft/secret.jpg", "/local.jpg"]),
+  ["https://x.supabase.co/storage/v1/object/sign/product-images/pub/1.jpg?token=t", "/local.jpg"]);
+assert.deepEqual(await resolveImageUrls(null, ["draft/secret.jpg", "/local.jpg"]), ["/local.jpg"]);
+console.log("image delivery: all assertions passed");

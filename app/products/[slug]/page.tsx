@@ -10,6 +10,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { InquiryForm } from "@/components/InquiryForm";
 import { StorefrontShell } from "@/components/StorefrontShell";
 import { SERVICE_AREAS } from "@/lib/brand";
+import { shouldUnoptimizeImage } from "@/lib/supabase/images";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
   const { slug } = await params;
@@ -51,7 +52,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
         <div className="grid content-start gap-3 sm:grid-cols-2">
           {product.images.length ? product.images.map((image,i)=>(
             <div key={image} className={`relative overflow-hidden rounded-[20px] bg-[var(--surface-2)] ${i===0?"sm:col-span-2 aspect-[16/10]":"aspect-[4/3]"}`}>
-              <Image src={image} alt={`${product.title} photo ${i+1}`} fill
+              <Image src={image} alt={`${product.title} photo ${i+1}`} fill unoptimized={shouldUnoptimizeImage(image)}
                 className="object-cover" sizes="(max-width:1024px) 100vw, 55vw" priority={i===0}/>
             </div>))
           : <div className="faint grid aspect-[16/10] place-items-center rounded-[20px] bg-[var(--surface-2)] sm:col-span-2">

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BatteryMedium, HardDrive, Signal, PackageCheck, ImageOff } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import { shouldUnoptimizeImage } from "@/lib/supabase/images";
 import type { Product } from "@/lib/types";
 import { ShareButton } from "@/components/ShareButton";
 import { useLang } from "@/components/Language";
@@ -22,7 +23,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="card group flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)]">
       <Link href={`/products/${product.slug}`} className="relative block bg-[var(--surface-2)]">
         {product.images[0]
-          ? <Image src={product.images[0]} alt={product.title} width={900} height={675}
+          ? <Image src={product.images[0]} alt={product.title} width={900} height={675} unoptimized={shouldUnoptimizeImage(product.images[0])}
               className="aspect-[4/3] h-auto w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
           : <div className="faint grid aspect-[4/3] place-items-center">
               <span className="grid justify-items-center gap-2 text-sm font-medium">
