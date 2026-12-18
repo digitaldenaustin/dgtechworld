@@ -376,12 +376,13 @@ export function rowToListing(r: Row): PlatformListing {
     url:str(r.url), listPrice:centsToDollars(r.list_price_cents), status:String(r.status??"draft"),
     listedDate:dateOnly(r.listed_date), views:r.views==null?undefined:Number(r.views),
     inquiries:r.inquiries==null?undefined:Number(r.inquiries),
+    saves:r.saves==null?undefined:Number(r.saves),
     promoUntil:dateOnly(r.promo_until), soldDate:dateOnly(r.sold_date), notes:str(r.notes) };
 }
 export function listingToRow(l: PlatformListing) {
   return { product_id:l.productId, channel:l.channel, url:l.url||null,
     list_price_cents:dollarsToCents(l.listPrice), status:l.status,
-    listed_date:l.listedDate||null, views:l.views??0, inquiries:l.inquiries??0,
+    listed_date:l.listedDate||null, views:l.views??0, saves:l.saves??0, inquiries:l.inquiries??0,
     promo_until:l.promoUntil||null, sold_date:l.soldDate||null, notes:l.notes||null };
 }
 export const syncListing = (l: PlatformListing) => syncRow("listings", l.id, listingToRow(l));
