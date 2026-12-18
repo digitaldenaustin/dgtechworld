@@ -1,10 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useAdminData, uid, syncProduct, syncSale } from "@/lib/store";
+import { useAdminData, uid, syncProduct, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
 import { formatPrice, slugify } from "@/lib/format";
 import { money, agingBucket, ebayProfit, maxBuy, localProfit } from "@/lib/calc";
-import { generateListing, PLATFORMS } from "@/lib/listing";
+import { generateListing, generateDescription, PLATFORMS } from "@/lib/listing";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 
 const PRESETS: Record<string,Partial<Product>> = {
@@ -57,17 +57,34 @@ export default function InventoryAdmin() {
       productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
       cost:p.purchaseCost,source:p.purchaseSource,isTestData:p.isTestData},...purchases];
     update({...data,products,purchases});
-    const err=await syncProduct(p);
+    const res=await syncProduct(p);
+    if(res.id && res.id!==p.id){
+      const adopted={...p,id:res.id};
+      update({...data,
+        products:products.map(x=>x.id===p.id?adopted:x),
+        purchases:purchases.map(x=>x.productId===p.id?{...x,productId:res.id}:x)});
+    }
+    let purchaseErr:string|null=null;
+    if(!editing&&p.purchaseCost!=null){
+      const pr=await syncPurchase({id:uid(),productId:res.id||p.id,
+        productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
+        cost:p.purchaseCost,source:p.purchaseSource,supplier:p.supplier,
+        isTestData:p.isTestData});
+      purchaseErr=pr.error;
+    }
+    const err=res.error||purchaseErr;
     setMsg(err?`Saved locally; Supabase sync failed: ${err}`
       :`Saved “${p.title}”${source==="supabase"?" to Supabase":" locally (dev mode)"}.`);
     setForm(blank()); setEditing(null);
   }
   async function togglePublish(p:Product){
+    if(p.isTestData&&!p.isPublished){
+      setMsg("TEST records can never be published to the storefront.");return;}
     const next={...p,isPublished:!p.isPublished,
       status:!p.isPublished&&p.status==="testing"?"available" as const:p.status};
     update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
-    const err=await syncProduct(next);
-    setMsg(err?`Supabase sync failed: ${err}`
+    const res=await syncProduct(next);
+    setMsg(res.error?`Supabase sync failed: ${res.error}`
       :next.isPublished?`“${p.shortTitle}” prepared/published to storefront catalog.`
       :`“${p.shortTitle}” unpublished — removed from storefront catalog.`);
   }
@@ -84,25 +101,34 @@ export default function InventoryAdmin() {
       soldDate:sale.saleDate};
     update({...data,sales:[sale,...data.sales],
       products:data.products.map(x=>x.id===p.id?sold:x)});
-    const err=await syncSale(sale,sold);
-    setMsg(err?`Sale recorded locally; Supabase sync failed: ${err}`
+    const res=await syncSale(sale,sold);
+    setMsg(res.error?`Sale recorded locally; Supabase sync failed: ${res.error}`
       :`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
   }
   async function onPhotos(files:FileList|null){
     if(!files)return;
     const urls:string[]=[];
+    const paths:string[]=[];
     for(const file of Array.from(files)){
       if(supabaseConfigured()){
         const sb=createClient();
         if(sb){ const path=`${form.slug||slugify(form.title||"product")}/${Date.now()}-${file.name}`;
           const {error}=await sb.storage.from("product-images").upload(path,file);
-          if(!error){urls.push(sb.storage.from("product-images").getPublicUrl(path).data.publicUrl);continue;}
+          if(!error){
+            // Private bucket: keep the storage PATH as the record; preview
+            // via a short-lived signed URL (drafts stay non-public).
+            paths.push(path);
+            const {data:signed}=await sb.storage.from("product-images")
+              .createSignedUrl(path,3600);
+            urls.push(signed?.signedUrl??path);continue;}
           setMsg(`Photo upload failed: ${error.message}`); }
       }
-      urls.push(await new Promise<string>(res=>{const r=new FileReader();
-        r.onload=()=>res(String(r.result));r.readAsDataURL(file);}));
+      const local=await new Promise<string>(res=>{const r=new FileReader();
+        r.onload=()=>res(String(r.result));r.readAsDataURL(file);});
+      urls.push(local); paths.push(local);
     }
-    set("images",[...form.images,...urls]);
+    setForm(f=>({...f,images:[...f.images,...urls],
+      imagePaths:[...(f.imagePaths??f.images),...paths]}));
   }
   const ebay=ebayProfit(calc.sale,calc.cost,calc.ship);
   return (<div className="grid gap-6">
@@ -126,8 +152,14 @@ export default function InventoryAdmin() {
             {CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Brand</span>
           <input className="input" value={form.brand} onChange={e=>set("brand",e.target.value)}/></label>
-        <label className="grid gap-1"><span className="label">Storage</span>
-          <input className="input" value={form.storage??""} onChange={e=>set("storage",e.target.value)}/></label>
+        <label className="grid gap-1"><span className="label">Model</span>
+          <input className="input" value={form.model??""} onChange={e=>set("model",e.target.value)}
+            placeholder="iPhone 15 Pro Max / PS5 Slim Disc"/></label>
+        <label className="grid gap-1"><span className="label">Storage / capacity</span>
+          <input className="input" value={form.storage??""} onChange={e=>set("storage",e.target.value)}
+            placeholder="256GB / 1TB"/></label>
+        <label className="grid gap-1"><span className="label">Color</span>
+          <input className="input" value={form.color??""} onChange={e=>set("color",e.target.value)}/></label>
         <label className="grid gap-1"><span className="label">Condition</span>
           <select className="input" value={form.condition} onChange={e=>set("condition",e.target.value)}>
             {["Excellent","Good","Fair","Defective / parts"].map(c=><option key={c}>{c}</option>)}</select></label>
@@ -135,20 +167,50 @@ export default function InventoryAdmin() {
           <select className="input" value={form.status} onChange={e=>set("status",e.target.value)}>
             {STATUSES.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Purchase cost $ (private)</span>
-          <input type="number" min="0" className="input" value={form.purchaseCost??""}
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.purchaseCost??""}
             onChange={e=>set("purchaseCost",num(e.target.value))}/></label>
         <label className="grid gap-1"><span className="label">List price $</span>
-          <input type="number" min="0" className="input" value={form.price??""}
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.price??""}
             onChange={e=>set("price",num(e.target.value))}/></label>
         <label className="grid gap-1"><span className="label">Minimum price $ (private)</span>
-          <input type="number" min="0" className="input" value={form.minimumPrice??""}
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.minimumPrice??""}
             onChange={e=>set("minimumPrice",num(e.target.value))}/></label>
+        <label className="grid gap-1"><span className="label">Compare-at price $ (optional)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.compareAtPrice??""}
+            onChange={e=>set("compareAtPrice",num(e.target.value))}/></label>
+        <label className="grid gap-1"><span className="label">Expected sale price $ (private)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.expectedPrice??""}
+            onChange={e=>set("expectedPrice",num(e.target.value))}/></label>
+        <label className="grid gap-1"><span className="label">Purchase source (private)</span>
+          <input className="input" value={form.purchaseSource??""}
+            onChange={e=>set("purchaseSource",e.target.value)} placeholder="Facebook Marketplace, walk-in…"/></label>
+        <label className="grid gap-1"><span className="label">Supplier (private)</span>
+          <input className="input" value={form.supplier??""}
+            onChange={e=>set("supplier",e.target.value)}/></label>
+        <label className="grid gap-1"><span className="label">Repair cost $ (private)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.repairCost??""}
+            onChange={e=>set("repairCost",num(e.target.value)??0)}/></label>
+        <label className="grid gap-1"><span className="label">Transport cost $ (private)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.transportCost??""}
+            onChange={e=>set("transportCost",num(e.target.value)??0)}/></label>
+        <label className="grid gap-1"><span className="label">Advertising cost $ (private)</span>
+          <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.advertisingCost??""}
+            onChange={e=>set("advertisingCost",num(e.target.value)??0)}/></label>
         <label className="grid gap-1"><span className="label">Battery health</span>
           <input className="input" value={form.batteryHealth??""} placeholder="89%"
             onChange={e=>set("batteryHealth",e.target.value)}/></label>
         <label className="grid gap-1"><span className="label">Carrier lock</span>
           <input className="input" value={form.carrierLock??""}
             onChange={e=>set("carrierLock",e.target.value)}/></label>
+        <label className="grid gap-1"><span className="label">Activation lock (iCloud/FRP)</span>
+          <input className="input" value={form.activationLock??""} placeholder="Off / removed"
+            onChange={e=>set("activationLock",e.target.value)}/></label>
+        <label className="grid gap-1"><span className="label">Accessories</span>
+          <input className="input" value={form.accessories??""}
+            onChange={e=>set("accessories",e.target.value)}/></label>
+        <label className="grid gap-1"><span className="label">Stock quantity</span>
+          <input type="number" min="0" inputMode="numeric" className="input" value={form.stock??1}
+            onChange={e=>set("stock",Number(e.target.value)||0)}/></label>
         <label className="grid gap-1"><span className="label">Serial / IMEI (private)</span>
           <input className="input" value={form.serialImeiPrivate??""}
             onChange={e=>set("serialImeiPrivate",e.target.value)}/></label>
@@ -158,15 +220,54 @@ export default function InventoryAdmin() {
         <label className="grid gap-1"><span className="label">Listing date</span>
           <input type="date" className="input" value={form.listingDate??""}
             onChange={e=>set("listingDate",e.target.value)}/></label>
-        <label className="grid gap-1"><span className="label">Photos (phone upload)</span>
+        <label className="grid gap-1"><span className="label">Photos (tap to add from phone — multiple OK)</span>
           <input type="file" accept="image/*" multiple className="input"
-            onChange={e=>onPhotos(e.target.files)}/></label>
+            onChange={e=>onPhotos(e.target.files)}/>
+          <span className="text-xs text-slate-500">First photo is the cover. Uploads go to private Supabase Storage; only published products' photos get signed public links.</span></label>
       </div>
-      {form.images.length>0&&<div className="flex gap-2 overflow-x-auto">
-        {form.images.map((src,i)=>(<img key={i} src={src} alt="" className="h-20 w-20 rounded-xl object-cover"/>))}</div>}
+      {form.images.length>0&&<div className="flex gap-2 overflow-x-auto pb-1">
+        {form.images.map((src,i)=>(
+          <span key={i} className="relative shrink-0">
+            <img src={src} alt="" className="h-20 w-20 rounded-xl object-cover"/>
+            {i===0&&<span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-black text-white">COVER</span>}
+            <button type="button" aria-label="Remove photo"
+              className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-black text-white"
+              onClick={()=>setForm(f=>({...f,
+                images:f.images.filter((_,j)=>j!==i),
+                imagePaths:(f.imagePaths??f.images).filter((_,j)=>j!==i)}))}>×</button>
+          </span>))}</div>}
       <label className="grid gap-1"><span className="label">Summary (public)</span>
         <textarea rows={2} className="input" value={form.summary}
           onChange={e=>set("summary",e.target.value)}/></label>
+      <div className="grid gap-1">
+        <span className="label">Description (public, auto-generatable)</span>
+        <textarea rows={3} className="input" value={form.description??""}
+          onChange={e=>set("description",e.target.value)}
+          placeholder="Tap “Generate description” to build this from the fields above, then edit."/>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-ghost"
+            onClick={()=>{const d=generateDescription(form);
+              setForm(f=>({...f,description:d,summary:f.summary||d}));}}>
+            Generate description</button>
+          <button type="button" className="btn-ghost"
+            onClick={()=>setListing(generateListing(
+              {...form,slug:form.slug||slugify(form.title)},platform))}>
+            Preview marketplace listing</button>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1"><span className="label">Specifications (one per line, Key: Value)</span>
+          <textarea rows={3} className="input"
+            value={Object.entries(form.specs??{}).map(([k,v])=>`${k}: ${v}`).join("\n")}
+            placeholder={"Display: 6.7-inch OLED\nChip: A17 Pro\nCamera: 48MP"}
+            onChange={e=>set("specs",Object.fromEntries(
+              e.target.value.split("\n").map(l=>l.split(":"))
+                .filter(a=>a.length>=2&&a[0].trim())
+                .map(a=>[a[0].trim(),a.slice(1).join(":").trim()])) )}/></label>
+        <label className="grid gap-1"><span className="label">Highlights (comma separated)</span>
+          <textarea rows={3} className="input" value={form.highlights.join(", ")}
+            onChange={e=>set("highlights",e.target.value.split(",").map(x=>x.trim()).filter(Boolean))}/></label>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1"><span className="label">Included (comma separated)</span>
           <input className="input" value={form.included.join(", ")}
@@ -181,10 +282,20 @@ export default function InventoryAdmin() {
           <input className="input" value={form.privateNotes??""}
             onChange={e=>set("privateNotes",e.target.value)}/></label>
       </div>
-      <label className="flex items-center gap-2 font-bold">
-        <input type="checkbox" checked={form.isPublished}
-          onChange={e=>set("isPublished",e.target.checked)}/>
-        Publish to storefront (available/pending only)</label>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <label className="flex items-center gap-2 font-bold">
+          <input type="checkbox" checked={form.isPublished}
+            onChange={e=>set("isPublished",e.target.checked)}/>
+          Publish to storefront (available/pending only)</label>
+        <label className="flex items-center gap-2 font-bold">
+          <input type="checkbox" checked={form.boxIncluded??false}
+            onChange={e=>set("boxIncluded",e.target.checked)}/>
+          Original box included</label>
+        <label className="flex items-center gap-2 font-bold">
+          <input type="checkbox" checked={form.featured??false}
+            onChange={e=>set("featured",e.target.checked)}/>
+          Featured</label>
+      </div>
       {form.price!=null&&form.purchaseCost!=null&&
         <p className="font-bold">Expected local profit: {money(localProfit(form.price,form.purchaseCost))}
           {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost)/form.price*100):0}% margin)</p>}

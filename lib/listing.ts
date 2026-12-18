@@ -21,3 +21,25 @@ export function generateListing(p: Product, platform: string): string {
   return lines.filter(Boolean).join("\n");
 }
 export const PLATFORMS = ["Facebook Marketplace","OfferUp","Craigslist","Website","Instagram","eBay","Swappa"];
+
+/** Auto-generate the public summary/description from the Add Product fields,
+ *  so the owner rarely has to write copy from scratch on the phone. Only
+ *  facts entered in the form are used; nothing is invented. */
+export function generateDescription(p: Product): string {
+  const bits: string[] = [];
+  const name = [p.brand, p.model].filter(Boolean).join(" ") || p.title;
+  bits.push(`${name}${p.storage ? ` ${p.storage}` : ""}${p.color ? ` in ${p.color}` : ""} — ${p.condition} condition.`);
+  const specBits = Object.entries(p.specs ?? {})
+    .filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`);
+  if (specBits.length) bits.push(specBits.join(" · ") + ".");
+  if (p.batteryHealth) bits.push(`Battery health ${p.batteryHealth}.`);
+  if (/no sim restrictions/i.test(p.carrierLock ?? ""))
+    bits.push("Factory unlocked for all carriers — No SIM Restrictions.");
+  else if (p.carrierLock) bits.push(`Carrier: ${p.carrierLock}.`);
+  if (p.testingNotes) bits.push(`Tested: ${p.testingNotes}`);
+  if (p.included.length) bits.push(`Includes: ${p.included.join(", ")}.`);
+  if (p.boxIncluded) bits.push("Original box included.");
+  if (p.defects) bits.push(`Please note: ${p.defects}`);
+  bits.push("Inspect and test before paying. Cash only, local pickup in North Austin.");
+  return bits.join(" ");
+}

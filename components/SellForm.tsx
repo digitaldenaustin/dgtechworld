@@ -7,15 +7,26 @@ export function SellForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setState("sending"); setMsg("");
     const f = new FormData(e.currentTarget);
-    const payload = { brand:String(f.get("brand")||""), model:String(f.get("model")||""),
-      storage:String(f.get("storage")||""), carrier:String(f.get("carrier")||""),
-      condition:String(f.get("condition")||""), defects:String(f.get("defects")||""),
-      included:String(f.get("included")||""),
-      asking_price: f.get("asking_price")?Number(f.get("asking_price")):null,
-      contact_name:String(f.get("contact_name")||""),
-      contact_value:String(f.get("contact_value")||"") };
-    if (!payload.model || !payload.contact_value) {
-      setState("error"); setMsg("Model and contact info are required."); return; }
+    // Matches existing sell_submissions columns; asking_price is integer CENTS.
+    const askingDollars = f.get("asking_price") ? Number(f.get("asking_price")) : null;
+    const payload = {
+      customer_name:String(f.get("customer_name")||"").trim(),
+      customer_email:String(f.get("customer_email")||"").trim(),
+      customer_phone:String(f.get("customer_phone")||"").trim() || null,
+      device_type:String(f.get("device_type")||"Other"),
+      brand:String(f.get("brand")||"").trim() || null,
+      model:String(f.get("model")||"").trim(),
+      storage:String(f.get("storage")||"").trim() || null,
+      carrier:String(f.get("carrier")||"").trim() || null,
+      condition:String(f.get("condition")||"Good"),
+      defects:String(f.get("defects")||"").trim() || null,
+      included:String(f.get("included")||"").trim() || null,
+      details:String(f.get("details")||"").trim() || null,
+      asking_price: askingDollars == null || Number.isNaN(askingDollars)
+        ? null : Math.round(askingDollars * 100),
+      status:"new" };
+    if (!payload.model || !payload.customer_name || !payload.customer_email) {
+      setState("error"); setMsg("Name, email and exact model are required."); return; }
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
@@ -41,6 +52,10 @@ export function SellForm() {
   return (
     <form onSubmit={onSubmit} className="card mt-9 grid gap-4 p-7 md:p-10">
       <div className="grid gap-4 sm:grid-cols-2">
+        <label className="grid gap-1"><span className="label">Device type *</span>
+          <select name="device_type" className="input" required>
+            {["Phone","Tablet","Laptop","Gaming console","Camera","Watch / wearable","VR headset","Drone","Audio","Other"].map(t=><option key={t}>{t}</option>)}
+          </select></label>
         <label className="grid gap-1"><span className="label">Brand</span>
           <input name="brand" className="input" placeholder="Apple, Sony, Samsung…"/></label>
         <label className="grid gap-1"><span className="label">Exact model *</span>
@@ -65,11 +80,15 @@ export function SellForm() {
           onChange={e=>setPhotos(Array.from(e.target.files??[]).map(f=>f.name))}/>
         {photos.length>0 && <span className="text-sm text-slate-500">{photos.join(", ")}</span>}
         <span className="text-xs text-slate-500">Photo upload activates when the database is connected; for now attach photos to your email.</span></label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1"><span className="label">Your name</span>
-          <input name="contact_name" className="input"/></label>
-        <label className="grid gap-1"><span className="label">Email or phone *</span>
-          <input name="contact_value" required className="input"/></label>
+      <label className="grid gap-1"><span className="label">Anything else we should know?</span>
+        <textarea name="details" rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="grid gap-1"><span className="label">Your name *</span>
+          <input name="customer_name" required autoComplete="name" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Email *</span>
+          <input name="customer_email" type="email" required autoComplete="email" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Phone (optional)</span>
+          <input name="customer_phone" type="tel" autoComplete="tel" className="input"/></label>
       </div>
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}
       <button disabled={state==="sending"} className="btn justify-center py-4 disabled:opacity-60">

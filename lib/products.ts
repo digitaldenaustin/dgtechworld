@@ -15,10 +15,12 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
         const { data, error } = await supabase.from("public_products").select("*")
           .order("created_at", { ascending: false });
         if (!error && data) {
-          return { source: "supabase", products: data.map((r: Record<string, unknown>) => ({
+          const { resolveImageUrls } = await import("./supabase/images");
+          const products = await Promise.all(data.map(async (r: Record<string, unknown>) => ({
+
             id: String(r.id), slug: String(r.slug), title: String(r.title),
             shortTitle: String(r.short_title ?? r.title), category: String(r.category),
-            brand: String(r.brand), model: (r.model as string) ?? undefined,
+            brand: String(r.brand ?? ""), model: (r.model as string) ?? undefined,
             storage: (r.storage as string) ?? undefined, color: (r.color as string) ?? undefined,
             condition: String(r.condition), status: r.status as Product["status"],
             isPublished: true, summary: String(r.summary ?? ""),
@@ -28,14 +30,26 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
             testingNotes: (r.testing_notes as string) ?? undefined,
             batteryHealth: (r.battery_health as string) ?? undefined,
             carrierLock: (r.carrier_lock as string) ?? undefined,
-            price: r.price == null ? null : Number(r.price),
-            images: Array.isArray(r.images)
-              ? (r.images as {storage_path:string}[]).map(i =>
-                  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${i.storage_path}`)
-              : [],
+            accessories: (r.accessories as string) ?? undefined,
+            boxIncluded: (r.box_included as boolean) ?? undefined,
+            specs: (r.specs as Record<string,string>) ?? {},
+            stock: r.stock == null ? 1 : Number(r.stock),
+            featured: Boolean(r.featured),
+            // DB money is integer cents; 0 = "contact for price". UI = dollars.
+            price: r.price_cents == null || Number(r.price_cents) === 0
+              ? null : Number(r.price_cents) / 100,
+            compareAtPrice: r.compare_at_price_cents == null
+              ? null : Number(r.compare_at_price_cents) / 100,
+            // Private bucket: sign published images server-side (1h TTL).
+            // Anon storage RLS only allows signing published non-test items.
+            images: await resolveImageUrls(supabase,
+              Array.isArray(r.images)
+                ? (r.images as {url:string}[]).map(i => i.url).filter(Boolean)
+                : []),
             listingDate: (r.listing_date as string) ?? undefined,
             createdAt: (r.created_at as string) ?? undefined,
-          })) };
+          })));
+          return { source: "supabase", products };
         }
       }
     }

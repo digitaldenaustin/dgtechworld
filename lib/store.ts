@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Product, Sale, Expense, Customer, AdSpend, Purchase } from "./types";
 import { seedProducts } from "./seed";
 import { createClient, supabaseConfigured } from "./supabase/client";
+import { resolveImageUrls, isStoragePath } from "./supabase/images";
 
 export interface AdminData { products: Product[]; sales: Sale[]; expenses: Expense[];
   customers: Customer[]; ads: AdSpend[]; purchases: Purchase[] }
@@ -19,9 +20,18 @@ export function saveLocal(d: AdminData) {
   try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {}
 }
 export const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+export const isUuid = (v?: string|null) =>
+  !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** Admin data hook. Supabase is source of truth when configured (products table,
- *  admin RLS); otherwise localStorage labeled dev-only in the UI. */
+/** Money: UI/types use dollars; the database stores integer CENTS in every
+ *  money column (products.price, *_cents). Convert only at this boundary. */
+export const dollarsToCents = (dollars: number|null|undefined): number|null =>
+  dollars == null || Number.isNaN(dollars) ? null : Math.round(dollars * 100);
+export const centsToDollars = (cents: unknown): number|null =>
+  cents == null ? null : Number(cents) / 100;
+
+/** Admin data hook. Supabase is source of truth when configured (admin RLS via
+ *  admin_allowlist); otherwise localStorage labeled dev-only in the UI. */
 export function useAdminData() {
   const [data, setData] = useState<AdminData>(emptyData);
   const [ready, setReady] = useState(false);
@@ -31,14 +41,39 @@ export function useAdminData() {
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
-        const { data: rows, error: err } = await sb.from("products").select("*")
-          .order("created_at",{ascending:false});
-        if (!err && rows) {
+        const [products, sales, purchases, expenses, customers, ads] =
+          await Promise.all([
+            sb.from("products")
+              .select("*, product_images(url, alt, sort_order, is_primary)")
+              .order("created_at", { ascending: false }),
+            sb.from("sales").select("*").order("sale_date", { ascending: false }),
+            sb.from("purchases").select("*").order("purchase_date", { ascending: false }),
+            sb.from("expenses").select("*").order("expense_date", { ascending: false }),
+            sb.from("customers").select("*").order("created_at", { ascending: false }),
+            sb.from("ad_spend").select("*").order("spend_date", { ascending: false }),
+          ]);
+        if (!products.error && products.data) {
           setSource("supabase");
-          setData(d => ({ ...d, products: rows.map(rowToProduct) }));
+          const mapped = products.data.map(rowToProduct);
+          // Private bucket: swap storage paths for 1-hour signed display URLs
+          await Promise.all(mapped.map(async p => {
+            p.images = await resolveImageUrls(sb, p.imagePaths ?? p.images);
+          }));
+          setData({
+            products: mapped,
+            sales: (sales.data ?? []).map(rowToSale),
+            purchases: (purchases.data ?? []).map(rowToPurchase),
+            expenses: (expenses.data ?? []).map(rowToExpense),
+            customers: (customers.data ?? []).map(rowToCustomer),
+            ads: (ads.data ?? []).map(rowToAdSpend),
+          });
+          const errs = [sales, purchases, expenses, customers, ads]
+            .filter(r => r.error).map(r => r.error!.message);
+          if (errs.length) setError(`Some modules failed to load: ${errs.join("; ")}`);
           setReady(true); return;
         }
-        if (err) setError(`Supabase read failed (${err.message}); showing local dev data.`);
+        if (products.error)
+          setError(`Supabase read failed (${products.error.message}); showing local dev data.`);
       }
     }
     setData(loadLocal()); setReady(true);
@@ -46,65 +81,234 @@ export function useAdminData() {
   const update = (next: AdminData) => { setData(next); if (source==="local") saveLocal(next); };
   return { data, update, ready, source, error };
 }
-export function rowToProduct(r: Record<string, unknown>): Product {
-  const n = (v:unknown) => v==null?null:Number(v);
+
+// ---------------------------------------------------------------------------
+// Row <-> UI mapping (cents <-> dollars happens here and nowhere else)
+// ---------------------------------------------------------------------------
+type Row = Record<string, unknown>;
+const str = (v: unknown) => (v as string) ?? undefined;
+
+export function rowToProduct(r: Row): Product {
+  const imgs = Array.isArray(r.product_images)
+    ? [...(r.product_images as Row[])].sort((a, b) =>
+        Number(b.is_primary ?? 0) - Number(a.is_primary ?? 0) ||
+        Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+        .map(i => String(i.url))
+    : [];
+  const priceCents = r.price == null ? null : Number(r.price);
   return { id:String(r.id), slug:String(r.slug), title:String(r.title),
-    shortTitle:String(r.short_title??r.title), category:String(r.category), brand:String(r.brand),
-    model:(r.model as string)??undefined, storage:(r.storage as string)??undefined,
-    color:(r.color as string)??undefined, condition:String(r.condition),
+    shortTitle:String(r.short_title ?? r.title), category:String(r.category),
+    brand:String(r.brand ?? ""), model:str(r.model), storage:str(r.storage),
+    color:str(r.color), condition:String(r.condition),
     status:r.status as Product["status"], isPublished:Boolean(r.is_published),
-    summary:String(r.summary??""), highlights:(r.highlights as string[])??[],
-    included:(r.included as string[])??[], notes:(r.notes as string[])??[],
-    defects:(r.defects as string)??undefined, testingNotes:(r.testing_notes as string)??undefined,
-    batteryHealth:(r.battery_health as string)??undefined,
-    carrierLock:(r.carrier_lock as string)??undefined,
-    serialImeiPrivate:(r.serial_imei_private as string)??undefined,
-    purchaseDate:(r.purchase_date as string)??undefined, purchaseCost:n(r.purchase_cost),
-    purchaseSource:(r.purchase_source as string)??undefined,
-    repairCost:Number(r.repair_cost??0), transportCost:Number(r.transport_cost??0),
-    advertisingCost:Number(r.advertising_cost??0), expectedPrice:n(r.expected_price),
-    minimumPrice:n(r.minimum_price), price:n(r.list_price),
-    listingDate:(r.listing_date as string)??undefined,
-    privateNotes:(r.private_notes as string)??undefined,
-    images:[], createdAt:(r.created_at as string)??undefined };
+    summary:String(r.summary ?? ""), description:str(r.description),
+    specs:(r.specs as Record<string,string>) ?? {},
+    highlights:(r.highlights as string[]) ?? [],
+    included:(r.included as string[]) ?? [], notes:(r.notes as string[]) ?? [],
+    defects:str(r.defects), testingNotes:str(r.testing_notes),
+    batteryHealth:str(r.battery_health), carrierLock:str(r.carrier_lock),
+    activationLock:str(r.activation_lock), accessories:str(r.accessories),
+    boxIncluded:(r.box_included as boolean) ?? undefined,
+    serialImeiPrivate:str(r.serial_imei_private),
+    purchaseDate:str(r.purchase_date),
+    purchaseCost:centsToDollars(r.purchase_cost_cents),
+    purchaseSource:str(r.purchase_source), supplier:str(r.supplier),
+    repairCost:centsToDollars(r.repair_cost_cents) ?? 0,
+    transportCost:centsToDollars(r.transport_cost_cents) ?? 0,
+    advertisingCost:centsToDollars(r.advertising_cost_cents) ?? 0,
+    expectedPrice:centsToDollars(r.expected_price_cents),
+    minimumPrice:centsToDollars(r.minimum_price_cents),
+    // products.price is NOT NULL cents; 0 is the "contact for price" sentinel
+    price: priceCents == null || priceCents === 0 ? null : priceCents / 100,
+    compareAtPrice:centsToDollars(r.compare_at_price),
+    stock:r.stock == null ? 1 : Number(r.stock), featured:Boolean(r.featured),
+    listingDate:str(r.listing_date), soldDate:str(r.sold_date),
+    privateNotes:str(r.private_notes), images:imgs, imagePaths:imgs,
+    isTestData:Boolean(r.is_test), createdAt:str(r.created_at) };
 }
+
 export function productToRow(p: Product) {
-  return { slug:p.slug, title:p.title, short_title:p.shortTitle, category:p.category,
-    brand:p.brand, model:p.model||null, storage:p.storage||null, color:p.color||null,
-    condition:p.condition, status:p.status, is_published:p.isPublished, summary:p.summary,
-    highlights:p.highlights, included:p.included, notes:p.notes, defects:p.defects||null,
-    testing_notes:p.testingNotes||null, battery_health:p.batteryHealth||null,
-    carrier_lock:p.carrierLock||null, serial_imei_private:p.serialImeiPrivate||null,
-    purchase_date:p.purchaseDate||null, purchase_cost:p.purchaseCost,
-    purchase_source:p.purchaseSource||null, repair_cost:p.repairCost??0,
-    transport_cost:p.transportCost??0, advertising_cost:p.advertisingCost??0,
-    expected_price:p.expectedPrice, minimum_price:p.minimumPrice, list_price:p.price,
-    listing_date:p.listingDate||null, private_notes:p.privateNotes||null };
+  return { slug:p.slug, title:p.title, short_title:p.shortTitle || null,
+    category:p.category, brand:p.brand || null, model:p.model || null,
+    storage:p.storage || null, color:p.color || null, condition:p.condition,
+    status:p.status,
+    // TEST records can never publish (DB CHECK enforces this too)
+    is_published:p.isTestData ? false : p.isPublished,
+    is_test:Boolean(p.isTestData), summary:p.summary,
+    description:p.description || null, specs:p.specs ?? {},
+    highlights:p.highlights, included:p.included, notes:p.notes,
+    defects:p.defects || null, testing_notes:p.testingNotes || null,
+    battery_health:p.batteryHealth || null, carrier_lock:p.carrierLock || null,
+    activation_lock:p.activationLock || null, accessories:p.accessories || null,
+    box_included:p.boxIncluded ?? null,
+    serial_imei_private:p.serialImeiPrivate || null,
+    purchase_date:p.purchaseDate || null,
+    purchase_cost_cents:dollarsToCents(p.purchaseCost),
+    purchase_source:p.purchaseSource || null, supplier:p.supplier || null,
+    repair_cost_cents:dollarsToCents(p.repairCost) ?? 0,
+    transport_cost_cents:dollarsToCents(p.transportCost) ?? 0,
+    advertising_cost_cents:dollarsToCents(p.advertisingCost) ?? 0,
+    expected_price_cents:dollarsToCents(p.expectedPrice),
+    minimum_price_cents:dollarsToCents(p.minimumPrice),
+    price:dollarsToCents(p.price) ?? 0,  // NOT NULL cents; 0 = contact for price
+    compare_at_price:dollarsToCents(p.compareAtPrice),
+    stock:p.stock ?? 1, featured:p.featured ?? false,
+    listing_date:p.listingDate || null, sold_date:p.soldDate || null,
+    private_notes:p.privateNotes || null };
 }
-/** Persist one product to Supabase when configured; returns error string or null. */
-export async function syncProduct(p: Product): Promise<string|null> {
-  if (!supabaseConfigured()) return null;
+
+export function rowToSale(r: Row): Sale {
+  return { id:String(r.id), productId:str(r.product_id),
+    productTitle:String(r.product_title ?? "Sale"),
+    customerName:str(r.customer_name), saleDate:String(r.sale_date),
+    platform:String(r.platform ?? "local"),
+    salePrice:centsToDollars(r.sale_price_cents) ?? 0,
+    fees:centsToDollars(r.fees_cents) ?? 0,
+    shippingCost:centsToDollars(r.shipping_cost_cents) ?? 0,
+    packagingCost:centsToDollars(r.packaging_cost_cents) ?? 0,
+    otherExpenses:centsToDollars(r.other_expenses_cents) ?? 0,
+    costBasis:centsToDollars(r.cost_basis_cents) ?? 0, notes:str(r.notes) };
+}
+export function saleToRow(s: Sale) {
+  return { product_id:isUuid(s.productId) ? s.productId : null,
+    product_title:s.productTitle || null, customer_name:s.customerName || null,
+    sale_date:s.saleDate, platform:s.platform,
+    sale_price_cents:dollarsToCents(s.salePrice) ?? 0,
+    fees_cents:dollarsToCents(s.fees) ?? 0,
+    shipping_cost_cents:dollarsToCents(s.shippingCost) ?? 0,
+    packaging_cost_cents:dollarsToCents(s.packagingCost) ?? 0,
+    other_expenses_cents:dollarsToCents(s.otherExpenses) ?? 0,
+    cost_basis_cents:dollarsToCents(s.costBasis) ?? 0,
+    notes:s.notes || null };
+}
+
+export function rowToPurchase(r: Row): Purchase {
+  return { id:String(r.id), productId:str(r.product_id),
+    productTitle:String(r.product_title ?? "Purchase"),
+    date:String(r.purchase_date), cost:centsToDollars(r.cost_cents) ?? 0,
+    source:str(r.source), supplier:str(r.supplier), notes:str(r.notes) };
+}
+export function purchaseToRow(p: Purchase) {
+  return { product_id:isUuid(p.productId) ? p.productId : null,
+    product_title:p.productTitle || null, purchase_date:p.date,
+    cost_cents:dollarsToCents(p.cost) ?? 0, source:p.source || null,
+    supplier:p.supplier || null, notes:p.notes || null };
+}
+
+export function rowToExpense(r: Row): Expense {
+  return { id:String(r.id), date:String(r.expense_date),
+    category:String(r.category), vendor:str(r.vendor),
+    amount:centsToDollars(r.amount_cents) ?? 0,
+    productId:str(r.product_id), notes:str(r.notes) };
+}
+export function expenseToRow(e: Expense) {
+  return { expense_date:e.date, category:e.category, vendor:e.vendor || null,
+    amount_cents:dollarsToCents(e.amount) ?? 0,
+    product_id:isUuid(e.productId) ? e.productId : null, notes:e.notes || null };
+}
+
+export function rowToCustomer(r: Row): Customer {
+  return { id:String(r.id), name:String(r.name),
+    contactPreference:str(r.contact_preference),
+    contactValue:str(r.contact_value), interests:str(r.interests),
+    consent:Boolean(r.consent), referralSource:str(r.referral_source),
+    status:String(r.status ?? "new_inquiry"), notes:str(r.notes) };
+}
+export function customerToRow(c: Customer) {
+  return { name:c.name, contact_preference:c.contactPreference || null,
+    contact_value:c.contactValue || null, interests:c.interests || null,
+    consent:c.consent, referral_source:c.referralSource || null,
+    status:c.status || "new_inquiry", notes:c.notes || null };
+}
+
+export function rowToAdSpend(r: Row): AdSpend {
+  return { id:String(r.id), date:String(r.spend_date),
+    platform:String(r.platform), campaign:str(r.campaign),
+    amount:centsToDollars(r.amount_cents) ?? 0,
+    impressions:r.impressions == null ? undefined : Number(r.impressions),
+    clicks:r.clicks == null ? undefined : Number(r.clicks),
+    messages:r.messages == null ? undefined : Number(r.messages),
+    qualifiedInquiries:r.qualified_inquiries == null ? undefined : Number(r.qualified_inquiries),
+    salesAttributed:r.sales_attributed == null ? undefined : Number(r.sales_attributed),
+    revenueAttributed:centsToDollars(r.revenue_attributed_cents) ?? undefined,
+    notes:str(r.notes) };
+}
+export function adSpendToRow(a: AdSpend) {
+  return { spend_date:a.date, platform:a.platform, campaign:a.campaign || null,
+    amount_cents:dollarsToCents(a.amount) ?? 0,
+    impressions:a.impressions ?? null, clicks:a.clicks ?? null,
+    messages:a.messages ?? null,
+    qualified_inquiries:a.qualifiedInquiries ?? null,
+    sales_attributed:a.salesAttributed ?? null,
+    revenue_attributed_cents:dollarsToCents(a.revenueAttributed),
+    notes:a.notes || null };
+}
+
+// ---------------------------------------------------------------------------
+// Supabase sync helpers. Each returns { error, id } — id is the database uuid
+// to adopt locally so later edits update instead of duplicating. When
+// Supabase is not configured they are no-ops (local dev mode).
+// ---------------------------------------------------------------------------
+export interface SyncResult { error: string|null; id?: string }
+const ok = (id?: string): SyncResult => ({ error: null, id });
+
+async function syncRow(table: string, id: string, row: Row): Promise<SyncResult> {
+  if (!supabaseConfigured()) return ok();
+  const sb = createClient(); if (!sb) return ok();
+  if (isUuid(id)) {
+    const { error } = await sb.from(table).update(row).eq("id", id);
+    return error ? { error: error.message } : ok(id);
+  }
+  const { data, error } = await sb.from(table).insert(row).select("id").single();
+  return error ? { error: error.message } : ok(String(data.id));
+}
+
+export async function deleteRow(table: string, id: string): Promise<string|null> {
+  if (!supabaseConfigured() || !isUuid(id)) return null;
   const sb = createClient(); if (!sb) return null;
-  const isUuid = /^[0-9a-f-]{36}$/.test(p.id);
-  const { error } = isUuid
-    ? await sb.from("products").update(productToRow(p)).eq("id", p.id)
-    : await sb.from("products").insert(productToRow(p));
+  const { error } = await sb.from(table).delete().eq("id", id);
   return error ? error.message : null;
 }
-export async function syncSale(s: Sale, p?: Product): Promise<string|null> {
-  if (!supabaseConfigured()) return null;
-  const sb = createClient(); if (!sb) return null;
-  const isUuid = (v?:string) => !!v && /^[0-9a-f-]{36}$/.test(v);
-  const { error } = await sb.from("sales").insert({
-    product_id: isUuid(s.productId) ? s.productId : null,
-    sale_date: s.saleDate, platform: s.platform, sale_price: s.salePrice,
-    fees: s.fees, shipping_cost: s.shippingCost, packaging_cost: s.packagingCost,
-    other_expenses: s.otherExpenses, cost_basis: s.costBasis, notes: s.notes||null });
-  if (error) return error.message;
-  if (p && isUuid(p.id)) {
-    const { error: e2 } = await sb.from("products")
-      .update({ status:"sold", is_published:false, sold_date:s.saleDate }).eq("id", p.id);
-    if (e2) return e2.message;
+
+/** Persist one product + its image rows (product_images.url is authoritative;
+ *  only http(s) URLs are stored — local data-URL previews stay local). */
+export async function syncProduct(p: Product): Promise<SyncResult> {
+  const res = await syncRow("products", p.id, productToRow(p));
+  if (res.error || !res.id || !supabaseConfigured()) return res;
+  const sb = createClient(); if (!sb) return res;
+  // Authoritative refs: storage paths or external URLs. Never persist
+  // signed URLs (they expire) or local data-URL previews.
+  const urls = (p.imagePaths?.length ? p.imagePaths : p.images)
+    .filter(u => isStoragePath(u) || (/^https?:\/\//.test(u)
+      && !u.includes("/storage/v1/object/sign/")));
+  const { error: delErr } = await sb.from("product_images")
+    .delete().eq("product_id", res.id);
+  if (delErr) return { error: delErr.message, id: res.id };
+  if (urls.length) {
+    const { error } = await sb.from("product_images").insert(
+      urls.map((url, i) => ({ product_id: res.id, url, alt: p.title,
+        sort_order: i, is_primary: i === 0 })));
+    if (error) return { error: error.message, id: res.id };
   }
-  return null;
+  return res;
+}
+
+export const syncSaleRecord = (s: Sale) => syncRow("sales", s.id, saleToRow(s));
+export const syncPurchase = (p: Purchase) => syncRow("purchases", p.id, purchaseToRow(p));
+export const syncExpense = (e: Expense) => syncRow("expenses", e.id, expenseToRow(e));
+export const syncCustomer = (c: Customer) => syncRow("customers", c.id, customerToRow(c));
+export const syncAdSpend = (a: AdSpend) => syncRow("ad_spend", a.id, adSpendToRow(a));
+
+/** Record a completed sale and take the product off the storefront
+ *  (status=sold, is_published=false) so availability syncs everywhere. */
+export async function syncSale(s: Sale, p?: Product): Promise<SyncResult> {
+  const res = await syncSaleRecord(s);
+  if (res.error) return res;
+  if (p && supabaseConfigured()) {
+    const sold = { ...p, status: "sold" as const, isPublished: false,
+      soldDate: s.saleDate };  // unpublish => leaves public_products + image signing
+    const r2 = await syncProduct(sold);
+    if (r2.error) return { error: r2.error, id: res.id };
+  }
+  return res;
 }

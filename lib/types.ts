@@ -7,13 +7,17 @@ export interface Product {
   highlights: string[]; included: string[]; notes: string[];
   defects?: string; testingNotes?: string; batteryHealth?: string;
   carrierLock?: string; activationLock?: string; accessories?: string; boxIncluded?: boolean;
-  images: string[];
+  images: string[];            // display URLs (signed when from private storage)
+  imagePaths?: string[];       // authoritative storage paths / external URLs
   // private (admin only; absent from public view)
   serialImeiPrivate?: string; purchaseDate?: string; purchaseCost?: number|null;
   purchaseSource?: string; supplier?: string;
   repairCost?: number; transportCost?: number; advertisingCost?: number;
   expectedPrice?: number|null; minimumPrice?: number|null;
-  price: number|null; listingDate?: string; soldDate?: string;
+  price: number|null; compareAtPrice?: number|null;
+  stock?: number; featured?: boolean;
+  specs?: Record<string,string>;
+  listingDate?: string; soldDate?: string;
   privateNotes?: string; createdAt?: string; isTestData?: boolean;
 }
 export interface Sale { id:string; productId?:string; productTitle:string; customerName?:string;

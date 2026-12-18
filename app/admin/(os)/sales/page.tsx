@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useAdminData, uid } from "@/lib/store";
+import { useAdminData, uid, syncSaleRecord } from "@/lib/store";
 import { money, saleNetProfit } from "@/lib/calc";
 export default function SalesPage(){
   const {data,update,ready}=useAdminData();
@@ -11,12 +11,16 @@ export default function SalesPage(){
     <div><h1 className="text-3xl font-black">Sales & Purchases</h1>
     <p className="font-bold text-slate-500">Recorded net profit: {money(profit)} · {data.sales.length} sales · {data.purchases.length} purchases</p></div>
     <form className="card grid gap-3 p-5 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3"
-      onSubmit={e=>{e.preventDefault();
-        update({...data,sales:[{id:uid(),productTitle:f.productTitle||"Manual sale",
+      onSubmit={async e=>{e.preventDefault();
+        const sale={id:uid(),productTitle:f.productTitle||"Manual sale",
           saleDate:new Date().toISOString().slice(0,10),platform:f.platform,
           salePrice:Number(f.salePrice),costBasis:Number(f.costBasis||0),
           fees:Number(f.fees||0),shippingCost:Number(f.shippingCost||0),
-          packagingCost:0,otherExpenses:0},...data.sales]});
+          packagingCost:0,otherExpenses:0};
+        update({...data,sales:[sale,...data.sales]});
+        const res=await syncSaleRecord(sale);
+        if(res.id)update({...data,sales:[{...sale,id:res.id},...data.sales]});
+        if(res.error)alert(`Saved locally; Supabase sync failed: ${res.error}`);
         setF({productTitle:"",salePrice:"",costBasis:"",platform:"local",fees:"",shippingCost:""});}}>
       <h2 className="text-xl font-black sm:col-span-3">Record sale manually</h2>
       <input required className="input" placeholder="Product" value={f.productTitle}

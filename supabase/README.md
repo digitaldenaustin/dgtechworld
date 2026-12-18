@@ -1,39 +1,60 @@
 # Supabase — Digital Den OS
 
-**Status: existing project found, paused, not wired up.** Org
-"digitaldenaustin's Org" (Free) has project `dgtechworld-db`, region us-east-2,
-status **paused**. Vercel has zero env vars, packages were never imported, and
-`docs/ROADMAP.md` Phase 2 is future work — so nothing is connected to production.
-Awaiting owner decision: restore `dgtechworld-db` (us-east-2; acceptable, though
-us-east-1 would co-locate with Vercel iad1) vs create new `digital-den-austin`
-in us-east-1. Do not create/restore/spend without owner approval. Migrations in
-this repo apply to either choice.
+**Status (2026-12-17): existing project restored and adapted.**
+Org "digitaldenaustin's Org" (Free) → project `dgtechworld-db`, us-east-2,
+restored from paused with owner approval. Inspection found 5 pre-existing
+tables (`products`, `product_images`, `sell_submissions`, `profiles`,
+`pickup_requests`), all empty, RLS on, 0 auth users, one public
+`product-images` bucket. The migration in `migrations/202612170001_init.sql`
+adapts that schema non-destructively instead of replacing it; the
+pre-existing schema is recorded in `backup_existing_schema_20261217.sql`
+(reconstruction from inspection, not pg_dump). Rollback: `ROLLBACK.md`.
 
-## Prepared project spec (for owner approval)
-- Name: `digital-den-austin` · Plan: Free · Region: **us-east-1 (North Virginia)**
-  - Justification: Vercel functions for dgtechworld.com run in iad1 (US East);
-    co-locating Postgres there minimises server-function→DB latency. Page delivery
-    to Austin buyers is via Vercel CDN either way.
-- Apply: `supabase link --project-ref <ref> && supabase db push`
-  (migrations in `supabase/migrations/`, version-controlled).
-- After creation: insert owner email into `admin_allowlist` via SQL editor
-  (only service role can; there is intentionally no self-service path),
-  create the Auth user, set env vars (below), run `supabase/tests/rls_test.sql`
-  against the dev project before any production data.
+## Data isolation plan (important)
+- **`dgtechworld-db` is the PREVIEW / DEV database.** It is wired only to the
+  Vercel **Preview** environment so the owner can test on his phone.
+- **Production must use a SEPARATE Supabase project** created before any
+  production deployment. Separate env vars pointing at the same project are
+  NOT isolation: test records, policy experiments and preview traffic must
+  never share a database with live customers. Apply the same migration file
+  to the production project, allowlist the owner, then set Production-scope
+  env vars.
+- TEST records (`is_test = true`, labeled TEST) can never publish (DB CHECK
+  + `public_products` filter + app guard) and are removed after validation
+  with the cleanup SQL at the end of `tests/rls_test.sql`.
+- Unverified inventory stays unpublished (`is_published = false`).
 
-## Environment separation
-| Where | Supabase project | Vars |
-|---|---|---|
-| Local dev `.env.local` | local `supabase start` or dev project | NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY |
-| Vercel Preview scope | dev project | same names, preview values |
-| Vercel Production scope | prod project | same names, production values |
-- `SUPABASE_SERVICE_ROLE_KEY` is server-only, never `NEXT_PUBLIC_`, never in
-  frontend code; `lib/supabase/server.ts` guards with `server-only` import.
-  Prefer not setting it at all unless a server job needs it.
-- `ADMIN_DEV_PASSCODE`: local dev only, never set in Vercel production.
+## Schema conventions
+- Existing columns are authoritative; no duplicates. **All money is integer
+  cents**: `products.price` (0 = "contact for price"), `compare_at_price`,
+  `sell_submissions.asking_price`, and every new `*_cents` column. The app UI
+  uses dollars and converts in `lib/store.ts` only.
+- `product_images.url` = storage path in the **private** `product-images`
+  bucket (or an external URL). Draft/unpublished/TEST photos are never
+  publicly readable; published images are served via 1-hour signed URLs
+  generated server-side (`lib/supabase/images.ts`). Anon storage RLS allows
+  signing only published non-test available/pending product images
+  (`public.is_published_image`).
+- Public storefront reads only `public.public_products` (published,
+  non-test, available/pending; no costs/IMEI/supplier/private notes). Base
+  tables deny anon; admin = `admin_allowlist` email via `public.is_admin()`.
+  `profiles.role` grants nothing.
+- Sell/pickup forms: anon insert-only, status forced `new`, length caps.
+  Public registration is disabled in the dashboard (no customer accounts).
+
+## Apply / operate
+1. SQL Editor (dgtechworld-db): paste `migrations/202612170001_init.sql`, Run.
+   (Repeatable/idempotent. Later: `supabase link` + migration tracking.)
+2. Authentication: disable public signups; create the owner user; then
+   `insert into public.admin_allowlist(email) values ('<owner email>');`
+3. Run `tests/rls_test.sql` section by section; verify every expectation.
+4. Vercel **Preview** env: `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never expose the service-role key;
+   the app does not need it. `ADMIN_DEV_PASSCODE` is local-dev only and is
+   ignored in production / when Supabase is configured.
 
 ## Backups (honest free-plan limits)
-- Free plan: daily backups are NOT guaranteed/PITR is a paid add-on; do not rely
-  on Supabase alone. Export regularly: `supabase db dump --data-only > backup.sql`
-  or `pg_dump "$DATABASE_URL" > backup-$(date +%F).sql`, store off-platform.
-  A helper is in `scripts/export-backup.sh`. Test restores on the dev project.
+Free plan: no guaranteed daily backups / PITR is paid. Export regularly:
+`supabase db dump --data-only > backup.sql` or `pg_dump "$DATABASE_URL"`,
+store off-platform, test restores on the dev project. Helper:
+`scripts/export-backup.sh`.
