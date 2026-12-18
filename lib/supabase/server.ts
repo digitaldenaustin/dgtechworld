@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "../database.types";
 export function supabaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL &&
                  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
@@ -8,7 +9,7 @@ export function supabaseConfigured() {
 export async function createClient() {
   if (!supabaseConfigured()) return null;
   const cookieStore = await cookies();
-  return createServerClient(
+  return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     { cookies: {
@@ -23,6 +24,6 @@ export async function createServiceClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
   const { createClient: create } = await import("@supabase/supabase-js");
-  return create(process.env.NEXT_PUBLIC_SUPABASE_URL, key,
+  return create<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL, key,
     { auth: { persistSession: false } });
 }

@@ -7,7 +7,7 @@ export function SellForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setState("sending"); setMsg("");
     const f = new FormData(e.currentTarget);
-    // Matches existing sell_submissions columns; asking_price is integer CENTS.
+    // Clean sell_submissions schema (migration 003); asking_price_cents is integer CENTS.
     const askingDollars = f.get("asking_price") ? Number(f.get("asking_price")) : null;
     const payload = {
       customer_name:String(f.get("customer_name")||"").trim(),
@@ -22,7 +22,7 @@ export function SellForm() {
       defects:String(f.get("defects")||"").trim() || null,
       included_accessories:String(f.get("included")||"").trim() || null,
       details:String(f.get("details")||"").trim() || null,
-      asking_price: askingDollars == null || Number.isNaN(askingDollars)
+      asking_price_cents: askingDollars == null || Number.isNaN(askingDollars)
         ? null : Math.round(askingDollars * 100),
       status:"new" };
     if (!payload.model || !payload.customer_name || !payload.customer_email) {

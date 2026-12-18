@@ -1,4 +1,16 @@
-# Rollback — Digital Den OS Supabase adaptation
+# Rollback — Digital Den OS Supabase
+
+> **2026-12-17 clean rebuild (003):** owner approved rebuilding the EMPTY
+> dev database. `202612170003_clean_rebuild.sql` drops only app-owned public
+> objects (guard aborts if any table has rows) and recreates the clean
+> schema; 002 is a documented no-op (original attempt failed/rolled back,
+> never recorded). Rolling back 003 = restoring the legacy schema recorded
+> at the top of `backup_existing_schema_20261217.sql` — including its
+> dangerous `products_public_select` policy. **Do not restore those
+> policies.** If 003 must be undone, keep its RLS/policy set and view, and
+> treat the clean schema as the new baseline. Production gets its own
+> separate Supabase project; never point production at dgtechworld-db.
+
 
 > **2026-12-17 reconciliation:** live schema did not match migration 001
 > (richer pre-existing schema; dangerous `products_public_select` /

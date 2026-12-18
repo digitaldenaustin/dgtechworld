@@ -24,10 +24,10 @@ export const isUuid = (v?: string|null) =>
   !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 /** Money: UI/types use dollars; the database stores integer CENTS.
- *  Authoritative live columns (migration 202612170002): products.price_cents /
- *  compare_at_price_cents / cost_cents, quantity, carrier+unlocked,
- *  imei/serial_number, included_accessories, product_images.image_url.
- *  Deprecated duplicates (price, stock, name, url, ...) are never written. */
+ *  Authoritative columns (clean schema, migration 202612170003):
+ *  products.price_cents / compare_at_price_cents / cost_cents, quantity,
+ *  carrier+unlocked, imei/serial_number, included text[],
+ *  product_images.storage_path. One column per attribute, no duplicates. */
 export const dollarsToCents = (dollars: number|null|undefined): number|null =>
   dollars == null || Number.isNaN(dollars) ? null : Math.round(dollars * 100);
 export const centsToDollars = (cents: unknown): number|null =>
@@ -47,7 +47,7 @@ export function useAdminData() {
         const [products, sales, purchases, expenses, customers, ads] =
           await Promise.all([
             sb.from("products")
-              .select("*, product_images(image_url, url, alt_text, sort_order, is_primary)")
+              .select("*, product_images(storage_path, alt_text, sort_order, is_primary)")
               .order("created_at", { ascending: false }),
             sb.from("sales").select("*").order("sold_at", { ascending: false }),
             sb.from("purchases").select("*").order("purchased_at", { ascending: false }),
@@ -100,7 +100,7 @@ export function rowToProduct(r: Row): Product {
     ? [...(r.product_images as Row[])].sort((a, b) =>
         Number(b.is_primary ?? 0) - Number(a.is_primary ?? 0) ||
         Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map(i => String(i.image_url || i.url || "")).filter(Boolean)
+        .map(i => String(i.storage_path || "")).filter(Boolean)
     : [];
   const priceCents = r.price_cents == null ? null : Number(r.price_cents);
   return { id:String(r.id), slug:String(r.slug), title:String(r.title),
@@ -111,11 +111,11 @@ export function rowToProduct(r: Row): Product {
     summary:String(r.summary ?? ""), description:str(r.description),
     specs:(r.specs as Record<string,string>) ?? {},
     highlights:(r.highlights as string[]) ?? [],
-    included:list(r.included_accessories), notes:(r.notes as string[]) ?? [],
+    included:list(r.included), notes:(r.notes as string[]) ?? [],
     defects:str(r.defects), testingNotes:str(r.testing_notes),
     batteryHealth:str(r.battery_health),
     carrierLock: r.unlocked ? "Factory unlocked — No SIM Restrictions" : str(r.carrier),
-    activationLock:str(r.activation_lock), accessories:list(r.included_accessories).join(", ") || undefined,
+    activationLock:str(r.activation_lock), accessories:str(r.accessories),
     boxIncluded:(r.box_included as boolean) ?? undefined,
     serialImeiPrivate:str(r.imei) ?? str(r.serial_number),
     purchaseDate:dateOnly(r.purchase_date),
@@ -144,7 +144,8 @@ export function productToRow(p: Product) {
     is_published:p.isTestData ? false : p.isPublished,
     is_test:Boolean(p.isTestData), summary:p.summary,
     description:p.description || null, specs:p.specs ?? {},
-    highlights:p.highlights, included_accessories:p.included.join(", ") || null, notes:p.notes,
+    highlights:p.highlights, included:p.included, notes:p.notes,
+    accessories:p.accessories || null,
     defects:p.defects || null, testing_notes:p.testingNotes || null,
     battery_health:p.batteryHealth || null,
     carrier:p.carrierLock || null,
@@ -179,7 +180,7 @@ export function rowToSale(r: Row): Sale {
     salePrice:centsToDollars(r.sale_price_cents) ?? 0,
     fees:centsToDollars(r.fees_cents) ?? 0,
     shippingCost:centsToDollars(r.shipping_cents) ?? 0,
-    packagingCost:centsToDollars(r.packaging_cost_cents) ?? 0,
+    packagingCost:centsToDollars(r.packaging_cents) ?? 0,
     otherExpenses:(centsToDollars(r.other_expenses_cents) ?? 0) + (centsToDollars(r.tax_cents) ?? 0),
     costBasis:centsToDollars(r.cost_cents) ?? 0, notes:str(r.notes) };
 }
@@ -190,7 +191,7 @@ export function saleToRow(s: Sale) {
     sale_price_cents:dollarsToCents(s.salePrice) ?? 0,
     fees_cents:dollarsToCents(s.fees) ?? 0,
     shipping_cents:dollarsToCents(s.shippingCost) ?? 0,
-    packaging_cost_cents:dollarsToCents(s.packagingCost) ?? 0,
+    packaging_cents:dollarsToCents(s.packagingCost) ?? 0,
     other_expenses_cents:dollarsToCents(s.otherExpenses) ?? 0,
     cost_cents:dollarsToCents(s.costBasis) ?? 0,
     notes:s.notes || null };
@@ -240,7 +241,7 @@ export function customerToRow(c: Customer) {
 
 export function rowToAdSpend(r: Row): AdSpend {
   return { id:String(r.id), date:String(r.spend_date),
-    platform:String(r.channel ?? r.platform ?? ""), campaign:str(r.campaign),
+    platform:String(r.channel ?? ""), campaign:str(r.campaign),
     amount:centsToDollars(r.amount_cents) ?? 0,
     impressions:r.impressions == null ? undefined : Number(r.impressions),
     clicks:r.clicks == null ? undefined : Number(r.clicks),
@@ -269,25 +270,35 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-async function syncRow(table: string, id: string, row: Row): Promise<SyncResult> {
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend";
+async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
+  // Row shapes are built by the *ToRow mappers above, typed against
+  // lib/database.types.ts; the generic table union needs a cast here.
+  const q = sb.from(table) as unknown as {
+    update: (r: Row) => { eq: (c: string, v: string) =>
+      Promise<{ error: { message: string }|null }> };
+    insert: (r: Row) => { select: (c: string) => { single: () =>
+      Promise<{ data: { id: string }|null;
+                error: { message: string }|null }> } };
+  };
   if (isUuid(id)) {
-    const { error } = await sb.from(table).update(row).eq("id", id);
+    const { error } = await q.update(row).eq("id", id);
     return error ? { error: error.message } : ok(id);
   }
-  const { data, error } = await sb.from(table).insert(row).select("id").single();
-  return error ? { error: error.message } : ok(String(data.id));
+  const { data, error } = await q.insert(row).select("id").single();
+  return error ? { error: error.message } : ok(String(data!.id));
 }
 
-export async function deleteRow(table: string, id: string): Promise<string|null> {
+export async function deleteRow(table: SyncTable, id: string): Promise<string|null> {
   if (!supabaseConfigured() || !isUuid(id)) return null;
   const sb = createClient(); if (!sb) return null;
   const { error } = await sb.from(table).delete().eq("id", id);
   return error ? error.message : null;
 }
 
-/** Persist one product + its image rows (product_images.image_url is authoritative;
+/** Persist one product + its image rows (product_images.storage_path is authoritative;
  *  only http(s) URLs are stored — local data-URL previews stay local). */
 export async function syncProduct(p: Product): Promise<SyncResult> {
   const res = await syncRow("products", p.id, productToRow(p));
@@ -303,7 +314,7 @@ export async function syncProduct(p: Product): Promise<SyncResult> {
   if (delErr) return { error: delErr.message, id: res.id };
   if (urls.length) {
     const { error } = await sb.from("product_images").insert(
-      urls.map((url, i) => ({ product_id: res.id, image_url: url, alt_text: p.title,
+      urls.map((url, i) => ({ product_id: res.id!, storage_path: url, alt_text: p.title,
         sort_order: i, is_primary: i === 0 })));
     if (error) return { error: error.message, id: res.id };
   }

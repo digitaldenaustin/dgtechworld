@@ -1,5 +1,19 @@
 # Supabase — Digital Den OS
 
+> **Status update (2026-12-17, clean rebuild):** owner approved rebuilding
+> the EMPTY dev database. Migration sequence: `001_init` (applied, 88
+> statements) -> `002_reconcile_live_schema` (**documented no-op**; the
+> original reconciliation attempt failed and rolled back, never recorded)
+> -> `003_clean_rebuild` (single transaction, aborts if any app table has
+> rows, drops only app-owned public objects, recreates one authoritative
+> column per attribute, integer `*_cents` money, RLS from the start, anon
+> denied base tables, private buckets). App code + `lib/database.types.ts`
+> match 003. Validated on PGlite (fresh + legacy replica, 29 checks).
+> Sections below describing the earlier adaptation are historical where
+> they conflict with this note (e.g. `products.price`/`product_images.url`
+> are gone; use `price_cents` / `product_images.storage_path`).
+
+
 **Status (2026-12-17): existing project restored and adapted.**
 Org "digitaldenaustin's Org" (Free) → project `dgtechworld-db`, us-east-2,
 restored from paused with owner approval. Inspection found 5 pre-existing

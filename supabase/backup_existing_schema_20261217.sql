@@ -1,4 +1,30 @@
 -- ============================================================================
+-- PRE-REBUILD RECORD (verified 2026-12-17, before migration 003 clean rebuild)
+-- Project dgtechworld-db, ref bxjrsaeklxcxgetyyfdc, org digitaldenaustin's Org
+-- (Free, us-east-2). Applied migrations: ONLY 202612170001 'init' (88 stmts);
+-- 002 failed/rolled back, never recorded; 002 is now a documented no-op and
+-- 003_clean_rebuild replaces the schema below (owner-approved, tables empty).
+-- Tables: ad_spend, admin_allowlist, customers, expenses, listings,
+-- pickup_requests, product_images, products, profiles, purchases, sales,
+-- sell_submissions; view public_products. Buckets product-images +
+-- sell-submissions private, storage policies secure.
+-- products (49 cols, verbatim): id, slug, title, brand, model, category,
+-- condition, description, price int, compare_at_price int, specs jsonb,
+-- stock int, status, featured, created_at, updated_at, storage, color,
+-- summary, testing_notes, battery_health, sku, serial_number, imei,
+-- cost int, quantity int, is_published, published_at, archived_at, source,
+-- supplier, purchase_id, condition_grade, carrier, unlocked, defects,
+-- included text, tags text, search_vector, image_url, name,
+-- original_price int, store_id, store_location, location, warranty text,
+-- shipping_available, pickup_available, is_test.
+-- Dangerous policies live pre-rebuild: products_public_select (anon SELECT
+-- base products incl. cost/imei/serial/supplier where status='available'),
+-- product_images_public_select (qual=true), sell/pickup insert with_check=true.
+-- All application tables believed 0 rows; migration 003 aborts if any row
+-- exists. Historical reconstruction follows below (approximate, superseded).
+-- ============================================================================
+
+-- ============================================================================
 -- BACKUP / RECORD of the pre-existing Supabase schema in project
 -- "dgtechworld-db" (org: digitaldenaustin's Org, Free plan, us-east-2),
 -- inspected read-only on 2026-12-17 after the owner approved restoring it.

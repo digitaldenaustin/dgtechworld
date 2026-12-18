@@ -26,14 +26,12 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
             isPublished: true, summary: String(r.summary ?? ""),
             description: (r.description as string) ?? undefined,
             highlights: (r.highlights as string[]) ?? [],
-            included: Array.isArray(r.included_accessories) ? r.included_accessories as string[]
-              : typeof r.included_accessories === "string" && r.included_accessories
-                ? r.included_accessories.split(",").map(x=>x.trim()).filter(Boolean) : [],
+            included: (r.included as string[]) ?? [],
             notes: (r.notes as string[]) ?? [], defects: (r.defects as string) ?? undefined,
             testingNotes: (r.testing_notes as string) ?? undefined,
             batteryHealth: (r.battery_health as string) ?? undefined,
             carrierLock: r.unlocked ? "Factory unlocked — No SIM Restrictions" : (r.carrier as string) ?? undefined,
-            accessories: typeof r.included_accessories === "string" ? r.included_accessories : undefined,
+            accessories: (r.accessories as string) ?? undefined,
             boxIncluded: (r.box_included as boolean) ?? undefined,
             specs: (r.specs as Record<string,string>) ?? {},
             stock: r.quantity == null ? 1 : Number(r.quantity),
@@ -47,7 +45,7 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
             // Anon storage RLS only allows signing published non-test items.
             images: await resolveImageUrls(supabase,
               Array.isArray(r.images)
-                ? (r.images as {url:string}[]).map(i => i.url).filter(Boolean)
+                ? (r.images as {storage_path:string}[]).map(i => i.storage_path).filter(Boolean)
                 : []),
             listingDate: (r.listing_date as string) ?? undefined,
             createdAt: (r.created_at as string) ?? undefined,
