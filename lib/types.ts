@@ -39,3 +39,9 @@ export const STATUSES: ProductStatus[] = ["draft","pending_verification","availa
 export interface PlatformListing { id:string; productId:string; channel:string;
   url?:string; listPrice?:number|null; status:string; listedDate?:string;
   views?:number; inquiries?:number; promoUntil?:string; soldDate?:string; notes?:string }
+export interface MarketingCampaign { id:string; name:string; platform:string;
+  objective?:string; status:string; startDate?:string; endDate?:string;
+  plannedBudget:number; notes?:string }
+export interface Inquiry { id:string; kind:"sell"|"pickup"; name:string;
+  email?:string; phone?:string; subject:string; message?:string;
+  status:string; createdAt?:string }

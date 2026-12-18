@@ -107,7 +107,10 @@ export default function InventoryAdmin() {
     if(priceStr==null)return;
     const salePrice=Number(priceStr); if(!salePrice){setMsg("Enter a valid sale price.");return;}
     const platformStr=prompt("Platform (local/Facebook/OfferUp/eBay)?","local")||"local";
-    const costBasis=(p.purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
+    let purchaseCost=p.purchaseCost;
+    if(purchaseCost==null){ const c=prompt(`Purchase cost for ${p.title}? (required for true net profit; leave blank to record sale with incomplete financials)`,"");
+      purchaseCost=c?Number(c):null; }
+    const costBasis=(purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
     const sale={id:uid(),productId:p.id,productTitle:p.title,
       saleDate:new Date().toISOString().slice(0,10),platform:platformStr,salePrice,
       fees:0,shippingCost:0,packagingCost:0,otherExpenses:0,costBasis,isTestData:p.isTestData};
@@ -117,7 +120,7 @@ export default function InventoryAdmin() {
       products:data.products.map(x=>x.id===p.id?sold:x)});
     const res=await syncSale(sale,sold);
     setMsg(res.error?`Sale saved on this device — sync didn't go through (${res.error}).`
-      :`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
+      :purchaseCost==null?`Sold “${p.shortTitle}” for ${money(salePrice)}. Cost unknown — net profit NOT calculated (financials incomplete).`:`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
   }
   async function onPhotos(files:FileList|null){
     if(!files)return;
@@ -402,7 +405,7 @@ export default function InventoryAdmin() {
                 {p.isPublished&&<span className="chip chip-success">Live</span>}
                 {p.isTestData&&<span className="chip chip-warning">Test item</span>}
                 {(!p.costVerified||!p.availabilityVerified)&&p.status!=="pending_verification"&&
-                  <span className="chip chip-warning">Unverified</span>}
+                  <span className="chip chip-warning">{!p.costVerified?"Cost unknown — financials incomplete":"Availability unverified"}</span>}
               </div>
             </div>
           </div>

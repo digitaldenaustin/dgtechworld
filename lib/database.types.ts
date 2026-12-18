@@ -41,6 +41,12 @@ export type pickup_requests_update = Partial<pickup_requests_insert>;
 export type profiles_row = { id: string; email: string | null; full_name: string | null; role: string | null; is_admin: boolean | null; created_at: string | null; updated_at: string | null }
 export type profiles_insert = { id: string; email?: string | null; full_name?: string | null; role?: string | null; is_admin?: boolean | null; created_at?: string | null; updated_at?: string | null };
 export type profiles_update = Partial<profiles_insert>;
+export type marketing_campaigns_row = { id: string; name: string; platform: string; objective: string | null; status: string; start_date: string | null; end_date: string | null; planned_budget_cents: number; notes: string | null; created_at: string | null; updated_at: string | null }
+export type marketing_campaigns_insert = { id?: string; name: string; platform: string; objective?: string | null; status?: string; start_date?: string | null; end_date?: string | null; planned_budget_cents?: number; notes?: string | null; created_at?: string | null; updated_at?: string | null };
+export type marketing_campaigns_update = Partial<marketing_campaigns_insert>;
+export type device_requests_row = { id: string; customer_name: string; contact: string | null; wanted: string; category: string | null; max_price_cents: number | null; consent: boolean; notify_restock: boolean; notify_price_drop: boolean; status: string; notes: string | null; created_at: string | null; updated_at: string | null }
+export type device_requests_insert = { id?: string; customer_name: string; contact?: string | null; wanted: string; category?: string | null; max_price_cents?: number | null; consent?: boolean; notify_restock?: boolean; notify_price_drop?: boolean; status?: string; notes?: string | null; created_at?: string | null; updated_at?: string | null };
+export type device_requests_update = Partial<device_requests_insert>;
 export type public_products_row = { id: string | null; slug: string | null; title: string | null; short_title: string | null; brand: string | null; model: string | null; category: string | null; condition: string | null; storage: string | null; color: string | null; status: string | null; summary: string | null; description: string | null; highlights: string[] | null; included: string[] | null; notes: string[] | null; defects: string | null; testing_notes: string | null; battery_health: string | null; carrier: string | null; unlocked: boolean | null; accessories: string | null; box_included: boolean | null; specs: Json | null; tags: string[] | null; quantity: number | null; featured: boolean | null; price_cents: number | null; compare_at_price_cents: number | null; warranty_days: number | null; shipping_available: boolean | null; local_pickup_available: boolean | null; location: string | null; listing_date: string | null; published_at: string | null; created_at: string | null; updated_at: string | null; images: Json | null }
 export type Database = { public: { Tables: {
   admin_allowlist: { Row: admin_allowlist_row; Insert: admin_allowlist_insert; Update: admin_allowlist_update; Relationships: [] };
@@ -54,6 +60,8 @@ export type Database = { public: { Tables: {
   ad_spend: { Row: ad_spend_row; Insert: ad_spend_insert; Update: ad_spend_update; Relationships: [] };
   sell_submissions: { Row: sell_submissions_row; Insert: sell_submissions_insert; Update: sell_submissions_update; Relationships: [] };
   pickup_requests: { Row: pickup_requests_row; Insert: pickup_requests_insert; Update: pickup_requests_update; Relationships: [] };
+  marketing_campaigns: { Row: marketing_campaigns_row; Insert: marketing_campaigns_insert; Update: marketing_campaigns_update; Relationships: [] };
+  device_requests: { Row: device_requests_row; Insert: device_requests_insert; Update: device_requests_update; Relationships: [] };
   profiles: { Row: profiles_row; Insert: profiles_insert; Update: profiles_update; Relationships: [] };
 }; Views: { public_products: { Row: public_products_row; Relationships: [] } };
 Functions: { is_admin: { Args: Record<string, never>; Returns: boolean };

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/customers", label: "Customers", Icon: Users },
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
+  { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
 ];
 const QUICK = [
   { href: "/admin/inventory#quick-add", label: "Add product", Icon: Plus },

@@ -1,15 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Product, Sale, Expense, Customer, AdSpend, Purchase, PlatformListing } from "./types";
+import type { Product, Sale, Expense, Customer, AdSpend, Purchase, PlatformListing, MarketingCampaign, Inquiry } from "./types";
+import type { DeviceRequest } from "./phase4";
 import { seedProducts } from "./seed";
 import { createClient, supabaseConfigured } from "./supabase/client";
 import { resolveImageUrls, isStoragePath } from "./supabase/images";
 
 export interface AdminData { products: Product[]; sales: Sale[]; expenses: Expense[];
-  customers: Customer[]; ads: AdSpend[]; purchases: Purchase[]; listings: PlatformListing[] }
+  customers: Customer[]; ads: AdSpend[]; purchases: Purchase[]; listings: PlatformListing[];
+  campaigns: MarketingCampaign[]; requests: DeviceRequest[]; inquiries: Inquiry[] }
 const KEY = "digital-den-os-v1";
 export const emptyData = (): AdminData => ({ products: seedProducts, sales: [],
-  expenses: [], customers: [], ads: [], purchases: [], listings: [] });
+  expenses: [], customers: [], ads: [], purchases: [], listings: [],
+  campaigns: [], requests: [], inquiries: [] });
 
 export function loadLocal(): AdminData {
   try { const raw = localStorage.getItem(KEY);
@@ -44,7 +47,7 @@ export function useAdminData() {
     if (supabaseConfigured()) {
       const sb = createClient();
       if (sb) {
-        const [products, sales, purchases, expenses, customers, ads, listings] =
+        const [products, sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups] =
           await Promise.all([
             sb.from("products")
               .select("*, product_images(storage_path, alt_text, sort_order, is_primary)")
@@ -55,6 +58,10 @@ export function useAdminData() {
             sb.from("customers").select("*").order("created_at", { ascending: false }),
             sb.from("ad_spend").select("*").order("spend_date", { ascending: false }),
             sb.from("listings").select("*").order("created_at", { ascending: false }),
+            sb.from("marketing_campaigns").select("*").order("created_at", { ascending: false }),
+            sb.from("device_requests").select("*").order("created_at", { ascending: false }),
+            sb.from("sell_submissions").select("*").order("created_at", { ascending: false }),
+            sb.from("pickup_requests").select("*").order("created_at", { ascending: false }),
           ]);
         if (!products.error && products.data) {
           setSource("supabase");
@@ -71,6 +78,11 @@ export function useAdminData() {
             customers: (customers.data ?? []).map(rowToCustomer),
             ads: (ads.data ?? []).map(rowToAdSpend),
             listings: (listings.data ?? []).map(rowToListing),
+            campaigns: (campaigns.data ?? []).map(rowToCampaign),
+            requests: (requests.data ?? []).map(rowToRequest),
+            inquiries: [...(sells.data ?? []).map(rowToSellInquiry),
+              ...(pickups.data ?? []).map(rowToPickupInquiry)]
+              .sort((a,b)=>(b.createdAt??"").localeCompare(a.createdAt??"")),
           });
           const errs = [sales, purchases, expenses, customers, ads]
             .filter(r => r.error).map(r => r.error!.message);
@@ -148,12 +160,18 @@ export function publishBlockers(p: Product): string[] {
   if (p.isTestData) b.push("test item");
   if (p.status === "pending_verification") b.push("pending verification");
   if (!p.availabilityVerified) b.push("availability not verified");
-  if (!p.costVerified) b.push("cost not verified");
+  // Unknown purchase cost no longer blocks dev-storefront publication once
+  // customer-facing details are verified; it is flagged financially
+  // incomplete (see financialIncomplete) and excluded from profit totals.
   if (!["available","pending"].includes(p.status)) b.push(`status is ${p.status}`);
   if (!p.price || p.price <= 0) b.push("no selling price");
   if (!p.images?.length) b.push("no exact-item photo");
   return b;
 }
+/** True when purchase cost is unknown/unverified: publishable, but profit
+ *  must never be shown as $0 or counted in confirmed totals. */
+export const financialIncomplete = (p: Product) =>
+  p.purchaseCost == null || !p.costVerified;
 export function productToRow(p: Product) {
   return { slug:p.slug, title:p.title, short_title:p.shortTitle || null,
     category:p.category, brand:p.brand || null, model:p.model || null,
@@ -298,7 +316,7 @@ export function adSpendToRow(a: AdSpend) {
 export interface SyncResult { error: string|null; id?: string }
 const ok = (id?: string): SyncResult => ({ error: null, id });
 
-type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings";
+type SyncTable = "products"|"sales"|"purchases"|"expenses"|"customers"|"ad_spend"|"listings"|"marketing_campaigns"|"device_requests";
 async function syncRow(table: SyncTable, id: string, row: Row): Promise<SyncResult> {
   if (!supabaseConfigured()) return ok();
   const sb = createClient(); if (!sb) return ok();
@@ -381,4 +399,43 @@ export async function syncSale(s: Sale, p?: Product): Promise<SyncResult> {
     if (r2.error) return { error: r2.error, id: res.id };
   }
   return res;
+}
+
+export function rowToCampaign(r: Row): MarketingCampaign {
+  return { id:String(r.id), name:String(r.name), platform:String(r.platform),
+    objective:str(r.objective), status:String(r.status??"planned"),
+    startDate:dateOnly(r.start_date), endDate:dateOnly(r.end_date),
+    plannedBudget:centsToDollars(r.planned_budget_cents)??0, notes:str(r.notes) };
+}
+export const campaignToRow=(c:MarketingCampaign)=>({ name:c.name, platform:c.platform,
+  objective:c.objective||null, status:c.status, start_date:c.startDate||null,
+  end_date:c.endDate||null, planned_budget_cents:dollarsToCents(c.plannedBudget)??0,
+  notes:c.notes||null });
+export const syncCampaign=(c:MarketingCampaign)=>syncRow("marketing_campaigns",c.id,campaignToRow(c));
+export function rowToRequest(r: Row): DeviceRequest {
+  return { id:String(r.id), customerName:String(r.customer_name), contact:str(r.contact),
+    wanted:String(r.wanted), category:str(r.category),
+    maxPrice:centsToDollars(r.max_price_cents), consent:Boolean(r.consent),
+    notifyRestock:Boolean(r.notify_restock), notifyPriceDrop:Boolean(r.notify_price_drop),
+    status:String(r.status??"open"), notes:str(r.notes), createdAt:str(r.created_at) };
+}
+export const requestToRow=(r:DeviceRequest)=>({ customer_name:r.customerName,
+  contact:r.contact||null, wanted:r.wanted, category:r.category||null,
+  max_price_cents:dollarsToCents(r.maxPrice), consent:r.consent,
+  notify_restock:r.notifyRestock, notify_price_drop:r.notifyPriceDrop,
+  status:r.status, notes:r.notes||null });
+export const syncRequest=(r:DeviceRequest)=>syncRow("device_requests",r.id,requestToRow(r));
+export function rowToSellInquiry(r: Row): Inquiry {
+  return { id:String(r.id), kind:"sell", name:String(r.customer_name),
+    email:str(r.customer_email), phone:str(r.customer_phone),
+    subject:`Sell: ${r.brand??""} ${r.model??""} (${r.device_type??""})`.trim(),
+    message:[r.condition,r.defects,r.details].filter(Boolean).join(" · "),
+    status:String(r.status??"new"), createdAt:str(r.created_at) };
+}
+export function rowToPickupInquiry(r: Row): Inquiry {
+  return { id:String(r.id), kind:"pickup", name:String(r.customer_name),
+    email:str(r.customer_email), phone:str(r.customer_phone),
+    subject:"Pickup / product inquiry",
+    message:[r.preferred_time,r.message].filter(Boolean).join(" · "),
+    status:String(r.status??"new"), createdAt:str(r.created_at) };
 }

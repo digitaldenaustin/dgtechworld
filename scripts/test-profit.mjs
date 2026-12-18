@@ -94,3 +94,25 @@ assert.equal(dealAnalysis({purchasePrice:0,expectedResalePrice:0}).roiPercent,nu
 const low = dealAnalysis({purchasePrice:640,expectedResalePrice:653,targetProfit:100});
 assert.equal(low.recommendedPrice, 740);
 console.log("test-deal: all assertions passed");
+
+// 10) Phase 4: simulator, metrics, diagnostics, matching, captions
+import { budgetSimulation, campaignMetrics, diagnoseListings, matchRequests,
+  socialCaption, LANDING_PAGES } from "../lib/phase4.ts";
+const sim = budgetSimulation(100, { avgProfitPerSale:100, inquiryToSaleRate:0.2,
+  clickToInquiryRate:0.05, costPerClick:1.5 });
+assert.equal(sim.breakEvenSales, 1);
+assert.ok(Math.abs(sim.clicks - 66.67) < 0.1);
+assert.ok(sim.netProfit < 0); // assumptions => below break-even, no guarantee
+const cm = campaignMetrics([{amount:50,impressions:1000,clicks:50,qualifiedInquiries:5,salesAttributed:1,revenueAttributed:300}]);
+assert.equal(cm.costPerInquiry, 10); assert.equal(cm.cpa, 50); assert.equal(cm.roi, 5);
+const diag = diagnoseListings(
+  [{id:"1",productId:"p1",channel:"Facebook Marketplace",status:"active",views:200,inquiries:0,listedDate:"2026-12-01"}],
+  [{id:"p1",title:"PS5 Pro"}], [], new Date("2026-12-17T12:00:00Z"));
+assert.equal(diag[0].issue, "High views, no inquiries");
+const matched = matchRequests(
+  [{id:"r1",customerName:"A",wanted:"iPhone 16",category:"Phones",maxPrice:700,consent:true,notifyRestock:true,notifyPriceDrop:false,status:"open"}],
+  [{id:"p2",title:"iPhone 16 Pro",brand:"Apple",category:"Phones",price:650,isPublished:true,status:"available"}]);
+assert.equal(matched[0].matches.length, 1); assert.equal(matched[0].notifyReady, true);
+assert.match(socialCaption({title:"iPhone 16",price:650,condition:"Good",carrierLock:"Factory unlocked — No SIM Restrictions"},"es","post"), /Sin restricciones de SIM/);
+assert.equal(new Set(LANDING_PAGES.map(p=>p.slug)).size, LANDING_PAGES.length);
+console.log("test-phase4: all assertions passed");
