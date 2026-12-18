@@ -12,6 +12,8 @@ export function Footer() {
           <Link href="/inventory">Inventory</Link>
           <Link href="/sell">Sell a device</Link>
           <a href="mailto:digitaldenaustin@gmail.com">digitaldenaustin@gmail.com</a>
+          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer">Facebook</a>
+          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer">Instagram @shopdigitaldenatx</a>
         </div>
         <div className="text-slate-400 md:text-right">
           <div>dgtechworld.com</div>
