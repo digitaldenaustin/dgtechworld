@@ -58,3 +58,5 @@ Free plan: no guaranteed daily backups / PITR is paid. Export regularly:
 `supabase db dump --data-only > backup.sql` or `pg_dump "$DATABASE_URL"`,
 store off-platform, test restores on the dev project. Helper:
 `scripts/export-backup.sh`.
+
+<!-- migration trigger 2026-12-17: apply 202612170001_init to dgtechworld-db preview -->
