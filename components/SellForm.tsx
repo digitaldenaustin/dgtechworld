@@ -1,4 +1,5 @@
 "use client";
+import {sourceLabel} from "@/lib/acquisition";
 import { useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 export function SellForm() {
@@ -23,7 +24,7 @@ export function SellForm() {
       condition:String(f.get("condition")||"Good"),
       defects:String(f.get("defects")||"").trim() || null,
       included_accessories:String(f.get("included")||"").trim() || null,
-      details:[f.get("zip") && "ZIP "+f.get("zip"),f.get("availability") && "Meet "+f.get("availability"),
+      details:[sourceLabel(),f.get("zip") && "ZIP "+f.get("zip"),f.get("availability") && "Meet "+f.get("availability"),
         String(f.get("details")||"").trim()].filter(Boolean).join(" · ") || null,
       asking_price_cents: askingDollars == null || Number.isNaN(askingDollars) ? null : Math.round(askingDollars * 100),
       status:"new" };

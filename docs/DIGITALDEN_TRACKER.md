@@ -24,3 +24,15 @@ Base development/digital-den-os at 6ac5f1c. This branch is isolated. No producti
 - Reconcile real purchase costs, linked expenses and unverified transactions before introducing profit targets. Compare sourcing routes using actual mileage and completed sales.
 - Review acquisition attribution, seller-to-purchase workflow, appointment confirmation and buyer follow-up. Leave customer messages, social publishing and price changes under owner control.
 - Public repository review covered current source with basic secret patterns only. No historical or hosted secret audit. Check deployment mappings, backups and bot credential rotation privately.
+
+## Second development batch
+
+- Work on codex/digitalden-buyer-demand only. Keep main, deployment branches, hosted databases and live accounts unchanged. No paid services, external messaging, publishing, price changes or automated purchases. Use direct inventory only. No consignment or third-party sellers. Keep credentials and personal details out of git.
+- Dashboard tracks $4,000 and $6,000 monthly operating profit goals. Standalone sales require positive cost. Linked sales require verified acquisition cost and adequate recorded basis. Zero cost is accepted for a verified linked product. Incomplete records make net results partial. Costs in a sale must not be entered again as overhead. Manual reconciliation remains necessary.
+- Austin calendar dates for new admin entries. No historical date changes. Today groups consented requests by model, compares saved leads and flags possible inventory matches for manual review.
+- Buyer and seller drafts and channel counts in Marketing. Tagged links track the latest recognized source in the current tab only. Attribution is a hint, not a verified conversion. No automated contact or publishing.
+- Migration 015 preserves the repository's previous inquiry states and adds confirmation and no-show options. Check live constraint names and distinct values in development before applying. Status changes require a saved record before the inbox updates.
+- Migration 016 records a single-unit sale, marks the product sold and closes internal listing rows together. External listings must be closed manually. Standalone history entry remains separate. Duplicate sales, multiple units, stale costs and conflicting listings require manual review.
+- Isolated testing includes npm test, npm run build, and scripts/test-inventory-sale.mjs with @electric-sql/pglite supplied separately. Test role stubs are not a substitute for deployed Supabase policies. No real customer data.
+- Before release test 014–016 in order against a separate approved test database, check migrations against deployed schema, test anonymous/non-admin/admin roles and confirm real mobile interactions. Roll back application first, preserve sale records and status values. Avoid reverting status constraints while newer statuses exist.
+- Outstanding: reconcile historical costs, measure route profitability from actual trips, verify real acquisition conversions and production backup recovery. No public release authorized.

@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useState } from "react";
 import { useAdminData, uid, syncSaleRecord, syncPurchase } from "@/lib/store";
 import { downloadCsv } from "@/lib/csv";
@@ -15,7 +16,7 @@ export default function SalesPage(){
     <form id="record-sale" className="card grid gap-3 p-5 scroll-mt-24 sm:grid-cols-3"
       onSubmit={async e=>{e.preventDefault();
         const sale={id:uid(),productTitle:f.productTitle||"Manual sale",
-          saleDate:new Date().toISOString().slice(0,10),platform:f.platform,
+          saleDate:austinDate(),platform:f.platform,
           salePrice:Number(f.salePrice),costBasis:Number(f.costBasis||0),
           fees:Number(f.fees||0),shippingCost:Number(f.shippingCost||0),
           tax:Number(f.tax||0),packagingCost:Number(f.packagingCost||0),otherExpenses:Number(f.otherExpenses||0)};
@@ -59,7 +60,7 @@ export default function SalesPage(){
     <form id="add-purchase" className="card grid gap-3 p-5 scroll-mt-24 sm:grid-cols-2"
       onSubmit={async e=>{e.preventDefault();
         const purchase={id:uid(),productTitle:pur.productTitle||"Purchase",
-          date:new Date().toISOString().slice(0,10),cost:Number(pur.cost||0),
+          date:austinDate(),cost:Number(pur.cost||0),
           source:pur.source||undefined,supplier:pur.supplier||undefined};
         update({...data,purchases:[purchase,...data.purchases]});
         const res=await syncPurchase(purchase);

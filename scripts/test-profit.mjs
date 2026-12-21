@@ -270,3 +270,22 @@ assert.deepEqual(tripEstimate(600,425,100,0.35,15,3,150),{travel:35,margin:125,h
 assert.equal(tripEstimate(600,425,100,0.35,15,0,150),null);
 console.log("Trip estimates and device matching passed");
 assert.equal(matchRequests([{...wanted,contact:undefined}],[device])[0].notifyReady,false);
+
+import {ledger,austinDate,demandRanking,isOpenInquiry,replyDraft} from "../lib/operations.ts";
+import {channel,channelCounts} from "../lib/acquisition.ts";
+const booked={id:"real",saleDate:"2026-12-19",salePrice:499.99,costBasis:350,fees:4.99,shippingCost:0,tax:0,packagingCost:0,otherExpenses:0};
+const books=ledger({products:[{id:"unknown",costVerified:false}],sales:[booked,{...booked,id:"bad",productId:"unknown"},{...booked,id:"test",isTestData:true}],
+  ads:[{date:"2026-12-01",amount:10}],expenses:[{date:"2026-12-18",amount:15},{date:"2026-11-14",amount:1}]});
+assert.deepEqual(books.period("2026-12"),{net:120,overhead:25,count:1,excluded:1});
+assert.equal(books.period().net,119);
+assert.equal(austinDate(new Date("2026-12-01T03:59:59Z")),"2026-11-30");
+for(const status of ["completed","closed","cancelled","no_show","declined"]){
+  assert(!isOpenInquiry({status}));assert.equal(replyDraft({status}),"");
+}
+const ranks=demandRanking([{...wanted,status:"open"},{...wanted,status:"open"},{...wanted,status:"closed"}],
+  [{title:"iPhone 16 Pro 256GB",status:"watching"},{title:"iPhone 16 Pro 256GB",status:"passed"}]);
+assert.equal(ranks[0].count,1);assert.equal(ranks[0].candidates.length,1);
+assert.equal(channel("facebook-marketplace"),"marketplace");
+assert.equal(channel("private@example.org"),undefined);
+assert.deepEqual(channelCounts([{kind:"sell",message:"[source:instagram]"},{kind:"pickup",message:"[source:instagram]"}]).get("instagram"),{buyer:1,seller:1});
+console.log("Ledger, local date, demand, follow-up and attribution tests passed");

@@ -98,7 +98,7 @@ export function useAdminData() {
               ...(pickups.data ?? []).map(rowToPickupInquiry)]
               .sort((a,b)=>(b.createdAt??"").localeCompare(a.createdAt??"")),
           });
-          const errs = [sales, purchases, expenses, customers, ads]
+          const errs = [sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups, searches, deals, comps, prefs]
             .filter(r => r.error).map(r => r.error!.message);
           if (errs.length) setError(`Some modules failed to load: ${errs.join("; ")}`);
           setReady(true); return;
@@ -107,6 +107,7 @@ export function useAdminData() {
           setError(`Supabase read failed (${products.error.message}); showing local dev data.`);
       }
     }
+    if(supabaseConfigured()){setError("Live records unavailable");setReady(true);return;}
     setData(loadLocal()); setReady(true);
   })(); }, []);
   const update = (next: AdminData) => { setData(next); if (source==="local") saveLocal(next); };
@@ -405,15 +406,18 @@ export const syncAdSpend = (a: AdSpend) => syncRow("ad_spend", a.id, adSpendToRo
 /** Record a completed sale and take the product off the storefront
  *  (status=sold, is_published=false) so availability syncs everywhere. */
 export async function syncSale(s: Sale, p?: Product): Promise<SyncResult> {
-  const res = await syncSaleRecord(s);
-  if (res.error) return res;
-  if (p && supabaseConfigured()) {
-    const sold = { ...p, status: "sold" as const, isPublished: false,
-      soldDate: s.saleDate };  // unpublish => leaves public_products + image signing
-    const r2 = await syncProduct(sold);
-    if (r2.error) return { error: r2.error, id: res.id };
-  }
-  return res;
+  if(!p)return syncSaleRecord(s);
+  if(!Number.isFinite(s.salePrice)||s.salePrice<=0)return {error:"Enter a positive sale price."};
+  if(!supabaseConfigured())return ok(s.id);
+  const sb=createClient();
+  if(!sb||!isUuid(p.id)||s.productId!==p.id)return {error:"Reload the saved product before selling."};
+  try{
+    const {data,error}=await sb.rpc("record_inventory_sale",{
+      entry:saleToRow(s),purchase:dollarsToCents(p.purchaseCost)??null
+    });
+    if(error||!data)return {error:error?.message??"Missing sale receipt."};
+    return ok(data);
+  } catch {return {error:"Connection lost. Refresh before retrying."};}
 }
 
 export function rowToCampaign(r: Row): MarketingCampaign {
@@ -512,4 +516,12 @@ export const prefsToRow=(p:NotificationPrefs)=>({ aging:p.aging,
   daily_summary:p.dailySummary, weekly_report:p.weeklyReport,
   price_drops:p.priceDrops, frequency:p.frequency });
 export const syncPrefs=(id:string,p:NotificationPrefs)=>
-  syncRow("notification_prefs",id,prefsToRow(p));export const syncInquiryStatus=(kind:"sell"|"pickup",id:string,status:string)=>syncRow(kind==="sell"?"sell_submissions":"pickup_requests",id,{status});
+  syncRow("notification_prefs",id,prefsToRow(p));
+export async function syncInquiryStatus(kind:"sell"|"pickup",id:string,status:string):Promise<SyncResult>{
+  if(!supabaseConfigured())return ok();
+  const db=createClient();
+  if(!db||!isUuid(id))return {error:"Missing saved inquiry"};
+  const {data,error}=await db.from(kind==="sell"?"sell_submissions":"pickup_requests")
+    .update({status}).eq("id",id).select("id,status").single();
+  return error||data?.status!==status?{error:"Update failed. Check the status migration and refresh."}:ok(id);
+}

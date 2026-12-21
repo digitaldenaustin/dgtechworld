@@ -1,4 +1,5 @@
 "use client";
+import {currentChannel} from "@/lib/acquisition";
 import { createContext, useContext, useEffect, useState } from "react";
 import { STRINGS, type Lang, type StringKey } from "@/lib/i18n";
 const Ctx = createContext<{lang:Lang; setLang:(l:Lang)=>void; t:(k:StringKey)=>string; cat:(c:string)=>string}>(
@@ -6,6 +7,7 @@ const Ctx = createContext<{lang:Lang; setLang:(l:Lang)=>void; t:(k:StringKey)=>s
 export const useLang = () => useContext(Ctx);
 /** Storefront-only EN/ES. Persists in localStorage; admin stays English. */
 export function LanguageProvider({ children }:{children:React.ReactNode}) {
+  useEffect(()=>{ currentChannel(); },[]);
   const [lang,setLangState] = useState<Lang>("en");
   useEffect(()=>{ try { const saved = localStorage.getItem("dda-lang");
     if (saved==="es"||saved==="en") setLangState(saved); } catch {} },[]);

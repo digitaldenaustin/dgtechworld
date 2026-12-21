@@ -1,4 +1,8 @@
 "use client";
+import {austinDate} from "@/lib/operations";
+import {OrganicReach} from "@/components/OrganicReach";
+import {FollowUp} from "@/components/FollowUp";
+import {isOpenInquiry} from "@/lib/operations";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAdminData, uid, syncAdSpend, syncCampaign, syncProduct, syncRequest, financialIncomplete, publishBlockers, syncInquiryStatus } from "@/lib/store";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
@@ -21,7 +25,7 @@ const Section=({t,children}:{t:string;children:React.ReactNode})=>(
 export default function MarketingPage(){
   const {data,update,ready,source}=useAdminData();
   const [msg,setMsg]=useState("");const[photoUrls,setPhotoUrls]=useState<Record<string,string>>({});const[lightbox,setLightbox]=useState<{url:string;name:string}|null>(null);const[zoom,setZoom]=useState(false);useEffect(()=>{const paths=[...new Set(data.inquiries.flatMap(i=>i.photos??[]))];if(!paths.length||!supabaseConfigured())return;const out:Record<string,string>={};paths.filter(p=>p.startsWith("http")).forEach(p=>out[p]=p);const rel=paths.filter(p=>!p.startsWith("http"));if(!rel.length){setPhotoUrls(out);return;}(createClient() as NonNullable<ReturnType<typeof createClient>>).storage.from("sell-submissions").createSignedUrls(rel,3600).then(({data:signed})=>{(signed??[]).forEach((s,idx)=>{if(s.signedUrl)out[rel[idx]]=s.signedUrl;});setPhotoUrls(out);});},[data.inquiries]);
-  const [camp,setCamp]=useState({name:"",platform:"Facebook",objective:"Qualified inquiries",budget:"100",status:"planned"});
+  const [camp,setCamp]=useState({name:"",platform:"Facebook",objective:"Qualified inquiries",budget:"0",status:"planned"});
   const [spend,setSpend]=useState({platform:"Facebook",campaign:"",amount:"",impressions:"",clicks:"",inquiries:"",conversions:"",revenue:""});
   const [sim,setSim]=useState({profit:"100",inqRate:"20",clickRate:"5",cpc:"1.50"});
   const [productId,setProductId]=useState(""); const [lang,setLang]=useState<"en"|"es">("en");
@@ -77,11 +81,11 @@ export default function MarketingPage(){
 
   const addCampaign=async()=>{ if(!camp.name.trim()){setMsg("Name the campaign.");return;}
     const c:MarketingCampaign={id:uid(),name:camp.name,platform:camp.platform,objective:camp.objective,
-      status:camp.status,plannedBudget:num(camp.budget),startDate:new Date().toISOString().slice(0,10)};
+      status:camp.status,plannedBudget:num(camp.budget),startDate:austinDate()};
     update({...data,campaigns:[c,...data.campaigns]});
     const r=await syncCampaign(c);
     setMsg(r.error?`Campaign saved locally; sync: ${r.error} (migration 007 may need applying)`:"Campaign planned — not activated. Activation/spend needs owner approval."); };
-  const addSpend=async()=>{ const a={id:uid(),date:new Date().toISOString().slice(0,10),platform:spend.platform,
+  const addSpend=async()=>{ const a={id:uid(),date:austinDate(),platform:spend.platform,
       campaign:spend.campaign||undefined,amount:num(spend.amount),impressions:num(spend.impressions),
       clicks:num(spend.clicks),qualifiedInquiries:num(spend.inquiries),salesAttributed:num(spend.conversions),
       revenueAttributed:num(spend.revenue)};
@@ -212,6 +216,7 @@ export default function MarketingPage(){
       <p className="faint text-sm">Uploads go to the private product-images bucket (admin RLS); photos become public only for published products.</p>
     </Section>
 
+    <OrganicReach inquiries={data.inquiries}/>
     <Section t="Campaign planning & performance">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[["Spend",money(overall.spend)],["Impressions",overall.impressions],["Clicks",overall.clicks],
@@ -281,11 +286,16 @@ export default function MarketingPage(){
 
     {lightbox&&<div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4" role="dialog" aria-label="Sell photo fullscreen"><div className="mb-3 flex flex-wrap gap-2"><button className="btn-ghost" onClick={(e)=>{e.currentTarget.closest("div")?.parentElement?.requestFullscreen?.();}}>Fullscreen</button><button className="btn-ghost" onClick={()=>setZoom(z=>!z)}>{zoom?"Zoom out":"Zoom in"}</button><a className="btn-ghost" href={`${lightbox.url}&download=${lightbox.name}`} download={lightbox.name} target="_blank" rel="noreferrer">Download</a><button className="btn" onClick={()=>setLightbox(null)}>Close</button></div><div className="flex-1 overflow-auto" onClick={()=>setZoom(z=>!z)}><img src={lightbox.url} alt="Sell submission photo" className={zoom?"max-w-none w-[200%]":"mx-auto max-h-full max-w-full object-contain"}/></div></div>}<Section t={`Inquiry inbox (${data.inquiries.length}) — ${data.inquiries.filter(i=>!i.status||i.status==="new").length} unread`}><span id="inquiry-inbox"/>
       {data.inquiries.length===0&&<p className="muted">No website sell/pickup submissions loaded (admin sign-in + Supabase required).</p>}
-      {data.inquiries.slice(0,30).map(i=>(<div id={`inquiry-${i.id}`} key={i.id} className="rounded-2xl bg-[var(--surface-2)] p-3 text-sm">
+      {[...data.inquiries].sort((a,b)=>Number(isOpenInquiry(b))-Number(isOpenInquiry(a))).map(i=>(<div id={`inquiry-${i.id}`} key={i.id} className="rounded-2xl bg-[var(--surface-2)] p-3 text-sm">
         <b>{i.kind==="sell"?"Sell":"Pickup"}</b> · {i.subject} · <span className="chip">{i.status}</span>
         <span className="block">{i.name} {i.email??""} {i.phone??""}</span>
         {i.message&&<span className="muted block">{i.message}</span>}{!!i.photos?.length&&<div className="mt-2"><p className="text-xs font-bold">Sell photos ({i.photos.length})</p><div className="mt-1 flex flex-wrap gap-2">{i.photos.map((p,idx)=>photoUrls[p]?<button key={p} type="button" aria-label={`Open sell photo ${idx+1} fullscreen`} onClick={()=>{setLightbox({url:photoUrls[p],name:`sell-photo-${idx+1}.jpg`});setZoom(false);}}><img src={photoUrls[p]} alt="Sell submission" className="h-20 w-20 rounded-xl object-cover"/></button>:<span key={p} className="chip">Photo {idx+1} loading</span>)}</div></div>}
-        <span className="faint block">{i.createdAt?new Date(i.createdAt).toLocaleString():""}</span><div className="mt-2 flex flex-wrap items-center gap-2"><select className="input" aria-label="Inquiry status" value={["new","contacted","pickup_scheduled","completed","cancelled"].includes(i.status)?i.status:"new"} onChange={async e=>{const v=e.target.value;update({...data,inquiries:data.inquiries.map(x=>x.id===i.id?{...x,status:v}:x)});const r=await syncInquiryStatus(i.kind,i.id,v);setMsg(r.error?`Saved locally; sync: ${r.error}`:`Inquiry status updated to ${v}.`);}}>{["new","contacted","pickup_scheduled","completed","cancelled"].map(s=><option key={s} value={s}>{s}</option>)}</select>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a>}</div></div>))}
+        <span className="faint block">{i.createdAt?new Date(i.createdAt).toLocaleString():""}</span><div className="mt-2 flex flex-wrap items-center gap-2"><FollowUp item={i} onSave={async status=>{
+          const result=await syncInquiryStatus(i.kind,i.id,status);
+          if(result.error)return result.error;
+          update({...data,inquiries:data.inquiries.map(x=>x.id===i.id&&x.kind===i.kind?{...x,status}:x)});
+          return null;
+        }}/>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a>}</div></div>))}
     </Section>
 
     <div id="wanted" className="scroll-mt-24"/>

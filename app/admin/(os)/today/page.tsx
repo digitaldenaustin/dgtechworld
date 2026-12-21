@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { TripCheck } from "@/components/TripCheck";
 import { matchRequests } from "@/lib/phase4";
+import {austinDate,demandRanking,ledger} from "@/lib/operations";
 import Link from "next/link";
 import { useAdminData, uid, syncDeal, syncPrefs, syncProduct, syncPurchase, syncSale } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -15,7 +16,7 @@ const Section = ({ t, children }: { t: string; children: React.ReactNode }) => (
 const num = (v: string) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 export default function TodayPage() {
-  const { data, update, ready, source } = useAdminData();
+  const { data, update, ready, source,error } = useAdminData();
   const [msg, setMsg] = useState("");
   const [paste, setPaste] = useState("");
   const [shot, setShot] = useState("");
@@ -30,6 +31,11 @@ export default function TodayPage() {
   const evaluated = useMemo(() => extracted
     ? evaluateExtracted(extracted, data.comps) : null, [extracted, data.comps]);
   if (!ready) return <p className="muted">Loading…</p>;
+  if(error)return <p role="alert">Incomplete data. Refresh before reviewing deals.</p>;
+  const books=ledger(data);
+  const today=austinDate();
+  const daily=books.period(today);
+  const ranking=demandRanking(data.requests,data.deals);
   const demand=matchRequests(data.requests,data.products);
   const ai = aiReadiness({});
 
@@ -61,7 +67,7 @@ export default function TodayPage() {
       costVerified: !!quick.cost, availabilityVerified: false,
       price: quick.price ? num(quick.price) : null };
     const purchase = { id: uid(), productId: p.id, productTitle: p.title,
-      date: new Date().toISOString().slice(0, 10), cost: num(quick.cost),
+      date: austinDate(), cost: num(quick.cost),
       source: "quick capture" };
     update({ ...data, products: [p as never, ...data.products],
       purchases: [purchase, ...data.purchases] });
@@ -75,16 +81,16 @@ export default function TodayPage() {
       .includes(quick.title.toLowerCase()) && x.status !== "sold");
     if (!p || !quick.price) { setMsg("Match a product title + sale price."); return; }
     const sale = { id: uid(), productId: p.id, productTitle: p.title,
-      saleDate: new Date().toISOString().slice(0, 10), platform: "local",
+      saleDate: austinDate(), platform: "local",
       salePrice: num(quick.price), fees: 0, shippingCost: 0, packagingCost: 0,
-      otherExpenses: 0, costBasis: p.purchaseCost ?? 0 };
+      otherExpenses: 0, costBasis: (p.purchaseCost??0)+(p.repairCost??0)+(p.transportCost??0)+(p.accessoriesCost??0)+(p.advertisingCost??0) };
     const sold = { ...p, status: "sold" as const, isPublished: false,
       soldDate: sale.saleDate };
-    update({ ...data, sales: [sale, ...data.sales],
-      products: data.products.map(x => x.id === p.id ? sold : x) });
     const r = await syncSale(sale, sold);
-    setMsg(r.error ? `Saved locally; sync: ${r.error}`
-      : `Sale recorded: ${p.title} ${money(sale.salePrice)}${p.purchaseCost == null ? " (cost unknown — profit incomplete)" : ""}.`);
+    if(r.error){setMsg("Sale unconfirmed. Refresh before retrying. "+r.error);return;}
+    update({ ...data, sales: [{...sale,id:r.id??sale.id}, ...data.sales],
+      products: data.products.map(x => x.id === p.id ? sold : x) });
+    setMsg("Sale recorded. Close external listings manually.");
     setQuick({ title: "", price: "", cost: "" });
   };
 
@@ -96,7 +102,7 @@ export default function TodayPage() {
 
     <div className="grid gap-3 sm:grid-cols-4">
       {[["Today sales", `${t.todaySales.length}`],
-        ["Today profit", money(t.todayProfit)],
+        [daily.excluded?"Partial net":"Today net", money(daily.net)],
         ["Capital tied up", money(t.capitalTied)],
         ["Pending inquiries", `${t.pendingInquiries.length}`]].map(([k, v]) =>
         <div key={k} className="card p-4"><p className="muted text-sm">{k}</p>
@@ -106,6 +112,14 @@ export default function TodayPage() {
     <Link href="/admin/marketing#wanted" className="card p-4 font-semibold">
       {demand.length} open device requests · {demand.filter(m=>m.notifyReady).length} possible matches with consent → Review
     </Link>
+    {daily.excluded>0&&<p>{daily.excluded} sale(s) excluded from profit pending cost review.</p>}
+    {ranking.length>0&&<Section t="What buyers are looking for">
+      <p className="muted text-sm">Open requests with contact consent. Budgets are ceilings. Check specifications and availability before buying.</p>
+      {ranking.slice(0,6).map(row=><div className="break-words border-t pt-2" key={row.name}>
+        <strong>{row.name}</strong> · {row.count} contact(s) {row.budget!=null&&<>· highest budget {money(row.budget)}</>}
+        {row.candidates.slice(0,3).map(d=><Link key={d.id} href="/admin/sourcing" className="block py-2 text-[var(--brand)]">{d.title} · asking {money(d.askingPrice)} → Review</Link>)}
+      </div>)}
+    </Section>}
     <TripCheck/>
     <Section t="Recommended actions today">
       <ol className="list-decimal pl-5 grid gap-1 text-sm">

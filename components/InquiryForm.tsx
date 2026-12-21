@@ -1,4 +1,5 @@
 "use client";
+import {sourceLabel} from "@/lib/acquisition";
 import { useEffect, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { useLang } from "@/components/Language";import { CONTACT, productSms, smsLink } from "@/lib/brand";import { MessageSquareText, Phone } from "lucide-react";
@@ -55,7 +56,7 @@ export function InquiryForm({ productId, slug, title, price }:
       customer_phone: String(f.get("customer_phone")||"").trim() || null,
       preferred_time: kind==="pickup"
         ? String(f.get("preferred_time")||"").trim() || null : null,
-      message: `[${kind==="pickup"?"Pickup request":"Inquiry"}] ${title} | id:${productId} | price:${price??"contact"} (/products/${slug})${note?` — ${note}`:""}`.slice(0,2000),
+      message: `[${kind==="pickup"?"Pickup request":"Inquiry"}] ${title} | id:${productId} | price:${price??"contact"} (/products/${slug}) ${sourceLabel()}${note?` — ${note}`:""}`.slice(0,2000),
       status: "new" };
     setState("sending");
     if (supabaseConfigured()) {
