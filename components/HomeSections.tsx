@@ -40,10 +40,10 @@ export function HomeSections({ products }:{products:Product[]}) {
           sizes="62vw" className="h-full w-full object-contain object-right"/>
         <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#ffffff 0%,rgba(255,255,255,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
       </div>
-      <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
+      <div className="container relative grid items-center gap-5 py-7 md:min-h-[296px] md:grid-cols-[1fr_1.15fr] md:py-9">
         <div className="relative z-10">
           <p className="text-[12px] font-bold uppercase tracking-[.14em] text-emerald-700">DigitalDen</p>
-          <h1 className="mt-2 text-[36px] font-extrabold leading-[1.02] tracking-[-.03em] md:text-[56px]">{t("heroTitle")}</h1>
+          <h1 className="mt-2 text-[36px] font-extrabold leading-[1.02] tracking-[-.03em] md:text-[46px]">{t("heroTitle")}</h1>
           <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-600">{t("heroSub")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16,background:"#2563eb"}}>

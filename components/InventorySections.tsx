@@ -1,4 +1,5 @@
 "use client";
+import { DeviceRequestForm } from "./DeviceRequestForm";
 import Link from "next/link";
 import { Search, PackageSearch } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
@@ -33,7 +34,7 @@ export function InventorySections({ products, category, search, sort, maxPrice }
               category===c?"!bg-[var(--text)] !text-[var(--surface)]":""}`}>
             {c?cat(c):t("all")}</Link>))}
       </div>
-      <form method="get" className="mt-4 grid gap-2.5 sm:grid-cols-[1fr_auto_auto_auto_auto]">
+      <form method="get" className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[1fr_auto_auto_auto_auto]">
         <label className="relative block">
           <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-3)]"/>
           <input name="search" defaultValue={search} placeholder={t("searchPlaceholder")}
@@ -56,7 +57,7 @@ export function InventorySections({ products, category, search, sort, maxPrice }
       <p className="faint mt-5 text-sm font-medium">
         {list.length} {list.length===1?t("item"):t("items")}{category?` · ${cat(category)}`:""}</p>
       {list.length
-        ? <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        ? <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
             {list.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
         : <div className="card mt-4 grid justify-items-center gap-3 px-6 py-14 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--surface-2)] text-[var(--text-3)]">
@@ -65,9 +66,8 @@ export function InventorySections({ products, category, search, sort, maxPrice }
               {products.length?t("noMatch"):t("freshTitle")}</h2>
             <p className="muted max-w-md">{products.length?t("noMatchBody"):t("freshBody")}</p>
             <div className="mt-2 flex flex-wrap justify-center gap-3">
-              <Link href="/sell" className="btn">{t("sellTech")}</Link>
-              <a href="mailto:digitaldenaustin@gmail.com?subject=Looking%20for%20a%20device"
-                className="btn-ghost">{t("askDevice")}</a>
+              <Link href="/request-device" className="btn">{t("requestDevice")}</Link><Link href="/sell" className="btn">{t("sellTech")}</Link>
             </div></div>}
+      <DeviceRequestForm key={JSON.stringify([search,maxPrice])} search={search} maxPrice={maxPrice}/>
     </div>);
 }

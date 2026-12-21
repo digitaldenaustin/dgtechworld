@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Download, LayoutGrid, List, Package } from "lucide-react";
 import { useAdminData, uid, syncProduct, publishBlockers, syncSale, syncPurchase } from "@/lib/store";
@@ -20,7 +21,7 @@ const blank = (): Product => ({ id:uid(), slug:"", title:"", shortTitle:"", cate
   brand:"", condition:"Good", status:"testing", isPublished:false, availabilityVerified:false, summary:"",
   highlights:[], included:[], notes:["Cash only","Austin-area pickup — exact location shared once a pickup is arranged"],
   images:[], price:null, purchaseCost:null,
-  listingDate:new Date().toISOString().slice(0,10),
+  listingDate:austinDate(),
   createdAt:new Date().toISOString() });
 
 export default function InventoryAdmin() {
@@ -68,7 +69,7 @@ export default function InventoryAdmin() {
     const products=editing?data.products.map(x=>x.id===p.id?p:x):[p,...data.products];
     let purchases=data.purchases;
     if(!editing&&p.purchaseCost!=null) purchases=[{id:uid(),productId:p.id,
-      productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
+      productTitle:p.title,date:p.purchaseDate||austinDate(),
       cost:p.purchaseCost,source:p.purchaseSource,isTestData:p.isTestData},...purchases];
     update({...data,products,purchases});
     const res=await syncProduct(p);
@@ -81,7 +82,7 @@ export default function InventoryAdmin() {
     let purchaseErr:string|null=null;
     if(!editing&&p.purchaseCost!=null){
       const pr=await syncPurchase({id:uid(),productId:res.id||p.id,
-        productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
+        productTitle:p.title,date:p.purchaseDate||austinDate(),
         cost:p.purchaseCost,source:p.purchaseSource,supplier:p.supplier,
         isTestData:p.isTestData});
       purchaseErr=pr.error;
@@ -109,18 +110,19 @@ export default function InventoryAdmin() {
     const platformStr=prompt("Platform (local/Facebook/OfferUp/eBay)?","local")||"local";
     let purchaseCost=p.purchaseCost;
     if(purchaseCost==null){ const c=prompt(`Purchase cost for ${p.title}? (required for true net profit; leave blank to record sale with incomplete financials)`,"");
-      purchaseCost=c?Number(c):null; }
+      purchaseCost=c?.trim()?Number(c):null;
+      if(purchaseCost!=null&&(!Number.isFinite(purchaseCost)||purchaseCost<0)){setMsg("Check purchase cost.");return;} }
     const costBasis=(purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
     const sale={id:uid(),productId:p.id,productTitle:p.title,
-      saleDate:new Date().toISOString().slice(0,10),platform:platformStr,salePrice,
+      saleDate:austinDate(),platform:platformStr,salePrice,
       fees:0,shippingCost:0,packagingCost:0,otherExpenses:0,costBasis,isTestData:p.isTestData};
-    const sold={...p,status:"sold" as const,isPublished:false,
-      soldDate:sale.saleDate};
-    update({...data,sales:[sale,...data.sales],
-      products:data.products.map(x=>x.id===p.id?sold:x)});
+    const sold={...p,purchaseCost,costVerified:p.purchaseCost==null?purchaseCost!=null:p.costVerified,
+      status:"sold" as const,isPublished:false,soldDate:sale.saleDate};
     const res=await syncSale(sale,sold);
-    setMsg(res.error?`Sale saved on this device — sync didn't go through (${res.error}).`
-      :purchaseCost==null?`Sold “${p.shortTitle}” for ${money(salePrice)}. Cost unknown — net profit NOT calculated (financials incomplete).`:`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
+    if(res.error){setMsg("Sale unconfirmed. Refresh before retrying. "+res.error);return;}
+    update({...data,sales:[{...sale,id:res.id??sale.id},...data.sales],
+      products:data.products.map(x=>x.id===p.id?sold:x)});
+    setMsg("Sold "+p.title+" for "+money(salePrice)+(sold.costVerified?" · Contribution "+money(salePrice-costBasis):" · Verify costs before counting profit")+". Close external listings manually.");
   }
   async function onPhotos(files:FileList|null){
     if(!files)return;

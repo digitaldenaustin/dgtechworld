@@ -1,3 +1,4 @@
+import {austinDate,isOpenInquiry} from "./operations.ts";
 /* Phase 6: rule-based assistance (NOT AI). Deterministic extraction and
    generation from owner-supplied data only; nothing is fetched, scraped,
    messaged, purchased, or price-changed automatically. Optional paid-AI
@@ -179,8 +180,8 @@ export interface TodayInput { products: Product[]; deals: SourcingDeal[];
   sales: Sale[]; inquiries: Inquiry[]; listings: PlatformListing[];
   comps: PriceComp[] }
 export function todaySummary(d: TodayInput, now = new Date()) {
-  const today = now.toISOString().slice(0, 10);
-  const active = d.products.filter(p => !["sold", "archived"].includes(p.status));
+  const today = austinDate(now);
+  const active = d.products.filter(p => !p.isTestData && !["sold", "archived"].includes(p.status));
   const bestDeals = d.deals.filter(x => !["bought", "passed", "expired"].includes(x.status))
     .map(x => ({ deal: x, ...dealScore(x, now), evaluation: evaluateDeal(x) }))
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).slice(0, 5);
@@ -192,8 +193,7 @@ export function todaySummary(d: TodayInput, now = new Date()) {
   const priceReview = active.filter(p => p.isPublished)
     .map(p => ({ product: p, rec: priceRecommendation(p, d.listings, d.comps, now) }))
     .filter(x => x.rec.action !== "hold");
-  const pendingInquiries = d.inquiries.filter(i =>
-    !["closed", "done", "spam"].includes(i.status));
+  const pendingInquiries = d.inquiries.filter(isOpenInquiry);
   const todaySales = d.sales.filter(s => s.saleDate === today);
   const todayProfit = todaySales.reduce((a, s) => a + saleNetProfit(s), 0);
   const capitalTied = active.reduce((a, p) =>

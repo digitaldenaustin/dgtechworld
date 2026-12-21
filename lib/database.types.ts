@@ -81,5 +81,7 @@ export type Database = { public: { Tables: {
   profiles: { Row: profiles_row; Insert: profiles_insert; Update: profiles_update; Relationships: [] };
 }; Views: { public_products: { Row: public_products_row; Relationships: [] } };
 Functions: { is_admin: { Args: Record<string, never>; Returns: boolean };
+  record_inventory_sale: { Args: {entry:Record<string,unknown>; purchase:number|null}; Returns:string };
+  request_device: { Args: {model:string; budget:number; email:string; first_name:string; area:string; consented:boolean}; Returns: undefined };
   is_published_image: { Args: { object_name: string }; Returns: boolean } };
 Enums: Record<string, never>; CompositeTypes: Record<string, never> } };

@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useState } from "react";
 import { useAdminData, uid, syncCustomer, deleteRow } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -14,7 +15,7 @@ export default function Page(){
       onSubmit={async e=>{e.preventDefault();
         const record={id:uid(),...Object.fromEntries(
           [["name","Name","text"],["contactValue","Email / phone","text"],["interests","Interests","text"],["status","Status","text"],["consent","Consent to updates","checkbox"],["notes","Notes","text"]].map(([k,,type])=>[k,type==="number"?Number(f[k]||0):type==="checkbox"?f[k]==="on":(f[k]||undefined)])),
-          date:new Date().toISOString().slice(0,10)} as never;
+          date:austinDate()} as never;
         update({...data,customers:[record,...items]});
         const res=await syncCustomer(record as never);
         if(res.id)update({...data,customers:[{...(record as object),id:res.id} as never,...items]});

@@ -1,6 +1,7 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useMemo, useState } from "react";
-import { useAdminData, uid, syncListing, syncProduct, syncPurchase, syncSale } from "@/lib/store";
+import { useAdminData, uid, syncListing, captureDraft, syncSale } from "@/lib/store";
 import { slugify } from "@/lib/format";
 import { CATEGORIES, type Product } from "@/lib/types";
 import { money, profitSummaries } from "@/lib/calc";
@@ -36,16 +37,16 @@ export default function ToolsPage(){
     const existing=data.listings.find(l=>l.productId===product.id&&l.channel===platform);
     const l:PlatformListing={id:existing?.id??uid(),productId:product.id,channel:platform,
       url:track.url||existing?.url,listPrice:listing?.suggestedPrice,status,
-      listedDate:existing?.listedDate??new Date().toISOString().slice(0,10),
+      listedDate:existing?.listedDate??austinDate(),
       views:num(track.views),inquiries:num(track.inquiries),promoUntil:track.promoUntil||undefined,
-      soldDate:status==="sold"?new Date().toISOString().slice(0,10):undefined};
+      soldDate:status==="sold"?austinDate():undefined};
     update({...data,listings:existing?data.listings.map(x=>x.id===l.id?l:x):[l,...data.listings]});
     const r=await syncListing(l);
     setMsg(r.error?`Saved locally; sync: ${r.error} (migration 006 may need applying)`:`Tracking saved for ${platform}.`);
   };
   const markSoldEverywhere=async()=>{
     if(!product)return;
-    const next=data.listings.map(l=>l.productId===product.id?{...l,status:"sold",soldDate:new Date().toISOString().slice(0,10)}:l);
+    const next=data.listings.map(l=>l.productId===product.id?{...l,status:"sold",soldDate:austinDate()}:l);
     update({...data,listings:next});
     for(const l of next.filter(l=>l.productId===product.id)) await syncListing(l);
     setMsg("All platform listings marked sold — remove/close them on each platform manually.");
@@ -57,26 +58,27 @@ export default function ToolsPage(){
       status:"testing",isPublished:false,summary:"",highlights:[],included:[],notes:[],images:[],
       purchaseCost:num(deal.buy),repairCost:num(deal.repairs),accessoriesCost:num(deal.accessories),
       transportCost:num(deal.transport),price:num(deal.local)||null,minimumPrice:cmp.local.minimumSellingPrice,
-      expectedPrice:num(deal.local)||null,purchaseDate:new Date().toISOString().slice(0,10),
+      expectedPrice:num(deal.local)||null,purchaseDate:austinDate(),
       costVerified:true,availabilityVerified:false,source:"deal_evaluator"};
     const purchase={id:uid(),productId:p.id,productTitle:p.title,date:p.purchaseDate!,cost:num(deal.buy),source:"deal_evaluator"};
-    update({...data,products:[p,...data.products],purchases:[purchase,...data.purchases]});
-    setProductId(p.id);
-    const r=await syncProduct(p); if(!r.error) await syncPurchase(purchase);
-    setMsg(r.error?`Draft saved locally; sync: ${r.error}`:"Draft created — add photos/checklist in Inventory, verify availability, then publish/list below. No re-entry: cost/price carried over.");
+    const saved=await captureDraft(p,purchase);
+    if("error" in saved){setMsg(saved.error??"Draft not confirmed.");return;}
+    update({...data,products:[saved.product,...data.products],purchases:[saved.purchase,...data.purchases]});
+    setProductId(saved.product.id);
+    setMsg("Draft created. Add photos and complete testing in Inventory.");
   };
   const recordSale=async()=>{
     if(!product||!num(sale.price)){setMsg("Select product and enter sale price.");return;}
     const costBasis=(product.purchaseCost??0)+(product.repairCost??0)+(product.accessoriesCost??0)+(product.transportCost??0)+(product.advertisingCost??0);
-    const s={id:uid(),productId:product.id,productTitle:product.title,saleDate:new Date().toISOString().slice(0,10),
+    const s={id:uid(),productId:product.id,productTitle:product.title,saleDate:austinDate(),
       platform:sale.platform,salePrice:num(sale.price),fees:num(sale.fees),shippingCost:num(sale.shipping),
       packagingCost:0,otherExpenses:0,costBasis};
     const sold={...product,status:"sold" as const,isPublished:false,soldDate:s.saleDate};
     const listings=data.listings.map(l=>l.productId===product.id?{...l,status:"sold",soldDate:s.saleDate}:l);
-    update({...data,sales:[s,...data.sales],listings,products:data.products.map(x=>x.id===product.id?sold:x)});
     const r=await syncSale(s,sold);
-    for(const l of listings.filter(l=>l.productId===product.id)) await syncListing(l);
-    setMsg(r.error?`Sale saved locally; sync: ${r.error}`:`Sold — net ${money(s.salePrice-costBasis-s.fees-s.shippingCost)}. Inventory, listings, revenue/profit updated. Close external listings manually.`);
+    if(r.error){setMsg("Sale unconfirmed. Refresh before retrying. "+r.error);return;}
+    update({...data,sales:[{...s,id:r.id??s.id},...data.sales],listings,products:data.products.map(x=>x.id===product.id?sold:x)});
+    setMsg("Sold. "+(product.costVerified&&product.purchaseCost!=null?"Contribution "+money(s.salePrice-costBasis-s.fees-s.shippingCost):"Cost incomplete")+". Close external listings manually.");
   };
   const field=(k:keyof typeof deal,label:string)=>(<label key={k} className="grid gap-1 text-sm font-medium">{label}
     <input className="input" inputMode="decimal" value={deal[k]} onChange={e=>setDeal({...deal,[k]:e.target.value})}/></label>);

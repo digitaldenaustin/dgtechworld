@@ -12,7 +12,7 @@ export function generateStaticParams(){ return LANDING_PAGES.map(p=>({slug:p.slu
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
   const {slug}=await params; const page=landingBySlug(slug);
   if(!page) return {title:"Not found"};
-  const url=`https://www.dgtechworld.com/used-electronics/${page.slug}`;
+  const url=`https://dgtechworld.com/used-electronics/${page.slug}`;
   return { title:page.title, description:page.description,
     alternates:{canonical:url},
     openGraph:{title:page.title,description:page.description,url,type:"website"} };
@@ -25,14 +25,14 @@ export default async function LandingPage({params}:{params:Promise<{slug:string}
   const jsonLd=[{ "@context":"https://schema.org","@type":"WebPage",name:page.title,
       description:page.description,
       about:{"@type":"Organization",name:"DigitalDen",
-        url:"https://www.dgtechworld.com",
+        url:"https://dgtechworld.com",
         areaServed:SERVICE_AREAS.map(name=>({"@type":"City",name}))} },
     { "@context":"https://schema.org","@type":"FAQPage",
       mainEntity:page.faqs.map(f=>({"@type":"Question",name:f.q,
         acceptedAnswer:{"@type":"Answer",text:f.a}})) },
     ...(items.length?[{ "@context":"https://schema.org","@type":"ItemList",
       itemListElement:items.map((p,i)=>({"@type":"ListItem",position:i+1,
-        url:`https://www.dgtechworld.com/products/${p.slug}`,name:p.title})) }]:[])];
+        url:`https://dgtechworld.com/products/${p.slug}`,name:p.title})) }]:[])];
   return (<StorefrontShell><div className="container py-10 md:py-14">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(jsonLd)}}/>
     <h1 className="text-3xl font-bold tracking-tight md:text-5xl">{page.heading}</h1>
