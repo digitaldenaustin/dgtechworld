@@ -12,7 +12,7 @@ import { SERVICE_AREA_LIST } from "@/lib/brand";
 function Head({ title, href }:{title:string;href?:string}) {
   const { t } = useLang();
   return (<div className="flex items-end justify-between gap-4">
-    <h2 className="text-[22px] font-bold tracking-tight md:text-[28px]">{title}</h2>
+    <h2 className="text-[24px] font-extrabold tracking-tight md:text-[32px]">{title}</h2>
     {href && <Link href={href} className="flex shrink-0 items-center gap-1 py-2 font-semibold text-[var(--brand)]">
       {t("viewAll")} <ArrowRight size={16}/></Link>}
   </div>);
@@ -23,7 +23,7 @@ function Head({ title, href }:{title:string;href?:string}) {
 export function HomeSections({ products }:{products:Product[]}) {
   const { t, cat } = useLang();
   const featured = products.filter(p=>p.featured
-    || (p.price!=null && p.compareAtPrice!=null && p.compareAtPrice>p.price)).slice(0,4);
+    || (p.price!=null && p.compareAtPrice!=null && p.compareAtPrice>p.price)).slice(0,5);
   const recent = products.slice(0,8);
   const promises = [
     { Icon:MapPin, title:t("localPickup"), body:t("localPickupBody") },
@@ -33,26 +33,26 @@ export function HomeSections({ products }:{products:Product[]}) {
   const faqs = [1,2,3,4,5].map(n=>({
     q:t(`faq${n}q` as "faq1q"), a:t(`faq${n}a` as "faq1a") }));
   return (<>
-    <section className="relative overflow-hidden text-white"
-      style={{background:"linear-gradient(100deg,#0b0f16 0%,#10161f 55%,#0b0f16 100%)"}}>
+    <section className="relative overflow-hidden border-b border-slate-200 text-slate-950"
+      style={{background:"#ffffff"}}>
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] md:block" aria-hidden="true">
         <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
           sizes="62vw" className="h-full w-full object-contain object-right"/>
-        <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#0d1219 0%,rgba(13,18,25,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
+        <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#ffffff 0%,rgba(255,255,255,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
       </div>
       <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
         <div className="relative z-10">
-          <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">DigitalDen</p>
-          <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[48px]">{t("heroTitle")}</h1>
-          <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
+          <p className="text-[12px] font-bold uppercase tracking-[.14em] text-emerald-700">DigitalDen</p>
+          <h1 className="mt-2 text-[36px] font-extrabold leading-[1.02] tracking-[-.03em] md:text-[56px]">{t("heroTitle")}</h1>
+          <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-600">{t("heroSub")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16,background:"#2563eb"}}>
               {t("buyTech")} <ArrowRight size={18}/></Link>
             <Link href="/sell" className="btn-ghost" style={{minHeight:50,paddingInline:24,fontSize:16,
-              background:"transparent",color:"#fff",borderColor:"rgba(255,255,255,.4)"}}>{t("sellTech")}</Link>
+              background:"#fff",color:"#0f172a",borderColor:"#cbd5e1"}}>{t("sellTech")}</Link>
           </div>
-          <p className="mt-4 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300">
-            <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
+          <p className="mt-4 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-600">
+            <MapPin size={15} className="shrink-0 text-emerald-700"/>{t("heroService")}</p>
         </div>
         <div className="relative overflow-hidden rounded-[16px] bg-[#0b1220] md:hidden">
           <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
@@ -75,7 +75,7 @@ export function HomeSections({ products }:{products:Product[]}) {
               className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04] lg:aspect-[16/10]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
               <span className="flex items-center justify-between gap-2 text-[15px] font-semibold tracking-tight text-white">
-                {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>
+                {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-emerald-700"/></span>
             </span>
           </Link>))}
       </div>
@@ -105,14 +105,14 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <h2 className="text-[26px] font-bold tracking-tight md:text-3xl">{t("sellTitle")}</h2>
-            <p className="mt-2 max-w-xl text-[15px] leading-6 text-slate-300">{t("sellBody")}</p>
+            <p className="mt-2 max-w-xl text-[15px] leading-6 text-slate-600">{t("sellBody")}</p>
           </div>
           <Link href="/sell" className="btn shrink-0"
             style={{background:"#f59e0b",color:"#101828",minHeight:52,paddingInline:26}}>{t("sellTech")}</Link>
         </div>
       </div>
 
-      <h2 className="mt-10 text-[22px] font-bold tracking-tight md:text-[28px]">{t("whyShop")}</h2>
+      <h2 className="mt-10 text-[24px] font-extrabold tracking-tight md:text-[32px]">{t("whyShop")}</h2>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {promises.map(({Icon,title,body})=>(
           <div key={title} className="card p-5">
@@ -130,7 +130,7 @@ export function HomeSections({ products }:{products:Product[]}) {
           {SERVICE_AREA_LIST} — within a 60-mile radius of Austin. {t("pickupNote")}</p>
       </div>
 
-      <h2 className="mt-10 text-[22px] font-bold tracking-tight md:text-[28px]">{t("faq")}</h2>
+      <h2 className="mt-10 text-[24px] font-extrabold tracking-tight md:text-[32px]">{t("faq")}</h2>
       <div className="card mt-4 divide-y divide-[var(--line)]">
         {faqs.map(({q,a})=>(
           <details key={q} className="group">
