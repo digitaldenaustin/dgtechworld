@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: Product }) {
           {facts.map(({Icon,text})=>(
             <li key={text} className="flex items-center gap-1.5">
               <Icon size={14} className="shrink-0 text-[var(--brand)]"/>
-              <span className="truncate">{text}</span></li>))}
+              <span className="leading-snug">{text}</span></li>))}
         </ul>}
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <span className="flex flex-wrap items-baseline gap-x-2">
