@@ -75,7 +75,7 @@ export function HomeSections({ products }:{products:Product[]}) {
               className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04] lg:aspect-[16/10]"/>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5 pt-10">
               <span className="flex items-center justify-between gap-2 text-[15px] font-semibold tracking-tight text-white">
-                {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-emerald-700"/></span>
+                {cat(c.labelKey)} <ArrowRight size={16} className="shrink-0 text-amber-400"/></span>
             </span>
           </Link>))}
       </div>
@@ -87,7 +87,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <BadgePercent size={24} className="text-[var(--brand)]"/>
           <Head title={t("featuredDeals")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
 
@@ -96,7 +96,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <Sparkles size={24} className="text-[var(--brand)]"/>
           <Head title={t("recentlyAdded")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
 <section className="container pt-10"><DeviceRequestForm/></section>
@@ -105,7 +105,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <h2 className="text-[26px] font-bold tracking-tight md:text-3xl">{t("sellTitle")}</h2>
-            <p className="mt-2 max-w-xl text-[15px] leading-6 text-slate-600">{t("sellBody")}</p>
+            <p className="mt-2 max-w-xl text-[15px] leading-6 text-slate-300">{t("sellBody")}</p>
           </div>
           <Link href="/sell" className="btn shrink-0"
             style={{background:"#f59e0b",color:"#101828",minHeight:52,paddingInline:26}}>{t("sellTech")}</Link>
