@@ -3,7 +3,7 @@
 /* DigitalDen design tokens — premium, quiet, app-like.
    Light is the storefront default; .dark (admin toggle / system) flips tokens. */
 :root{
-  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#f1f2f4; --surface-3:#e8eaee;
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#f1f2f4; --surface-3:#e8eaee;
   --text:#101828; --text-2:#475467; --text-3:#667085;
   --line:rgba(16,24,40,.08); --line-strong:rgba(16,24,40,.14);
   --brand:#1d4ed8; --brand-hover:#1e40af; --brand-soft:#eff4ff; --on-brand:#ffffff;
@@ -118,7 +118,7 @@ textarea.input{min-height:auto}
 
 /* Storefront stays light even if the admin dark theme is saved on this device */
 .dark .storefront-light{
-  --bg:#f7f7f8;--surface:#ffffff;--surface-2:#f1f2f4;--surface-3:#e8eaee;
+  --bg:#ffffff;--surface:#ffffff;--surface-2:#f1f2f4;--surface-3:#e8eaee;
   --text:#101828;--text-2:#475467;--text-3:#667085;
   --line:rgba(16,24,40,.08);--line-strong:rgba(16,24,40,.14);
   --brand:#1d4ed8;--brand-hover:#1e40af;--brand-soft:#eff4ff;
