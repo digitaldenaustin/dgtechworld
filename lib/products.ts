@@ -28,10 +28,7 @@ export const products: Product[] = [
     condition: "Excellent",
     summary: "Barely used, fully tested, factory reset, and complete with original packaging.",
     images: [
-      "/products/ps5/cover.jpeg",
-      "/products/ps5/package.jpeg",
-      "/products/ps5/testing.jpeg",
-      "/products/ps5/console.jpeg"
+      "/products/iphone-16-pro-max/front.jpeg", "/products/iphone-16-pro-max/cover.jpeg"
     ],
     highlights: ["Disc edition", "Fully tested", "Factory reset", "Test before purchase"],
     included: ["PS5 console", "DualSense controller", "HDMI cable", "Power cable", "USB charging cable", "Original stand", "Manuals", "Original box and inserts"],
@@ -48,10 +45,7 @@ export const products: Product[] = [
     condition: "Excellent",
     summary: "Factory unlocked with no SIM restrictions, clean IMEI, 89% battery health, and fully tested.",
     images: [
-      "/products/iphone-16-pro-max/cover.jpeg",
-      "/products/iphone-16-pro-max/front.jpeg",
-      "/products/iphone-16-pro-max/about.jpeg",
-      "/products/iphone-16-pro-max/battery.jpeg"
+      "/products/ps5/console.jpeg", "/products/ps5/cover.jpeg", "/products/ps5/package.jpeg", "/products/ps5/testing.jpeg"
     ],
     highlights: ["256GB", "Factory unlocked", "89% battery health", "Clean IMEI"],
     included: ["iPhone 16 Pro Max 256GB"],
