@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useState } from "react";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 type Props = { search?: string; category?: string; maxPrice?: string; defaultOpen?: boolean };
 
@@ -21,7 +21,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
       p_condition: String(data.get("condition") || "").trim() || null,
       p_notes: String(data.get("notes") || "").trim() || null,
     };
-    const sb = getSupabaseClient();
+    const sb = createClient() as any;
     if (!sb) { setStatus("error"); setMessage("Requests are temporarily unavailable. Please call or text us instead."); return; }
     const { error } = await sb.rpc("request_device", payload);
     if (error) { setStatus("error"); setMessage("We could not save your request. Please check the details and try again."); return; }
