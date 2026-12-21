@@ -19,5 +19,8 @@ Conflicts resolved in favor of development for HomeSections, ProductCard, Device
 - [x] Sell simplification: optional fields collapsed
 - [x] EN/ES parity check plus requestDevice/optionalDetails keys
 - [x] Demand dashboard from codex (admin Today demand ranking)
-- [ ] Verify Vercel preview URL and visual QA
+- [x] Verify Vercel preview URL and visual QA
 - [ ] Production deploy: NOT authorized in this phase
+
+Preview URL: https://dgtechworld-git-phase8-premium-preview-digitaldenaustin.vercel.app
+PR: https://github.com/digitaldenaustin/dgtechworld/pull/4 (into development, not main)
