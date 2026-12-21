@@ -20,11 +20,11 @@ export function ProductCard({ product }: { product: Product }) {
   const deal = product.price!=null && product.compareAtPrice!=null
     && product.compareAtPrice > product.price;
   return (
-    <article className="card group flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)]">
+    <article className="card group flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lg)]">
       <Link href={`/products/${product.slug}`} className="relative block bg-[var(--surface-2)]">
         {product.images[0]
           ? <Image src={product.images[0]} alt={product.title} width={900} height={675} unoptimized={shouldUnoptimizeImage(product.images[0])}
-              className="aspect-[4/3] h-auto w-full object-contain transition duration-300 group-hover:scale-[1.02]" />
+              className="aspect-[4/3] h-auto w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
           : <div className="faint grid aspect-[4/3] place-items-center">
               <span className="grid justify-items-center gap-2 text-sm font-medium">
                 <ImageOff size={26} strokeWidth={1.6} />{t("photoSoon")}</span></div>}
@@ -36,7 +36,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="text-[12.5px] font-semibold uppercase tracking-[.07em] text-[var(--text-3)]">
           {cat(product.category)} · {product.condition}</div>
         <Link href={`/products/${product.slug}`}>
-          <h3 className="mt-1.5 text-[17px] font-semibold leading-snug tracking-tight">{product.title}</h3></Link>
+          <h3 className="mt-1.5 text-[17px] font-bold leading-snug tracking-tight">{product.title}</h3></Link>
         {facts.length>0 && <ul className="mt-2.5 grid gap-1 text-[13px] font-medium text-[var(--text-2)]">
           {facts.map(({Icon,text})=>(
             <li key={text} className="flex items-center gap-1.5">
@@ -45,7 +45,7 @@ export function ProductCard({ product }: { product: Product }) {
         </ul>}
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[22px] font-bold tracking-tight">
+            <span className="text-[28px] font-extrabold leading-none tracking-tight">
               {product.price==null ? t("contactForPrice") : formatPrice(product.price)}</span>
             {deal && <span className="faint text-sm font-semibold line-through">
               {formatPrice(product.compareAtPrice!)}</span>}
