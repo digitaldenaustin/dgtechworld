@@ -15,7 +15,7 @@ return (
 <div className="mt-auto flex items-end justify-between gap-3 pt-5">
 <div>
 <p className="text-[11px] font-black uppercase tracking-[.14em] text-slate-400">Local price</p>
-<p className="text-3xl font-black leading-none tracking-tight">{formatPrice(product.price)}</p>
+<p className={product.price ? "text-3xl font-black leading-none tracking-tight" : "text-xl font-black leading-tight tracking-tight"}>{formatPrice(product.price)}</p>
 </div>
 <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-950 font-black text-white transition group-hover:bg-emerald-600">→</span>
 </div>
