@@ -68,6 +68,6 @@ export function InventorySections({ products, category, search, sort, maxPrice }
             <div className="mt-2 flex flex-wrap justify-center gap-3">
               <Link href="/request-device" className="btn">{t("requestDevice")}</Link><Link href="/sell" className="btn">{t("sellTech")}</Link>
             </div></div>}
-      <DeviceRequestForm key={JSON.stringify([search,maxPrice])} search={search} maxPrice={maxPrice}/>
+      <DeviceRequestForm key={JSON.stringify([search,category,maxPrice])} search={search} category={category} maxPrice={maxPrice}/>
     </div>);
 }

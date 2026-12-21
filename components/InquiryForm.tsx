@@ -41,7 +41,7 @@ export function InquiryForm({ productId, slug, title, price }:
     const name = String(f.get("customer_name")||"").trim();
     const email = String(f.get("customer_email")||"").trim();
     if (String(f.get("website")||"")) { setState("done"); return; } // honeypot
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const phone = String(f.get("customer_phone") || "").trim(); const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); const phoneOk = phone.replace(/\D/g, "").length >= 10; if (!name || (!emailOk && !phoneOk)) {
       setState("error"); setMsg(t("inquiryRequired")); return; }
     if (Date.now()-startedAt < 3000) {
       setState("error"); setMsg(t("inquiryWait")); return; }
@@ -52,7 +52,7 @@ export function InquiryForm({ productId, slug, title, price }:
     const note = String(f.get("message")||"").trim();
     const id=crypto.randomUUID();setRefId(id);const payload = {id,
       product_id: UUID.test(productId) ? productId : null,
-      customer_name: name.slice(0,200), customer_email: email.slice(0,320),
+      customer_name: name.slice(0,200), customer_email: email ? email.slice(0,320) : null, contact_consent: true,
       customer_phone: String(f.get("customer_phone")||"").trim() || null,
       preferred_time: kind==="pickup"
         ? String(f.get("preferred_time")||"").trim() || null : null,

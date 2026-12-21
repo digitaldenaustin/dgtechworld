@@ -14,7 +14,7 @@ export function SellForm() { const {t}=useLang();
     const payload = {
       id:crypto.randomUUID(),
       customer_name:String(f.get("customer_name")||"").trim(),
-      customer_email:String(f.get("customer_email")||"").trim(),
+      customer_email:String(f.get("customer_email")||"").trim()||null,contact_consent:true,
       customer_phone:String(f.get("customer_phone")||"").trim() || null,
       device_type:String(f.get("device_type")||"Other"),
       brand:String(f.get("brand")||"").trim() || null,
@@ -28,7 +28,7 @@ export function SellForm() { const {t}=useLang();
         String(f.get("details")||"").trim()].filter(Boolean).join(" · ") || null,
       asking_price_cents: askingDollars == null || Number.isNaN(askingDollars) ? null : Math.round(askingDollars * 100),
       status:"new" };
-    if (!payload.model || !payload.customer_name || !payload.customer_email) { setState("error"); setMsg("Name, email and exact model are required."); return; }
+    if (!payload.model || !payload.customer_name || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.customer_email || "") && (payload.customer_phone || "").replace(/\D/g, "").length < 10)) { setState("error"); setMsg("Name, email and exact model are required."); return; }
     if (String(f.get("website")||"")) { setState("done"); setMsg("Submission received."); return; }
     if (Date.now()-startedAt < 3000) { setState("error"); setMsg("Please take a moment to review, then submit again."); return; }
     try { const last=Number(localStorage.getItem("dda-sell-last")||0); if (Date.now()-last < 60000) { setState("error"); setMsg("Please wait a minute between submissions, or email us."); return; } } catch {}
@@ -100,7 +100,7 @@ export function SellForm() { const {t}=useLang();
       <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" maxLength={4750} rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
       </div></details><div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1"><span className="label">Your name *</span><input name="customer_name" required autoComplete="name" className="input"/></label>
-        <label className="grid gap-1"><span className="label">Email *</span><input name="customer_email" type="email" autoComplete="email" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Email (or phone) *</span><input name="customer_email" type="email" autoComplete="email" className="input"/></label>
         <label className="grid gap-1"><span className="label">Phone (optional)</span><input name="customer_phone" type="tel" autoComplete="tel" className="input"/></label>
       </div>
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}

@@ -68,7 +68,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <BadgePercent size={24} className="text-[var(--brand)]"/>
           <Head title={t("featuredDeals")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-4 grid gap-4 grid-cols-2 min-[600px]:grid-cols-3 min-[600px]:gap-3 lg:grid-cols-5">
           {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
 
@@ -77,12 +77,12 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <Sparkles size={24} className="text-[var(--brand)]"/>
           <Head title={t("recentlyAdded")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-4 grid gap-4 grid-cols-2 min-[600px]:grid-cols-3 min-[600px]:gap-3 lg:grid-cols-5">
           {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
-<section className="container pt-5 md:pt-8"><section className="container pt-5 md:pt-8">
+<section className="container pt-5 md:pt-8">
       <Head title={t("shopByCategory")}/>
-      <div className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3.5 min-[600px]:grid-cols-3 lg:grid-cols-4">
         {CATEGORY_TILES.map(c=>(
           <Link key={c.key} href={`/inventory?category=${c.key}`}
             className="group relative overflow-hidden rounded-[14px] bg-[#0d1219] shadow-[var(--shadow)]">
@@ -99,7 +99,7 @@ export function HomeSections({ products }:{products:Product[]}) {
       <p className="faint mt-2.5 text-[12px]">{t("illustrative")} — {t("heroSub")}</p>
     </section>
 
-    <DeviceRequestForm/></section>
+    <section className="container"><DeviceRequestForm/></section>
     <section className="container pb-12 pt-10">
       <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
