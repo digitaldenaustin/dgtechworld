@@ -61,9 +61,26 @@ export function HomeSections({ products }:{products:Product[]}) {
         <span className="absolute bottom-2.5 right-2.5 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
           {t("illustrative")}</span>
       </div>
-    </section>
+    </section><section className="container pt-4 md:pt-6"><form action="/inventory" className="flex gap-2"><input name="search" type="search" placeholder="Search phones, gaming, laptops…" aria-label="Search inventory" className="input min-w-0 flex-1"/><button className="btn shrink-0">Search</button></form><nav aria-label="Categories" className="mt-3 flex gap-2 overflow-x-auto pb-1">{CATEGORY_TILES.map(c=><Link key={c.key} href={"/inventory?category="+c.key} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold shadow-sm">{cat(c.labelKey)}</Link>)}</nav></section>
 
-    <section className="container pt-8 md:pt-10">
+    {featured.length>0 && (
+      <section className="container pt-5 md:pt-8">
+        <div className="flex items-center gap-2.5">
+          <BadgePercent size={24} className="text-[var(--brand)]"/>
+          <Head title={t("featuredDeals")} href="/inventory"/></div>
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
+
+    {recent.length>0 && (
+      <section className="container pt-5 md:pt-8">
+        <div className="flex items-center gap-2.5">
+          <Sparkles size={24} className="text-[var(--brand)]"/>
+          <Head title={t("recentlyAdded")} href="/inventory"/></div>
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
+<section className="container pt-5 md:pt-8"><section className="container pt-5 md:pt-8">
       <Head title={t("shopByCategory")}/>
       <div className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {CATEGORY_TILES.map(c=>(
@@ -82,24 +99,7 @@ export function HomeSections({ products }:{products:Product[]}) {
       <p className="faint mt-2.5 text-[12px]">{t("illustrative")} — {t("heroSub")}</p>
     </section>
 
-    {featured.length>0 && (
-      <section className="container pt-10">
-        <div className="flex items-center gap-2.5">
-          <BadgePercent size={24} className="text-[var(--brand)]"/>
-          <Head title={t("featuredDeals")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-          {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-      </section>)}
-
-    {recent.length>0 && (
-      <section className="container pt-10">
-        <div className="flex items-center gap-2.5">
-          <Sparkles size={24} className="text-[var(--brand)]"/>
-          <Head title={t("recentlyAdded")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-          {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-      </section>)}
-<section className="container pt-10"><DeviceRequestForm/></section>
+    <DeviceRequestForm/></section>
     <section className="container pb-12 pt-10">
       <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">

@@ -72,7 +72,7 @@ export function SellForm() { const {t}=useLang();
         <div className="mt-6 grid grid-cols-2 gap-3">
           <a href="sms:+15125937387" className="btn justify-center">Text</a>
           <a href="tel:+15125937387" className="btn justify-center">Call</a>
-          <a href={mailto} className="btn justify-center">Email</a>
+          <a href={mailto} className="btn justify-center">Email (or phone below)</a>
           <a href="/" className="btn justify-center">Continue</a><button type="button" className="btn justify-center" onClick={()=>setState("idle")}>Close</button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function SellForm() { const {t}=useLang();
       <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" maxLength={4750} rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
       </div></details><div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1"><span className="label">Your name *</span><input name="customer_name" required autoComplete="name" className="input"/></label>
-        <label className="grid gap-1"><span className="label">Email *</span><input name="customer_email" type="email" required autoComplete="email" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Email *</span><input name="customer_email" type="email" autoComplete="email" className="input"/></label>
         <label className="grid gap-1"><span className="label">Phone (optional)</span><input name="customer_phone" type="tel" autoComplete="tel" className="input"/></label>
       </div>
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}

@@ -70,7 +70,7 @@ export function InquiryForm({ productId, slug, title, price }:
     }
     setState("error"); setMsg(t("inquiryError"));
   }
-  if(state==="done") return (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Confirmation"><div className="card w-full max-w-md p-6 text-center"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--success-soft)] text-3xl text-[var(--success)]">✓</div><h2 className="mt-4 text-2xl font-bold">{kind==="pickup"?"Pickup request sent!":"Question sent!"}</h2><p className="muted mt-2">{t("inquiryDone")}</p>{refId&&<p className="mt-2 text-sm">Reference: <b>{refId}</b></p>}<p className="mt-1 text-sm">{title}{price?` · ${price}`:""}</p><div className="mt-5 grid grid-cols-3 gap-2"><a className="btn-ghost justify-center" href="sms:+15125937387">Text</a><a className="btn-ghost justify-center" href="tel:+15125937387">Call</a><a className="btn-ghost justify-center" href="mailto:digitaldenaustin@gmail.com">Email</a></div><div className="mt-3 grid grid-cols-2 gap-2"><a href="/" className="btn justify-center">Continue</a><button type="button" className="btn justify-center" onClick={()=>setState("idle")}>Close</button></div></div></div>);/*
+  if(state==="done") return (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Confirmation"><div className="card w-full max-w-md p-6 text-center"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--success-soft)] text-3xl text-[var(--success)]">✓</div><h2 className="mt-4 text-2xl font-bold">{kind==="pickup"?"Pickup request sent!":"Question sent!"}</h2><p className="muted mt-2">{t("inquiryDone")}</p>{refId&&<p className="mt-2 text-sm">Reference: <b>{refId}</b></p>}<p className="mt-1 text-sm">{title}{price?` · ${price}`:""}</p><div className="mt-5 grid grid-cols-3 gap-2"><a className="btn-ghost justify-center" href="sms:+15125937387">Text</a><a className="btn-ghost justify-center" href="tel:+15125937387">Call</a><a className="btn-ghost justify-center" href="mailto:digitaldenaustin@gmail.com">Email (or phone below)</a></div><div className="mt-3 grid grid-cols-2 gap-2"><a href="/" className="btn justify-center">Continue</a><button type="button" className="btn justify-center" onClick={()=>setState("idle")}>Close</button></div></div></div>);/*
     <div className="mt-6 rounded-2xl bg-[var(--success-soft)] p-5 text-[15px] font-medium text-[var(--success)]">
       {t("inquiryDone")}</div>);*/
   return (
@@ -89,7 +89,7 @@ export function InquiryForm({ productId, slug, title, price }:
         <label className="grid gap-1"><span className="label">{t("yourName")} *</span>
           <input name="customer_name" required autoComplete="name" className="input"/></label>
         <label className="grid gap-1"><span className="label">{t("email")} *</span>
-          <input name="customer_email" type="email" required autoComplete="email" className="input"/></label>
+          <input name="customer_email" type="email" autoComplete="email" className="input"/></label>
         <label className="grid gap-1"><span className="label">{t("phoneOptional")}</span>
           <input name="customer_phone" type="tel" autoComplete="tel" className="input"/></label>
         {kind==="pickup" && (

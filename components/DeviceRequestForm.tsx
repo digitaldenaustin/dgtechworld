@@ -19,7 +19,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
       p_category: String(data.get("category") || "").trim() || null,
       p_budget_cents: Number.isFinite(budget) && budget > 0 ? Math.round(budget * 100) : null,
       p_condition: String(data.get("condition") || "").trim() || null,
-      p_notes: String(data.get("notes") || "").trim() || null,
+      p_consent: data.get("consent")==="on", p_notes: String(data.get("notes") || "").trim() || null,
     };
     const sb = createClient() as any;
     if (!sb) { setStatus("error"); setMessage("Requests are temporarily unavailable. Please call or text us instead."); return; }
@@ -38,14 +38,14 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
       </summary>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-semibold">Your name<input required name="name" autoComplete="name" className={field + " mt-1.5"} /></label>
-        <label className="text-sm font-semibold">Email or phone<input required name="contact" autoComplete="email" className={field + " mt-1.5"} /></label>
+        <label className="text-sm font-semibold">Email or phone<input required name="contact" autoComplete="tel email" inputMode="email" className={field + " mt-1.5"} /></label>
         <label className="text-sm font-semibold sm:col-span-2">Device you want<input required name="device" defaultValue={search} placeholder="e.g. iPhone 15 Pro 256GB" className={field + " mt-1.5"} /></label>
         <label className="text-sm font-semibold">Category<select name="category" defaultValue={category} className={field + " mt-1.5"}><option value="">Any category</option><option>Phones</option><option>Laptops</option><option>Tablets</option><option>Consoles</option><option>Audio</option><option>Other</option></select></label>
         <label className="text-sm font-semibold">Max budget (USD)<input name="budget" type="number" min="1" step="1" inputMode="numeric" defaultValue={maxPrice} placeholder="500" className={field + " mt-1.5"} /></label>
         <label className="text-sm font-semibold">Condition<select name="condition" className={field + " mt-1.5"}><option value="">Any condition</option><option>Like new</option><option>Excellent</option><option>Good</option><option>Fair</option></select></label>
         <label className="text-sm font-semibold">Notes<input name="notes" placeholder="Storage, color, carrier..." className={field + " mt-1.5"} /></label>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <button disabled={status === "sending"} className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{status === "sending" ? "Sending..." : "Send request"}</button>
+          <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required/>I agree to be contacted about this request.</label><button disabled={status === "sending"} className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{status === "sending" ? "Sending..." : "Send request"}</button>
           {message ? <p role="status" className={status === "error" ? "text-sm font-medium text-red-700" : "text-sm font-medium text-emerald-700"}>{message}</p> : null}
         </div>
       </form>

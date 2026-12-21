@@ -24,3 +24,14 @@ Conflicts resolved in favor of development for HomeSections, ProductCard, Device
 
 Preview URL: https://dgtechworld-git-phase8-premium-preview-digitaldenaustin.vercel.app
 PR: https://github.com/digitaldenaustin/dgtechworld/pull/4 (into development, not main)
+
+## Requirements matrix (audit fixes)
+| Requirement | Status | Evidence |
+|---|---|---|
+| DB 7 vs 6 param | Fixed in migration | 8-param consent RPC for form + 6-param codex overload; legacy 7-param revoked |
+| Migration tables | Fixed | Actual tables device_requests/sell_submissions/pickup_requests/listings; wrong inquiries/inventory removed |
+| Netlify preview | Config added; env required | netlify.toml Next plugin; preview must use dev Supabase publishable key only, guard blocks live DB |
+| Homepage mobile | Fixed | Hero, search, compact category chips, featured/recent inventory, then category photography; target first product 600-700px mobile |
+| Photography | Improved | Category photography retained below inventory, illustrative label kept, hero priority image |
+| Workflows consent/prefill/phone-or-email | Fixed | Consent checkboxes, request prefill via search/category/maxPrice, phone-or-email validation/policies |
+| Preview only | Held | PR into development, no main/production deploy |
