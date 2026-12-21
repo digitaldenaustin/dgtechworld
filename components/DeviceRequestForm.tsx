@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useLang } from "./Language";
 import { createClient } from "@/lib/supabase/client";
 
-export function DeviceRequestForm({search="", maxPrice=""}:{search?:string;maxPrice?:string}) {
+export function DeviceRequestForm({search="", maxPrice="",defaultOpen=false}:{search?:string;maxPrice?:string;defaultOpen?:boolean}) {
   const es = useLang().lang === "es";
   const [state,setState] = useState<"idle"|"busy"|"done"|"error">("idle");
   async function submit(event:FormEvent<HTMLFormElement>) {
@@ -23,7 +23,7 @@ export function DeviceRequestForm({search="", maxPrice=""}:{search?:string;maxPr
       setState(error?"error":"done");
     } catch { setState("error"); }
   }
-  return <details className="card mt-6 p-4 sm:p-6">
+  return <details className="card mt-6 p-4 sm:p-6" open={defaultOpen}>
     <summary className="cursor-pointer font-semibold text-[var(--brand)]">
       {es?"¿No lo encuentras? Solicita un dispositivo":"Can’t find it? Request a device"}
     </summary>
