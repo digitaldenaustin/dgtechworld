@@ -28,31 +28,31 @@ export function ProductCard({ product }: { product: Product }) {
           : <div className="faint grid aspect-[4/3] place-items-center">
               <span className="grid justify-items-center gap-2 text-sm font-medium">
                 <ImageOff size={26} strokeWidth={1.6} />{t("photoSoon")}</span></div>}
-        <span className={`chip absolute left-3 top-3 ${pending ? "chip-warning" : "chip-success"}`}
+        <span className={`chip absolute left-1 top-1 ${pending ? "chip-warning" : "chip-success"}`}
           style={{ background: "color-mix(in srgb, var(--surface) 90%, transparent)" }}>
           {pending ? t("salePending") : t("available")}</span>
       </Link>
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
         <div className="text-[12.5px] font-semibold uppercase tracking-[.07em] text-[var(--text-3)]">
           {cat(product.category)} · {product.condition}</div>
         <Link href={`/products/${product.slug}`}>
-          <h3 className="mt-1.5 text-[17px] font-semibold leading-snug tracking-tight">{product.title}</h3></Link>
+          <h3 className="mt-1.5 text-[15px] sm:text-[17px] break-words font-semibold leading-snug tracking-tight">{product.title}</h3></Link>
         {facts.length>0 && <ul className="mt-2.5 grid gap-1 text-[13px] font-medium text-[var(--text-2)]">
           {facts.map(({Icon,text})=>(
             <li key={text} className="flex items-center gap-1.5">
               <Icon size={14} className="shrink-0 text-[var(--brand)]"/>
               <span className="truncate">{text}</span></li>))}
         </ul>}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-1 pt-5">
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[22px] font-bold tracking-tight">
+            <span className="text-lg sm:text-[22px] font-bold tracking-tight">
               {product.price==null ? t("contactForPrice") : formatPrice(product.price)}</span>
             {deal && <span className="faint text-sm font-semibold line-through">
               {formatPrice(product.compareAtPrice!)}</span>}
           </span>
           <ShareButton compact path={`/products/${product.slug}`} title={product.title}/>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid gap-2 xl:grid-cols-2">
           <Link href={`/products/${product.slug}`} className="btn btn-sm">{t("viewDetails")}</Link>
           <Link href={`/products/${product.slug}#inquire`} className="btn-ghost btn-sm">{t("inquire")}</Link>
         </div>

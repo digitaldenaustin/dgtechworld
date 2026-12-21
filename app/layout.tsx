@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { HERO_HEADLINE, HERO_TAGLINE, SERVICE_PHRASE_WITH_RADIUS } from "@/lib/brand";
-const SITE = "https://www.dgtechworld.com";
+const SITE = "https://dgtechworld.com";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: `DigitalDen | ${HERO_HEADLINE}`,

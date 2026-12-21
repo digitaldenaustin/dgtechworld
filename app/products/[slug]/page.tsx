@@ -16,14 +16,14 @@ export async function generateMetadata({ params }:{params:Promise<{slug:string}>
   const { slug } = await params
   const p = await getPublicProduct(slug);
   if (!p) return { title: "Product not found" };
-  const url = `https://www.dgtechworld.com/products/${p.slug}`;
+  const url = `https://dgtechworld.com/products/${p.slug}`;
   return { title: `${p.title} — ${formatPrice(p.price)} | DigitalDen`,
     description: `${p.summary} Serving Austin and surrounding communities within 60 miles, including Round Rock, Leander, San Marcos and Killeen. Austin-area pickup; inspect and test before paying.`,
     alternates: { canonical: url },
     openGraph: { title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary, url, type: "website", siteName: "DigitalDen",
-      images: p.images[0] ? [{ url: `https://www.dgtechworld.com/og/product/${p.slug}`, alt: p.title }] : [{ url: "https://www.dgtechworld.com/images/marketing/hero.webp", alt: "DigitalDen" }] },
+      images: p.images[0] ? [{ url: `https://dgtechworld.com/og/product/${p.slug}`, alt: p.title }] : [{ url: "https://dgtechworld.com/images/marketing/hero.webp", alt: "DigitalDen" }] },
     twitter: { card: "summary_large_image", title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary,
-      images: p.images[0] ? [`https://www.dgtechworld.com/og/product/${p.slug}`] : ["/images/marketing/hero.webp"] } };
+      images: p.images[0] ? [`https://dgtechworld.com/og/product/${p.slug}`] : ["/images/marketing/hero.webp"] } };
 }
 async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
   const { slug } = await params;
@@ -39,9 +39,9 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       ...(product.price!=null?{price:product.price}:{}),
       availability: product.status==="available"
         ? "https://schema.org/InStock" : "https://schema.org/LimitedAvailability",
-      url:`https://www.dgtechworld.com/products/${product.slug}`,
+      url:`https://dgtechworld.com/products/${product.slug}`,
       seller: { "@type":"Organization", name:"DigitalDen", telephone:CONTACT.phoneE164, email:CONTACT.email,
-        url:"https://www.dgtechworld.com",
+        url:"https://dgtechworld.com",
         areaServed: SERVICE_AREAS.map(name => ({ "@type":"City", name })) } } };
   const unlocked = /no sim restrictions/i.test(product.carrierLock ?? "");
   const specs = Object.entries(product.specs ?? {});

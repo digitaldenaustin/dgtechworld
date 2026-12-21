@@ -110,7 +110,7 @@ const diag = diagnoseListings(
   [{id:"p1",title:"PS5 Pro"}], [], new Date("2026-12-17T12:00:00Z"));
 assert.equal(diag[0].issue, "High views, no inquiries");
 const matched = matchRequests(
-  [{id:"r1",customerName:"A",wanted:"iPhone 16",category:"Phones",maxPrice:700,consent:true,notifyRestock:true,notifyPriceDrop:false,status:"open"}],
+  [{id:"r1",customerName:"A",contact:"buyer@example.org",wanted:"iPhone 16",category:"Phones",maxPrice:700,consent:true,notifyRestock:true,notifyPriceDrop:false,status:"open"}],
   [{id:"p2",title:"iPhone 16 Pro",brand:"Apple",category:"Phones",price:650,isPublished:true,status:"available"}]);
 assert.equal(matched[0].matches.length, 1); assert.equal(matched[0].notifyReady, true);
 assert.match(socialCaption({title:"iPhone 16",price:650,condition:"Good",carrierLock:"Factory unlocked — No SIM Restrictions"},"es","post"), /Sin restricciones de SIM/);
@@ -256,3 +256,17 @@ assert.ok(metricsByPlatform([{ id: "a", date: "2026-12-17", platform: "Instagram
   amount: 10, impressions: 100, clicks: 5, qualifiedInquiries: 1,
   salesAttributed: 0, revenueAttributed: 0 }]).some(x => x.platform === "Instagram"));
 console.log("test-phase7-fixes: all assertions passed");
+
+import {tripEstimate} from "../lib/trip.ts";
+const wanted={wanted:"iPhone 16 Pro 256 GB",contact:"buyer@example.org",consent:true,notifyRestock:true,maxPrice:500};
+const device={title:"iPhone 16 Pro",storage:"256GB",price:500,status:"available",isPublished:true};
+const alternatives=[{title:"iPhone 15 Pro"},{price:501},{price:null},{storage:"128GB"},{status:"pending"},{stock:0},{isTestData:true},{isPublished:false}];
+const match=matchRequests([wanted],[device,...alternatives.map(x=>({...device,...x}))])[0];
+assert.deepEqual(match.matches,[device]);
+assert.equal(match.notifyReady,true);
+assert.equal(matchRequests([{...wanted,consent:false}],[device])[0].notifyReady,false);
+assert.equal(matchRequests([{...wanted,status:"closed"}],[device]).length,0);
+assert.deepEqual(tripEstimate(600,425,100,0.35,15,3,150),{travel:35,margin:125,hourly:41.67,ceiling:400});
+assert.equal(tripEstimate(600,425,100,0.35,15,0,150),null);
+console.log("Trip estimates and device matching passed");
+assert.equal(matchRequests([{...wanted,contact:undefined}],[device])[0].notifyReady,false);

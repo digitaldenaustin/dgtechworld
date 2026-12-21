@@ -1,4 +1,5 @@
 "use client";
+import { DeviceRequestForm } from "./DeviceRequestForm";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, ClipboardCheck, Eye, ArrowRight, BadgePercent, Sparkles } from "lucide-react";
@@ -23,7 +24,7 @@ export function HomeSections({ products }:{products:Product[]}) {
   const { t, cat } = useLang();
   const featured = products.filter(p=>p.featured
     || (p.price!=null && p.compareAtPrice!=null && p.compareAtPrice>p.price)).slice(0,4);
-  const recent = products.slice(0,8);
+  const recent = products.filter(p=>!featured.includes(p)).slice(0,8);
   const promises = [
     { Icon:MapPin, title:t("localPickup"), body:t("localPickupBody") },
     { Icon:ClipboardCheck, title:t("tested"), body:t("testedBody") },
@@ -39,29 +40,44 @@ export function HomeSections({ products }:{products:Product[]}) {
           sizes="62vw" className="h-full w-full object-contain object-right"/>
         <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#0d1219 0%,rgba(13,18,25,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
       </div>
-      <div className="container relative grid items-center gap-5 py-7 md:min-h-[380px] md:grid-cols-[1fr_1.15fr] md:py-9">
+      <div className="container relative grid items-center gap-5 py-5 md:min-h-[260px] md:grid-cols-[1fr_1.15fr] md:py-9">
         <div className="relative z-10">
           <p className="text-[12px] font-bold uppercase tracking-[.14em] text-amber-400">DigitalDen</p>
-          <h1 className="mt-2 text-[34px] font-bold leading-[1.04] tracking-[-.03em] md:text-[48px]">{t("heroTitle")}</h1>
-          <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16,background:"#2563eb"}}>
+          <h1 className="mt-2 text-[27px] font-bold leading-[1.04] tracking-[-.03em] md:text-[40px]">{t("heroTitle")}</h1>
+          <p className="hidden md:block mt-2.5 max-w-md text-[15px] leading-6 text-slate-300">{t("heroSub")}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:14,fontSize:16,background:"#2563eb"}}>
               {t("buyTech")} <ArrowRight size={18}/></Link>
-            <Link href="/sell" className="btn-ghost" style={{minHeight:50,paddingInline:24,fontSize:16,
+            <Link href="/sell" className="btn-ghost" style={{minHeight:50,paddingInline:14,fontSize:16,
               background:"transparent",color:"#fff",borderColor:"rgba(255,255,255,.4)"}}>{t("sellTech")}</Link>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-300">
             <MapPin size={15} className="shrink-0 text-amber-400"/>{t("heroService")}</p>
         </div>
-        <div className="relative overflow-hidden rounded-[16px] bg-[#0b1220] md:hidden">
-          <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
-            sizes="100vw" className="aspect-[16/10] w-full object-contain"/>
-        </div>
-        <span className="absolute bottom-2.5 right-2.5 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
+        <span className="absolute hidden md:block bottom-2.5 right-2.5 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white">
           {t("illustrative")}</span>
       </div>
     </section>
 
+    {featured.length>0 && (
+      <section className="container pt-5">
+        <div className="flex items-center gap-2.5">
+          <BadgePercent size={24} className="text-[var(--brand)]"/>
+          <Head title={t("featuredDeals")} href="/inventory"/></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
+
+    {recent.length>0 && (
+      <section className="container pt-5">
+        <div className="flex items-center gap-2.5">
+          <Sparkles size={24} className="text-[var(--brand)]"/>
+          <Head title={t("recentlyAdded")} href="/inventory"/></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
+      </section>)}
+
+    <div className="container"><DeviceRequestForm/></div>
     <section className="container pt-8 md:pt-10">
       <Head title={t("shopByCategory")}/>
       <div className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -80,24 +96,6 @@ export function HomeSections({ products }:{products:Product[]}) {
       </div>
       <p className="faint mt-2.5 text-[12px]">{t("illustrative")} — {t("heroSub")}</p>
     </section>
-
-    {featured.length>0 && (
-      <section className="container pt-10">
-        <div className="flex items-center gap-2.5">
-          <BadgePercent size={24} className="text-[var(--brand)]"/>
-          <Head title={t("featuredDeals")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-      </section>)}
-
-    {recent.length>0 && (
-      <section className="container pt-10">
-        <div className="flex items-center gap-2.5">
-          <Sparkles size={24} className="text-[var(--brand)]"/>
-          <Head title={t("recentlyAdded")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
-      </section>)}
 
     <section className="container pb-12 pt-10">
       <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">

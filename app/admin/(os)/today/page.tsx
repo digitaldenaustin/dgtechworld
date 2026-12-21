@@ -1,5 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
+import { TripCheck } from "@/components/TripCheck";
+import { matchRequests } from "@/lib/phase4";
 import Link from "next/link";
 import { useAdminData, uid, syncDeal, syncPrefs, syncProduct, syncPurchase, syncSale } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -28,6 +30,7 @@ export default function TodayPage() {
   const evaluated = useMemo(() => extracted
     ? evaluateExtracted(extracted, data.comps) : null, [extracted, data.comps]);
   if (!ready) return <p className="muted">Loading…</p>;
+  const demand=matchRequests(data.requests,data.products);
   const ai = aiReadiness({});
 
   const captureDeal = async () => {
@@ -100,6 +103,10 @@ export default function TodayPage() {
         <p className="text-2xl font-bold">{v}</p></div>)}
     </div>
 
+    <Link href="/admin/marketing#wanted" className="card p-4 font-semibold">
+      {demand.length} open device requests · {demand.filter(m=>m.notifyReady).length} possible matches with consent → Review
+    </Link>
+    <TripCheck/>
     <Section t="Recommended actions today">
       <ol className="list-decimal pl-5 grid gap-1 text-sm">
         {t.actions.map(a => <li key={a}>{a}</li>)}</ol>

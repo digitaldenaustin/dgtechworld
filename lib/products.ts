@@ -54,7 +54,8 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
         }
       }
     }
-  } catch { /* fall through to seed */ }
+  } catch { console.error("Catalog unavailable"); }
+  if (process.env.NODE_ENV==="production" || process.env.NEXT_PUBLIC_SUPABASE_URL) return {source:"supabase",products:[]};
   return { source: "seed", products: seedProducts.filter(p => p.isPublished &&
     (p.status === "available" || p.status === "pending")) };
 }

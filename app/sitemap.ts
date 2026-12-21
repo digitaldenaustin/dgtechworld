@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPublicProducts } from "@/lib/products";
 import { LANDING_PAGES } from "@/lib/phase4";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = "https://www.dgtechworld.com";
+  const base = "https://dgtechworld.com";
   const { products } = await getPublicProducts();
   return [
     { url: base, changeFrequency: "daily", priority: 1 },

@@ -91,8 +91,10 @@ export default function MarketingPage(){
     const r:DeviceRequest={id:uid(),customerName:req.name,contact:req.contact||undefined,wanted:req.wanted,
       category:req.category,maxPrice:req.maxPrice?num(req.maxPrice):null,consent:req.consent,
       notifyRestock:req.restock,notifyPriceDrop:req.priceDrop,status:"open"};
-    update({...data,requests:[r,...data.requests]}); const res=await syncRequest(r);
-    setMsg(res.error?`Saved locally; sync: ${res.error} (migration 007)`:"Wanted-device request saved. Notifications are prepared only — never sent without consent + approval."); };
+    const res=await syncRequest(r);
+    if(res.error){setMsg(res.error);return;}
+    update({...data,requests:[{...r,id:res.id??r.id},...data.requests]});
+    setMsg("Wanted-device request saved. Notifications are prepared only — never sent without consent + approval."); };
   const saveCost=async(id:string)=>{ const p=data.products.find(x=>x.id===id); if(!p)return;
     const v=costs[id]; if(v==null||v===""){setMsg("Enter the actual purchase cost.");return;}
     const next={...p,purchaseCost:num(v),costVerified:true};
@@ -286,6 +288,7 @@ export default function MarketingPage(){
         <span className="faint block">{i.createdAt?new Date(i.createdAt).toLocaleString():""}</span><div className="mt-2 flex flex-wrap items-center gap-2"><select className="input" aria-label="Inquiry status" value={["new","contacted","pickup_scheduled","completed","cancelled"].includes(i.status)?i.status:"new"} onChange={async e=>{const v=e.target.value;update({...data,inquiries:data.inquiries.map(x=>x.id===i.id?{...x,status:v}:x)});const r=await syncInquiryStatus(i.kind,i.id,v);setMsg(r.error?`Saved locally; sync: ${r.error}`:`Inquiry status updated to ${v}.`);}}>{["new","contacted","pickup_scheduled","completed","cancelled"].map(s=><option key={s} value={s}>{s}</option>)}</select>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a>}</div></div>))}
     </Section>
 
+    <div id="wanted" className="scroll-mt-24"/>
     <Section t="Wanted devices, matching & consent workflows">
       <div className="grid gap-2 sm:grid-cols-3">
         <input className="input" placeholder="Customer name" value={req.name} onChange={e=>setReq({...req,name:e.target.value})}/>
@@ -303,6 +306,14 @@ export default function MarketingPage(){
       <button className="btn btn-sm w-fit" onClick={addRequest}>Save request</button>
       {matches.map(m=>(<div key={m.request.id} className="text-sm">
         <b>{m.request.customerName}</b> wants {m.request.wanted}
+        <div className="break-words">{m.request.maxPrice!=null && <strong>Budget {money(m.request.maxPrice)} · </strong>}
+          {m.request.notes} {m.request.consent && m.request.contact}</div>
+        <button className="btn-ghost btn-sm" onClick={async()=>{
+          const closed={...m.request,status:"closed"};
+          const result=await syncRequest(closed);
+          if(result.error){setMsg(result.error);return;}
+          update({...data,requests:data.requests.map(r=>r.id===closed.id?closed:r)});
+        }}>Close request</button>
         {m.matches.length?` — matches: ${m.matches.map(p=>`${p.title} (${p.price!=null?money(p.price):"—"})`).join(", ")}`:" — no current match"}
         {m.notifyReady&&<span className="chip chip-success ml-2">notification ready (prepare only, do not send without approval)</span>}
         {!m.request.consent&&<span className="chip chip-warning ml-2">no consent — do not contact</span>}

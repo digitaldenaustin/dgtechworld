@@ -444,7 +444,8 @@ export function rowToSellInquiry(r: Row): Inquiry {
   return { id:String(r.id), kind:"sell", name:String(r.customer_name),
     email:str(r.customer_email), phone:str(r.customer_phone),
     subject:`Sell: ${r.brand??""} ${r.model??""} (${r.device_type??""})`.trim(),
-    message:[r.condition,r.defects,r.details].filter(Boolean).join(" · "),
+    message:[r.asking_price_cents!=null?"Asking $"+(Number(r.asking_price_cents)/100).toFixed(2):null,
+      r.storage,r.carrier,r.condition,r.defects,r.included_accessories,r.details].filter(Boolean).join(" · "),
     status:String(r.status??"new"), createdAt:str(r.created_at),photos:Array.isArray(r.photo_urls)?r.photo_urls.map(String):[] };
 }
 export function rowToPickupInquiry(r: Row): Inquiry {

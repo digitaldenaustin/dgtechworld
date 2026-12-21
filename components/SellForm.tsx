@@ -23,7 +23,8 @@ export function SellForm() {
       condition:String(f.get("condition")||"Good"),
       defects:String(f.get("defects")||"").trim() || null,
       included_accessories:String(f.get("included")||"").trim() || null,
-      details:String(f.get("details")||"").trim() || null,
+      details:[f.get("zip") && "ZIP "+f.get("zip"),f.get("availability") && "Meet "+f.get("availability"),
+        String(f.get("details")||"").trim()].filter(Boolean).join(" · ") || null,
       asking_price_cents: askingDollars == null || Number.isNaN(askingDollars) ? null : Math.round(askingDollars * 100),
       status:"new" };
     if (!payload.model || !payload.customer_name || !payload.customer_email) { setState("error"); setMsg("Name, email and exact model are required."); return; }
@@ -88,9 +89,14 @@ export function SellForm() {
       </div>
       <label className="grid gap-1"><span className="label">Defects / issues (be honest)</span><textarea name="defects" rows={3} className="input" placeholder="Scratches, battery %, repairs…"/></label>
       <label className="grid gap-1"><span className="label">What is included</span><input name="included" className="input" placeholder="Box, charger, controller…"/></label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label>Pickup ZIP (optional)<input name="zip" pattern="[0-9]{5}" maxLength={5} inputMode="numeric" className="input"/></label>
+        <label>When can you meet? (optional)<input name="availability" maxLength={100} placeholder="Saturday afternoon" className="input"/></label>
+      </div>
+      <p className="muted text-sm">Show the front, back, accessories and any damage. Hide personal details and serial numbers.</p>
       <label className="grid gap-1"><span className="label">Photos</span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="input" onChange={e=>setPhotos(Array.from(e.target.files??[]).slice(0,6))}/>{photos.length>0 && <span className="text-sm text-[var(--text-3)]">{photos.map(f=>f.name).join(", ")}</span>}<span className="text-xs text-[var(--text-3)]">Up to 6 photos, 5MB each. Photos are stored privately and only seen by DigitalDen.</span></label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" placeholder="Leave blank"/>
-      <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
+      <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" maxLength={4750} rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1"><span className="label">Your name *</span><input name="customer_name" required autoComplete="name" className="input"/></label>
         <label className="grid gap-1"><span className="label">Email *</span><input name="customer_email" type="email" required autoComplete="email" className="input"/></label>
