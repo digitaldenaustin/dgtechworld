@@ -525,3 +525,15 @@ export async function syncInquiryStatus(kind:"sell"|"pickup",id:string,status:st
     .update({status}).eq("id",id).select("id,status").single();
   return error||data?.status!==status?{error:"Update failed. Check the status migration and refresh."}:ok(id);
 }
+
+// The database replaces temporary IDs. Link the purchase to the saved row only.
+export async function captureDraft(product:Product,purchase:Purchase) {
+  const result=await syncProduct(product);
+  if(result.error||(!result.id&&supabaseConfigured()))
+    return {error:"Could not confirm the draft. Refresh inventory before retrying."} as const;
+  const saved={...product,id:result.id??product.id};
+  const linked={...purchase,productId:saved.id};
+  const receipt=await syncPurchase(linked);
+  if(receipt.error)return {error:"Inventory draft saved, but purchase not confirmed. Refresh and reconcile in Sales before retrying."} as const;
+  return {product:saved,purchase:{...linked,id:receipt.id??linked.id}} as const;
+}

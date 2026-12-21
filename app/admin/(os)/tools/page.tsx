@@ -1,7 +1,7 @@
 "use client";
 import {austinDate} from "@/lib/operations";
 import { useMemo, useState } from "react";
-import { useAdminData, uid, syncListing, syncProduct, syncPurchase, syncSale } from "@/lib/store";
+import { useAdminData, uid, syncListing, captureDraft, syncSale } from "@/lib/store";
 import { slugify } from "@/lib/format";
 import { CATEGORIES, type Product } from "@/lib/types";
 import { money, profitSummaries } from "@/lib/calc";
@@ -61,10 +61,11 @@ export default function ToolsPage(){
       expectedPrice:num(deal.local)||null,purchaseDate:austinDate(),
       costVerified:true,availabilityVerified:false,source:"deal_evaluator"};
     const purchase={id:uid(),productId:p.id,productTitle:p.title,date:p.purchaseDate!,cost:num(deal.buy),source:"deal_evaluator"};
-    update({...data,products:[p,...data.products],purchases:[purchase,...data.purchases]});
-    setProductId(p.id);
-    const r=await syncProduct(p); if(!r.error) await syncPurchase(purchase);
-    setMsg(r.error?`Draft saved locally; sync: ${r.error}`:"Draft created — add photos/checklist in Inventory, verify availability, then publish/list below. No re-entry: cost/price carried over.");
+    const saved=await captureDraft(p,purchase);
+    if("error" in saved){setMsg(saved.error??"Draft not confirmed.");return;}
+    update({...data,products:[saved.product,...data.products],purchases:[saved.purchase,...data.purchases]});
+    setProductId(saved.product.id);
+    setMsg("Draft created. Add photos and complete testing in Inventory.");
   };
   const recordSale=async()=>{
     if(!product||!num(sale.price)){setMsg("Select product and enter sale price.");return;}

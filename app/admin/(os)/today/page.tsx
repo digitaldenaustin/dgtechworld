@@ -4,7 +4,7 @@ import { TripCheck } from "@/components/TripCheck";
 import { matchRequests } from "@/lib/phase4";
 import {austinDate,demandRanking,ledger} from "@/lib/operations";
 import Link from "next/link";
-import { useAdminData, uid, syncDeal, syncPrefs, syncProduct, syncPurchase, syncSale } from "@/lib/store";
+import { useAdminData, uid, syncDeal, syncPrefs, captureDraft, syncSale } from "@/lib/store";
 import { money } from "@/lib/calc";
 import { extractDeal, evaluateExtracted, todaySummary, buildNotifications,
   inventoryIssues, generateCopy, aiReadiness, SCREENSHOT_NOTE,
@@ -59,9 +59,12 @@ export default function TodayPage() {
   };
   const quickPurchase = async () => {
     if (!quick.title.trim()) { setMsg("Title needed."); return; }
-    const p = { id: uid(), slug: quick.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60),
+    if(!quick.cost.trim()||!Number.isFinite(Number(quick.cost))||Number(quick.cost)<0){
+      setMsg("Enter your purchase cost or use Add product for an unverified draft.");return;
+    }
+    const p = { id: uid(), purchaseDate:austinDate(),slug: quick.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)+"-"+uid().slice(0,6),
       title: quick.title, shortTitle: quick.title, category: "Other", brand: "",
-      condition: "Good", status: "testing" as const, isPublished: false,
+      condition: "Good" as const, status: "testing" as const, isPublished: false,
       summary: "", highlights: [], included: [], notes: [], images: [],
       purchaseCost: quick.cost ? num(quick.cost) : null,
       costVerified: !!quick.cost, availabilityVerified: false,
@@ -69,17 +72,21 @@ export default function TodayPage() {
     const purchase = { id: uid(), productId: p.id, productTitle: p.title,
       date: austinDate(), cost: num(quick.cost),
       source: "quick capture" };
-    update({ ...data, products: [p as never, ...data.products],
-      purchases: [purchase, ...data.purchases] });
-    const r = await syncProduct(p as never); await syncPurchase(purchase);
-    setMsg(r.error ? `Saved locally; sync: ${r.error}`
-      : "Purchase captured as testing draft — add photos/testing in Inventory.");
+    const saved=await captureDraft(p,purchase);
+    if("error" in saved){setMsg(saved.error??"Draft not confirmed.");return;}
+    update({...data,products:[saved.product,...data.products],purchases:[saved.purchase,...data.purchases]});
+    setMsg("Purchase captured as testing draft — add photos/testing in Inventory.");
     setQuick({ title: "", price: "", cost: "" });
   };
   const quickSale = async () => {
-    const p = data.products.find(x => x.title.toLowerCase()
-      .includes(quick.title.toLowerCase()) && x.status !== "sold");
-    if (!p || !quick.price) { setMsg("Match a product title + sale price."); return; }
+    const title=quick.title.trim().toLowerCase();
+    const candidates=data.products.filter(x=>x.title.trim().toLowerCase()===title &&
+      !x.isTestData && !["sold","archived"].includes(x.status));
+    if(!title||candidates.length!==1||!(num(quick.price)>0)){
+      setMsg("Enter a unique exact title and positive price, or select the item in Inventory.");return;
+    }
+    const p=candidates[0];
+    if(!confirm("Record sale of "+p.title+" for $"+num(quick.price).toFixed(2)+" and remove it from the storefront?"))return;
     const sale = { id: uid(), productId: p.id, productTitle: p.title,
       saleDate: austinDate(), platform: "local",
       salePrice: num(quick.price), fees: 0, shippingCost: 0, packagingCost: 0,

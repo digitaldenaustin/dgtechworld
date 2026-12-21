@@ -36,3 +36,11 @@ Base development/digital-den-os at 6ac5f1c. This branch is isolated. No producti
 - Isolated testing includes npm test, npm run build, and scripts/test-inventory-sale.mjs with @electric-sql/pglite supplied separately. Test role stubs are not a substitute for deployed Supabase policies. No real customer data.
 - Before release test 014–016 in order against a separate approved test database, check migrations against deployed schema, test anonymous/non-admin/admin roles and confirm real mobile interactions. Roll back application first, preserve sale records and status values. Avoid reverting status constraints while newer statuses exist.
 - Outstanding: reconcile historical costs, measure route profitability from actual trips, verify real acquisition conversions and production backup recovery. No public release authorized.
+
+## Development integration verification
+
+- Applied the approved 014, 015 and 016 changes only to dgtechworld-db. Supabase assigned versions 20261221044536, 20261221044540 and 20261221044543 respectively. Files renamed to match those versions. Do not reapply them to this database.
+- Hosted rollback-only SQL tests passed for request deduplication, consent, anonymous and simulated authenticated access, simulated admin sale with $145 generated profit, duplicate sale rejection, listing closure and both inquiry status flows. Six original products remained. No test request, product, inquiry or allowlist row remained.
+- Local Chromium verified Dashboard, Today and Marketing at 375/390/430/1280, status persistence, editable acquisition options, blank-title sale rejection and purchase → reload → sale → monthly profit. Synthetic records only. A hosted auth session and physical iPhone test remain distinct checks.
+- Quick purchases and deal conversions now use the returned product ID when saving a purchase. If the second save fails, reconcile the existing draft before retrying. Quick sale requires one exact title and confirmation.
+- Preview builds on Netlify and Vercel require the development Supabase URL and a publishable key. No change to production variables. Never expose secrets or use the production database for preview tests. Verify the branch deployment and sign-in separately.

@@ -15,7 +15,7 @@ for(const table of ["products","customers","sales","listings"]){
   await db.exec(schema.slice(start,schema.indexOf("\n);",start)+3));
 }
 await db.exec("alter table products add column accessories_cost_cents integer default 0, add column cost_verified boolean default false;alter table listings add column sold_date date;");
-const sql=migration("0016_inventory_sale");
+const sql=migration("20261221044543_inventory_sale");
 await db.exec(sql);await db.exec(sql);
 const id=(await db.query("insert into products(slug,title,category,status,is_published,cost_cents,repair_cost_cents,cost_verified) values('unit','QA','Phones','available',true,30000,500,true) returning id")).rows[0].id;
 const entry={product_id:id,channel:"local",sold_at:"2026-12-19",sale_price_cents:45000,cost_cents:30500,fees_cents:0,shipping_cents:0,packaging_cents:0,tax_cents:0,other_expenses_cents:0};
