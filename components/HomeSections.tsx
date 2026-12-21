@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { MapPin, ClipboardCheck, Eye, ArrowRight, BadgePercent, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
+import { DeviceRequestForm } from "@/components/DeviceRequestForm";
 import { useLang } from "@/components/Language";
 import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
 import type { Product } from "@/lib/types";
@@ -86,7 +87,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <BadgePercent size={24} className="text-[var(--brand)]"/>
           <Head title={t("featuredDeals")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
 
@@ -95,10 +96,10 @@ export function HomeSections({ products }:{products:Product[]}) {
         <div className="flex items-center gap-2.5">
           <Sparkles size={24} className="text-[var(--brand)]"/>
           <Head title={t("recentlyAdded")} href="/inventory"/></div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
           {recent.map(p=><ProductCard key={p.slug} product={p}/>)}</div>
       </section>)}
-
+<section className="container pt-10"><DeviceRequestForm/></section>
     <section className="container pb-12 pt-10">
       <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
