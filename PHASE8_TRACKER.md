@@ -42,3 +42,9 @@ PR: https://github.com/digitaldenaustin/dgtechworld/pull/4 (into development, no
 - Local customer checks with simulated storage/database responses. Pickup, question, seller and device request receipts include a reference and direct contact actions. Failed sell and question submissions retried successfully.
 - Monthly $4,000 and $6,000 scenarios use adjustable profit, average cost and capital. Copy buttons prepare organic links and captions only.
 - Release gates still open. Confirm protected preview targets development, test on physical iPhone including camera and installed web app, verify hosted forms and photo delivery, review imagery against authorized model photos. Do not merge or change production without owner approval.
+
+## Dec 22 release review
+- PR 4 only. Netlify preview key corrected. Hosted preview showed six listings with 33 loaded gallery photos. Production showed five matching prices. The PS5 Pro is sold and absent from live inventory. Never copy dev products to production.
+- Unavailable listings return a branded 404 with links to inventory and device requests. A catalog outage gets a separate retry state. Product metadata and details share the same request-local catalog. Sitemap requests skip photo signing and read the current public catalog on demand.
+- Local missing listing, existing product and empty search checked at 375, 390, 430, 768 and 1440 px in EN and ES. Empty search preserved device, category and budget.
+- Netlify dashboard reports free credit reset Dec 29. Confirm capacity before release. Require owner approval before production. Keep real iPhone camera and installed app checks open.

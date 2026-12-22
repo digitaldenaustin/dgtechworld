@@ -1,8 +1,9 @@
-import Image from "next/image";
+import { cache } from "react";
+import { ListingFallback } from "@/components/ListingFallback";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { formatPrice, getPublicProduct, getPublicProducts } from "@/lib/products";
+import { formatPrice, getPublicProducts } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
 import { ChevronLeft, Check, MapPin, BatteryMedium, HardDrive, Signal, PackageCheck, Banknote, Eye } from "lucide-react";
 import { T } from "@/components/Language";
@@ -12,12 +13,17 @@ import { StorefrontShell } from "@/components/StorefrontShell";
 import { SERVICE_AREAS, CONTACT } from "@/lib/brand";
 import { ProductGallery } from "@/components/ProductGallery";
 export const dynamic = "force-dynamic";
+// Share one catalog and signed gallery set within this request only.
+const readCatalog = cache(getPublicProducts);
+
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
   const { slug } = await params
-  const p = await getPublicProduct(slug);
+  const { products, unavailable } = await readCatalog();
+  if (unavailable) return { title: "Inventory unavailable", robots: {index:false} };
+  const p = products.find(item => item.slug === slug);
   if (!p) return { title: "Product not found" };
   const url = `https://dgtechworld.com/products/${p.slug}`;
-  return { title: `${p.title} — ${formatPrice(p.price)} | DigitalDen`,
+  return { title: `${p.title} — ${formatPrice(p.price)}`,
     description: `${p.summary} Serving Austin and surrounding communities within 60 miles, including Round Rock, Leander, San Marcos and Killeen. Austin-area pickup; inspect and test before paying.`,
     alternates: { canonical: url },
     openGraph: { title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary, url, type: "website", siteName: "DigitalDen",
@@ -27,9 +33,11 @@ export async function generateMetadata({ params }:{params:Promise<{slug:string}>
 }
 async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
   const { slug } = await params;
-  const product = await getPublicProduct(slug);
+  const { products, unavailable } = await readCatalog();
+  if (unavailable) return <ListingFallback offline />;
+  const product = products.find(item => item.slug === slug);
   if (!product) notFound();
-  const { products } = await getPublicProducts();
+
   const others = products.filter(p=>p.slug!==slug && p.status==="available");
   const related = [...others.filter(p=>p.category===product.category),...others.filter(p=>p.category!==product.category)].slice(0,4);
   const jsonLd = { "@context":"https://schema.org", "@type":"Product",

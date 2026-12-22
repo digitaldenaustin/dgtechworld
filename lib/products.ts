@@ -6,7 +6,7 @@ export { CATEGORIES } from "./types";
 /** Data layer: Supabase `public_products` view when configured (published
  *  available/pending only, no private fields), else labeled local seed data.
  *  Storefront and admin share this catalog source. */
-export async function getPublicProducts(): Promise<{products: Product[]; source: "supabase"|"seed"; unavailable?:boolean}> {
+export async function getPublicProducts({includePhotos=true}:{includePhotos?:boolean}={}): Promise<{products: Product[]; source: "supabase"|"seed"; unavailable?:boolean}> {
   try {
     const url=process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -50,7 +50,7 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
               ? null : Number(r.compare_at_price_cents) / 100,
             // Private bucket: sign published images server-side (1h TTL).
             // Anon storage RLS only allows signing published non-test items.
-            images: await resolveImageUrls(supabase,
+            images: !includePhotos ? [] : await resolveImageUrls(supabase,
               Array.isArray(r.images)
                 ? (r.images as {storage_path:string}[]).map(i => i.storage_path).filter(Boolean)
                 : []),
