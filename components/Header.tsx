@@ -37,8 +37,9 @@ export function Header() {
         </nav>
         <span className="flex shrink-0 items-center gap-2">
           <LangToggle dark />
-          <Link href="/inventory" className="btn btn-sm hidden sm:inline-flex min-[600px]:max-[767px]:hidden" style={{ background:"#2563eb", color:"#fff" }}>
-            {t("shopInventory")}</Link>
+          <a className="grid size-11 place-items-center min-[600px]:hidden" href={CONTACT.tel} aria-label={CONTACT.phoneDisplay}><Phone size={19}/></a>
+          <span className="hidden min-[1100px]:block"><Link href="/request-device" className="btn btn-sm" style={{ background:"#2563eb", color:"#fff" }}>
+            {t("requestDevice")}</Link></span>
         </span>
       </div>
     </header>

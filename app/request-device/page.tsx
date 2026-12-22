@@ -3,8 +3,8 @@ import { DeviceRequestForm } from "@/components/DeviceRequestForm";
 import { StorefrontShell } from "@/components/StorefrontShell";
 
 export const metadata: Metadata = {
-  title: "Request a Device - DigitalDen Austin",
-  description: "Tell DigitalDen Austin which used device you are looking for and we will notify you when a matching device is available.",
+  title: "Request a Device - DigitalDen",
+  description: "Tell DigitalDen which used device you are looking for and we will notify you when a matching device is available.",
   alternates: { canonical: "/request-device" },
 };
 

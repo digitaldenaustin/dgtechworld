@@ -13,7 +13,7 @@ Conflicts resolved in favor of development for HomeSections, ProductCard, Device
 - Do not apply to production without review/backup.
 
 ## Premium preview checklist
-- [x] Compact hero (296px desktop) so products appear sooner
+- [x] Compact responsive hero so products appear sooner
 - [x] Premium product cards (lift, deeper shadow, larger radius)
 - [x] Empty category/search request CTA to /request-device
 - [x] Sell simplification: optional fields collapsed
@@ -31,7 +31,14 @@ PR: https://github.com/digitaldenaustin/dgtechworld/pull/4 (into development, no
 | DB 7 vs 6 param | Fixed in migration | 8-param consent RPC for form + 6-param codex overload; legacy 7-param revoked |
 | Migration tables | Fixed | Actual tables device_requests/sell_submissions/pickup_requests/listings; wrong inquiries/inventory removed |
 | Netlify preview | Config added; env required | netlify.toml Next plugin; preview must use dev Supabase publishable key only, guard blocks live DB |
-| Homepage mobile | Fixed | Hero, search, compact category chips, featured/recent inventory, then category photography; target first product 600-700px mobile |
-| Photography | Improved | Category photography retained below inventory, illustrative label kept, hero priority image |
+| Homepage mobile | Fixed | Search, compact hero, eight photo categories, recent available inventory |
+| Photography | Improved | Illustrative studio artwork for navigation and hero. Actual stock uses seller photos. |
 | Workflows consent/prefill/phone-or-email | Fixed | Consent checkboxes, request prefill via search/category/maxPrice, phone-or-email validation/policies |
 | Preview only | Held | PR into development, no main/production deploy |
+
+## Dec 22 preview handoff
+- Database baseline 246f1c4. No schema changes in the storefront and admin pass.
+- Admin checks in local Chromium at 375, 390 and 430 px. Synthetic purchase $260, two uploaded images, publish, unpublish, republish, sold $399. One sale, $139 before additional costs. Status changes skip gallery rewrites.
+- Local customer checks with simulated storage/database responses. Pickup, question, seller and device request receipts include a reference and direct contact actions. Failed sell and question submissions retried successfully.
+- Monthly $4,000 and $6,000 scenarios use adjustable profit, average cost and capital. Copy buttons prepare organic links and captions only.
+- Release gates still open. Confirm protected preview targets development, test on physical iPhone including camera and installed web app, verify hosted forms and photo delivery, review imagery against authorized model photos. Do not merge or change production without owner approval.

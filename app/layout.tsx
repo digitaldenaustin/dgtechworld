@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "DigitalDen", url: SITE,
     title: `DigitalDen | ${HERO_HEADLINE}`,
     description: `${HERO_TAGLINE} Tested used electronics with honest condition notes. ${SERVICE_PHRASE_WITH_RADIUS}`,
-    images: [{ url: "/images/marketing/hero.webp", width: 1600, height: 1000, alt: "DigitalDen — Buy smarter. Sell easier." }] },
+    images: [{ url: "/images/marketing/hero.webp", width: 1440, height: 810, alt: "DigitalDen — Buy smarter. Sell easier." }] },
   twitter: { card: "summary_large_image",
     title: "DigitalDen", description: `${HERO_HEADLINE} ${HERO_TAGLINE} ${SERVICE_PHRASE_WITH_RADIUS}`,
     images: ["/images/marketing/hero.webp"] },
@@ -39,7 +39,7 @@ const themeInit = `(function(){try{var t=localStorage.getItem("dda-theme");
 if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))
 document.documentElement.classList.add("dark")}catch(e){}})()`;
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (<html lang="en" suppressHydrationWarning><body>
+  return (<html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning><body>
     <script dangerouslySetInnerHTML={{ __html: themeInit }} />
     {children}<ServiceWorker /></body></html>);
 }

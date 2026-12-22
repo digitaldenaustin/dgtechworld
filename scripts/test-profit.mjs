@@ -289,3 +289,15 @@ assert.equal(channel("facebook-marketplace"),"marketplace");
 assert.equal(channel("private@example.org"),undefined);
 assert.deepEqual(channelCounts([{kind:"sell",message:"[source:instagram]"},{kind:"pickup",message:"[source:instagram]"}]).get("instagram"),{buyer:1,seller:1});
 console.log("Ledger, local date, demand, follow-up and attribution tests passed");
+
+import {turnoverPlan} from "../lib/trip.ts";
+import {validContact} from "../lib/contactValidation.ts";
+assert.deepEqual(turnoverPlan(4000,150,500,3000,30),{sales:27,slots:6,batches:5,daysPerBatch:6});
+assert.equal(turnoverPlan(4000,150,500,499,30).batches,null);
+assert.equal(turnoverPlan(0,150,500,0,30).sales,0);
+assert.equal(turnoverPlan(4000,0,500,3000,30),null);
+assert(validContact("test@example.com",""));
+assert(validContact(null,"(512) 555-0100"));
+assert(!validContact("test@example.com","bad"));
+assert(!validContact(null,""));
+console.log("Turnover and contact checks passed");

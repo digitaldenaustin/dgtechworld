@@ -51,7 +51,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
         dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
       <Link href="/inventory" className="inline-flex items-center gap-1 font-semibold text-[var(--brand)]">
         <ChevronLeft size={18} /><T k="allInventory"/></Link>
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
+      <div className="mt-5 grid grid-cols-1 [&>*]:min-w-0 [overflow-wrap:anywhere] gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
         <ProductGallery images={product.images} title={product.title} />
         <aside><div className="card p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
           <ul className="muted mt-4 grid gap-1.5 text-[15px]">
             <li className="flex gap-2"><MapPin size={17}/>Austin &amp; surrounding areas within 60 miles — local pickup, no delivery promised</li>
             <li className="flex gap-2"><Eye size={17}/>Inspect and test before paying</li>
-            <li className="flex gap-2"><Banknote size={17}/>Cash accepted · firm price · first come, first served</li>
+            <li className="flex gap-2"><Banknote size={17}/>Cash only · firm price · first come, first served</li>
           </ul>
           <dl className="mt-5 grid grid-cols-2 gap-3 text-[15px]">
             <div className="rounded-2xl bg-[var(--surface-2)] p-3.5">
@@ -120,7 +120,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       </div>
       {related.length>0 && <section className="mt-16">
         <h2 className="text-2xl font-bold tracking-tight"><T k="youMayLike"/></h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="dd-products mt-5">
           {related.map(p=><ProductCard key={p.slug} product={p}/>)}</div></section>}
     </div>);
 }

@@ -176,7 +176,7 @@ export default function MarketingPage(){
     setMsg("Graphic downloaded — publish manually after owner approval.");
   };
 
-  return (<div className="grid gap-5">
+  return (<div className="grid grid-cols-1 min-w-0 gap-5 [overflow-wrap:anywhere] [&_.grid]:min-w-0 [&_select]:min-w-0 [&_input]:min-w-0 [&_textarea]:min-w-0">
     <div><h1 className="text-2xl font-bold tracking-tight">Marketing command center</h1>
       <p className="muted text-sm">Planning/tracking only — no ads activated, messages sent, profiles created or listings published without owner approval. Source: {source}.</p>
       {msg&&<p className="chip chip-brand mt-2" role="status">{msg}</p>}</div>

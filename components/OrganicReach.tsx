@@ -4,6 +4,11 @@ import {channels,channelCounts} from "@/lib/acquisition";
 import type {Inquiry} from "@/lib/types";
 
 export function OrganicReach({inquiries}:{inquiries:Inquiry[]}){
+  const [feedback,notify]=useState("");
+  async function copy(text:string){
+    try {await navigator.clipboard.writeText(text);notify("Copied");}
+    catch {notify("Select and copy the text above.");}
+  }
   const [source,select]=useState("facebook");
   const [seller,setSeller]=useState(true);
   const [es,spanish]=useState(false);
@@ -31,6 +36,11 @@ export function OrganicReach({inquiries}:{inquiries:Inquiry[]}){
       </select>
     </div>
     <textarea className="input" rows={6} aria-label="Organic draft" readOnly value={caption+"\n"+link+"\n(512) 593-7387"}/>
-    <p className="muted text-sm">Copy manually after review. Nothing posts automatically.</p>
+    <div className="flex flex-wrap gap-2">
+      <button className="btn" type="button" onClick={()=>copy(caption+"\n"+link+"\n(512) 593-7387")}>Copy draft</button>
+      <button className="btn-ghost" type="button" onClick={()=>copy(link)}>Copy link</button>
+      <span role="status">{feedback}</span>
+    </div>
+    <p className="muted text-sm">Share manually after review. Nothing posts automatically.</p>
   </section>;
 }

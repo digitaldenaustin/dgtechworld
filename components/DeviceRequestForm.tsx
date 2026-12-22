@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 import { ContactConsent, saveContactIfRemembered } from "./ContactConsent";
+import {RequestReceipt} from "./RequestReceipt";
 import { trackConversion } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
@@ -12,7 +13,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("sending"); setMessage("");
-    const data = new FormData(event.currentTarget);
+    const form=event.currentTarget; const data=new FormData(form);
     const budget = Number(data.get("budget"));
     const payload = {
       p_name: String(data.get("name") || "").trim(),
@@ -33,11 +34,13 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
     }
     const sb = createClient();
     if (!sb) { setStatus("error"); setMessage("Requests are temporarily unavailable. Please call or text us instead."); return; }
-    const { error } = await sb.rpc("request_device", payload);
+    const { data:id,error } = await sb.rpc("request_device", payload);
     if (error) { setStatus("error"); setMessage("We could not save your request. Please check the details and try again."); return; }
     saveContactIfRemembered(data); trackConversion("device_request_submit",{form:"device_request"}); setStatus("sent"); setMessage("Request received. We will contact you when a matching device is available.");
-    event.currentTarget.reset();
+    form.reset();setReference(String(id));
   }
+  const [reference,setReference]=useState("");
+  if(status==="sent") return <RequestReceipt kind="device" reference={reference} close={()=>{setMessage("");setStatus("idle")}}/>;
   const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand)]";
   return (
     <details open={defaultOpen} className="group mt-6 rounded-3xl border border-black/10 bg-white p-5 shadow-sm md:p-7">

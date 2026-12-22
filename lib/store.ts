@@ -136,7 +136,7 @@ export function rowToProduct(r: Row): Product {
     shortTitle:String(r.short_title ?? r.title), category:String(r.category),
     brand:String(r.brand ?? ""), model:str(r.model), storage:str(r.storage),
     color:str(r.color), condition:String(r.condition),
-    status:r.status as Product["status"], isPublished:Boolean(r.is_published) || r.published_at != null,
+    status:r.status as Product["status"], isPublished:Boolean(r.is_published ?? (r.published_at != null)),
     summary:String(r.summary ?? ""), description:str(r.description),
     specs:(r.specs as Record<string,string>) ?? {},
     highlights:(r.highlights as string[]) ?? [],
@@ -536,4 +536,19 @@ export async function captureDraft(product:Product,purchase:Purchase) {
   const receipt=await syncPurchase(linked);
   if(receipt.error)return {error:"Inventory draft saved, but purchase not confirmed. Refresh and reconcile in Sales before retrying."} as const;
   return {product:saved,purchase:{...linked,id:receipt.id??linked.id}} as const;
+}
+
+// Status changes must never rewrite galleries or other editable fields.
+export async function syncVisibility(before:Product,next:Product):Promise<SyncResult>{
+  if(before.status==="sold" || next.status==="sold") return {error:"Use the sale workflow."};
+  if(next.isPublished && publishBlockers(next).length) return {error:publishBlockers(next).join(", ")};
+  if(!supabaseConfigured())return ok(before.id);
+  const sb=createClient();
+  if(!sb || !isUuid(before.id))return {error:"Refresh inventory before changing visibility."};
+  const {error,data}=await sb.from("products").update({
+    status:next.status,availability_verified:!!next.availabilityVerified,is_published:next.isPublished,
+    ...(!next.isPublished?{published_at:null}:!before.isPublished?{published_at:new Date().toISOString()}:{})
+  }).eq("id",before.id).eq("status",before.status).eq("is_published",before.isPublished).select("id").maybeSingle();
+  if(error||!data)return {error:error?.message||"Item changed. Refresh inventory."};
+  return ok(data.id);
 }

@@ -1,8 +1,8 @@
 /** Illustrative marketing imagery (NOT inventory photos, not a claim of
  *  availability of any specific model). Original AI-generated
  *  photorealistic studio assets (public/images/marketing/*.webp,
- *  1600x1200, WebP q80), visually inspected 2026-12-17: current flagship
- *  designs, charcoal studio, no hands/desks/clutter/logos/text.
+ *  variable resolution, WebP), visually inspected 2026-12-22: current flagship
+ *  designs, charcoal studio, no hands/desks/clutter.
  *  Provenance: docs/IMAGE_CREDITS.md. Product listings always use
  *  photographs of the individual device being sold. */
 export interface CategoryTile { key:string; labelKey:string; img:string; alt:string; altEs:string; }
@@ -17,8 +17,8 @@ export const CATEGORY_TILES: CategoryTile[]=[
  {key:"VR",labelKey:"VrGlasses",alt:"VR headset and smart glasses (illustrative image)",altEs:"Casco de realidad virtual y gafas inteligentes (imagen ilustrativa)",img:"/images/marketing/category-vr.webp"},
 ];
 /** Single dedicated hero image: flagship phone, Space Black laptop,
- *  console, titanium watch (orange band), VR headset and premium
- *  over-ear headphones in one charcoal studio composition with
- *  reflective surface (1600x1000). */
+ *  console, titanium watch (orange band), foldable phone and
+ *  controller in one charcoal studio composition with
+ *  reflective surface (1440x810). */
 export const HERO_IMG="/images/marketing/hero.webp";
 export const HERO_TILES=[HERO_IMG];
