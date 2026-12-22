@@ -9,9 +9,13 @@ const ALIASES: Record<string,string[]> = {
   Computers:["Computers","Laptops"], Accessories:["Audio","Wearables","Accessories"],
   Cameras:["Cameras","Drones"], Wearables:["Wearables"], Audio:["Audio","Accessories"],
   VR:["VR"], Tablets:["Tablets"] };
-export function InventorySections({ products, category, search, sort, maxPrice }:
-  {products:Product[]; category:string; search:string; sort:string; maxPrice?:string}) {
-  const { t, cat } = useLang();
+export function InventorySections({ unavailable, products, category, search, sort, maxPrice }:
+  {unavailable?:boolean; products:Product[]; category:string; search:string; sort:string; maxPrice?:string}) {
+  const { t, cat,lang } = useLang();
+  if(unavailable)return <div className="container py-10" role="status">
+    <h1 className="text-2xl font-bold">{lang==="es"?"No se pudo cargar el inventario":"Inventory could not load"}</h1>
+    <button type="button" className="btn mt-4" onClick={()=>window.location.reload()}>{lang==="es"?"Reintentar":"Try again"}</button>
+  </div>;
   const wanted = ALIASES[category] ?? (category ? [category] : []);
   let list = products.filter(p =>
     (!wanted.length || wanted.includes(p.category)) &&

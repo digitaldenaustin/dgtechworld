@@ -7,7 +7,7 @@ import { useLang } from "./Language";
 import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
 import type { Product } from "@/lib/types";
 
-export function HomeSections({ products }: { products: Product[] }) {
+export function HomeSections({ products, unavailable }: { products: Product[]; unavailable?:boolean }) {
   const { t, cat, lang } = useLang();
   const es = lang === "es";
   const recent = products.filter(p => p.status === "available").slice(0,8);
@@ -41,6 +41,7 @@ export function HomeSections({ products }: { products: Product[] }) {
         </Link>)}
       </nav>
     </section>
+    {unavailable && <p role="status" className="rounded-2xl bg-amber-50 p-4 text-amber-950">{es?"No se pudo cargar el inventario.":"Inventory could not load."} <a className="underline" href="/inventory">{es?"Reintentar":"Try again"}</a></p>}
     {recent.length>0 && <section>
       <div className="dd-section-title">
         <h2>{t("recentlyAdded")}</h2>

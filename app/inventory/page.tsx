@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 async function InventoryContent({ searchParams }:
   { searchParams: Promise<{category?:string; search?:string; sort?:string; maxPrice?:string}> }) {
   const { category="", search="", sort="", maxPrice="" } = await searchParams;
-  const { products } = await getPublicProducts();
-  return <InventorySections products={products} category={category} search={search} sort={sort} maxPrice={maxPrice}/>;
+  const { products, unavailable } = await getPublicProducts();
+  return <InventorySections unavailable={unavailable} products={products} category={category} search={search} sort={sort} maxPrice={maxPrice}/>;
 }
 export default function InventoryPage(props:
   { searchParams: Promise<{category?:string; search?:string; sort?:string; maxPrice?:string}> }) {

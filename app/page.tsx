@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     images: ["/images/marketing/hero.webp"] } };
 export const dynamic = "force-dynamic";
 async function HomeContent() {
-  const { products } = await getPublicProducts();
-  return <HomeSections products={products} />;
+  const { products, unavailable } = await getPublicProducts();
+  return <HomeSections unavailable={unavailable} products={products} />;
 }
 export default function Home() {
   return (<StorefrontShell><HomeContent /></StorefrontShell>);
