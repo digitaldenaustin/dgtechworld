@@ -44,8 +44,8 @@ export type profiles_update = Partial<profiles_insert>;
 export type marketing_campaigns_row = { id: string; name: string; platform: string; objective: string | null; status: string; start_date: string | null; end_date: string | null; planned_budget_cents: number; notes: string | null; created_at: string | null; updated_at: string | null }
 export type marketing_campaigns_insert = { id?: string; name: string; platform: string; objective?: string | null; status?: string; start_date?: string | null; end_date?: string | null; planned_budget_cents?: number; notes?: string | null; created_at?: string | null; updated_at?: string | null };
 export type marketing_campaigns_update = Partial<marketing_campaigns_insert>;
-export type device_requests_row = { id: string; customer_name: string; contact: string | null; wanted: string; category: string | null; max_price_cents: number | null; consent: boolean; notify_restock: boolean; notify_price_drop: boolean; status: string; notes: string | null; created_at: string | null; updated_at: string | null }
-export type device_requests_insert = { id?: string; customer_name: string; contact?: string | null; wanted: string; category?: string | null; max_price_cents?: number | null; consent?: boolean; notify_restock?: boolean; notify_price_drop?: boolean; status?: string; notes?: string | null; created_at?: string | null; updated_at?: string | null };
+export type device_requests_row = { id: string; customer_name: string; contact: string; contact_consent: boolean; condition_text: string | null; wanted: string; category: string | null; max_price_cents: number | null; consent: boolean; notify_restock: boolean; notify_price_drop: boolean; status: string; notes: string | null; created_at: string | null; updated_at: string | null }
+export type device_requests_insert = { id?: string; customer_name: string; contact: string; contact_consent?: boolean; condition_text?: string | null; wanted: string; category?: string | null; max_price_cents?: number | null; consent?: boolean; notify_restock?: boolean; notify_price_drop?: boolean; status?: string; notes?: string | null; created_at?: string | null; updated_at?: string | null };
 export type device_requests_update = Partial<device_requests_insert>;
 export type saved_searches_row = { id: string; name: string; platform: string; category: string | null; keywords: string; model: string | null; condition: string | null; max_price_cents: number | null; radius_miles: number; active: boolean; notes: string | null; created_at: string | null; updated_at: string | null }
 export type saved_searches_insert = { id?: string; name: string; platform: string; category?: string | null; keywords?: string; model?: string | null; condition?: string | null; max_price_cents?: number | null; radius_miles?: number; active?: boolean; notes?: string | null; created_at?: string | null; updated_at?: string | null };
@@ -82,6 +82,6 @@ export type Database = { public: { Tables: {
 }; Views: { public_products: { Row: public_products_row; Relationships: [] } };
 Functions: { is_admin: { Args: Record<string, never>; Returns: boolean };
   record_inventory_sale: { Args: {entry:Record<string,unknown>; purchase:number|null}; Returns:string };
-  request_device: { Args: {model:string; budget:number; email:string; first_name:string; area:string; consented:boolean}; Returns: undefined };
+  request_device: { Args: {p_name:string; p_contact:string; p_device:string; p_category:string|null; p_budget_cents:number|null; p_condition:string|null; p_notes:string|null; p_consent:boolean}; Returns: string };
   is_published_image: { Args: { object_name: string }; Returns: boolean } };
 Enums: Record<string, never>; CompositeTypes: Record<string, never> } };
