@@ -1,6 +1,8 @@
 "use client";
 import {sourceLabel} from "@/lib/acquisition";
-import { useState } from "react"; import { useLang } from "./Language";
+import { useState } from "react"; import { ContactConsent, saveContactIfRemembered } from "./ContactConsent";
+import { trackConversion } from "@/lib/analytics";
+import { useLang } from "./Language";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 export function SellForm() { const {t}=useLang();
   const [state,setState]=useState<"idle"|"sending"|"done"|"error">("idle");
@@ -14,7 +16,7 @@ export function SellForm() { const {t}=useLang();
     const payload = {
       id:crypto.randomUUID(),
       customer_name:String(f.get("customer_name")||"").trim(),
-      customer_email:String(f.get("customer_email")||"").trim()||null,contact_consent:true,
+      customer_email:String(f.get("customer_email")||"").trim()||null,contact_consent:f.get("contact_consent")==="yes",
       customer_phone:String(f.get("customer_phone")||"").trim() || null,
       device_type:String(f.get("device_type")||"Other"),
       brand:String(f.get("brand")||"").trim() || null,
@@ -54,7 +56,7 @@ export function SellForm() { const {t}=useLang();
         }
         const { error } = await sb.from("sell_submissions").insert({...payload, photo_urls:photoPaths});
         try { localStorage.setItem("dda-sell-last",String(Date.now())); } catch {}
-        if (!error) { setRefId(payload.id); setState("done"); setMsg("We received your device details and will reply with a local offer if it fits. A confirmation email is on its way."); return; }
+        if (!error) { saveContactIfRemembered(f); trackConversion("sell_submit",{form:"sell"}); setRefId(payload.id); setState("done"); setMsg("We received your device details and will reply with a local offer if it fits. A confirmation email is on its way."); return; }
         setState("error"); setMsg(`Could not submit (${error.message}). Please email us instead.`); return;
       }
     }
@@ -104,6 +106,7 @@ export function SellForm() { const {t}=useLang();
         <label className="grid gap-1"><span className="label">Phone (optional)</span><input name="customer_phone" type="tel" autoComplete="tel" className="input"/></label>
       </div>
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}
+      <ContactConsent purpose="selling your device" purposeEs="la venta de tu dispositivo" />
       <button disabled={state==="sending"} className="btn justify-center py-4 disabled:opacity-60">{state==="sending"?"Sending…":"Submit device"}</button>
       <p className="text-center text-sm text-[var(--text-3)]">Prefer email?{" "}<a className="font-bold text-[var(--brand)]" href={mailto}>digitaldenaustin@gmail.com</a></p>
     </form>);

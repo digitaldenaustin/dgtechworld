@@ -1,5 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
+import { ContactConsent, saveContactIfRemembered } from "./ContactConsent";
+import { trackConversion } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { search?: string; category?: string; maxPrice?: string; defaultOpen?: boolean };
@@ -19,13 +21,13 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
       p_category: String(data.get("category") || "").trim() || null,
       p_budget_cents: Number.isFinite(budget) && budget > 0 ? Math.round(budget * 100) : null,
       p_condition: String(data.get("condition") || "").trim() || null,
-      p_consent: data.get("consent")==="on", p_notes: String(data.get("notes") || "").trim() || null,
+      p_consent: data.get("contact_consent")==="yes", p_notes: String(data.get("notes") || "").trim() || null,
     };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.p_contact) && payload.p_contact.replace(/\D/g, "").length < 10) { setStatus("error"); setMessage("Please enter a phone number or email."); return; } const sb = createClient() as any;
     if (!sb) { setStatus("error"); setMessage("Requests are temporarily unavailable. Please call or text us instead."); return; }
     const { error } = await sb.rpc("request_device", payload);
     if (error) { setStatus("error"); setMessage("We could not save your request. Please check the details and try again."); return; }
-    setStatus("sent"); setMessage("Request received. We will contact you when a matching device is available.");
+    saveContactIfRemembered(data); trackConversion("device_request_submit",{form:"device_request"}); setStatus("sent"); setMessage("Request received. We will contact you when a matching device is available.");
     event.currentTarget.reset();
   }
   const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--brand)]";
@@ -45,7 +47,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
         <label className="text-sm font-semibold">Condition<select name="condition" className={field + " mt-1.5"}><option value="">Any condition</option><option>Like new</option><option>Excellent</option><option>Good</option><option>Fair</option></select></label>
         <label className="text-sm font-semibold">Notes<input name="notes" placeholder="Storage, color, carrier..." className={field + " mt-1.5"} /></label>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required/>I agree to be contacted about this request.</label><button disabled={status === "sending"} className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{status === "sending" ? "Sending..." : "Send request"}</button>
+          <ContactConsent purpose="this device request" purposeEs="esta solicitud de dispositivo" /><button disabled={status === "sending"} className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{status === "sending" ? "Sending..." : "Send request"}</button>
           {message ? <p role="status" className={status === "error" ? "text-sm font-medium text-red-700" : "text-sm font-medium text-emerald-700"}>{message}</p> : null}
         </div>
       </form>

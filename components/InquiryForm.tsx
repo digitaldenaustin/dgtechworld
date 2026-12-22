@@ -2,6 +2,8 @@
 import {sourceLabel} from "@/lib/acquisition";
 import { useEffect, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { ContactConsent, saveContactIfRemembered } from "./ContactConsent";
+import { trackConversion } from "@/lib/analytics";
 import { useLang } from "@/components/Language";import { CONTACT, productSms, smsLink } from "@/lib/brand";import { MessageSquareText, Phone } from "lucide-react";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Customer inquiry / pickup request -> pickup_requests (anon INSERT-only
@@ -52,7 +54,7 @@ export function InquiryForm({ productId, slug, title, price }:
     const note = String(f.get("message")||"").trim();
     const id=crypto.randomUUID();setRefId(id);const payload = {id,
       product_id: UUID.test(productId) ? productId : null,
-      customer_name: name.slice(0,200), customer_email: email ? email.slice(0,320) : null, contact_consent: true,
+      customer_name: name.slice(0,200), customer_email: email ? email.slice(0,320) : null, contact_consent: f.get("contact_consent")==="yes",
       customer_phone: String(f.get("customer_phone")||"").trim() || null,
       preferred_time: kind==="pickup"
         ? String(f.get("preferred_time")||"").trim() || null : null,
@@ -64,7 +66,7 @@ export function InquiryForm({ productId, slug, title, price }:
       if (sb) {
         const { error } = await sb.from("pickup_requests").insert(payload);
         try { localStorage.setItem(fp,String(Date.now())); } catch {}
-        if (!error) { setState("done"); return; }
+        if (!error) { saveContactIfRemembered(f); trackConversion("inquiry_submit",{form:"inquiry"}); setState("done"); return; }
         setState("error"); setMsg(`${t("inquiryError")} (${error.message})`); return;
       }
     }
@@ -102,6 +104,7 @@ export function InquiryForm({ productId, slug, title, price }:
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden"/>
       {state==="error" && <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm font-semibold text-[var(--danger)]">
         {msg} <a className="underline" href={mailto}>digitaldenaustin@gmail.com</a></p>}
+      <ContactConsent purpose="this inquiry" purposeEs="esta consulta" />
       <button disabled={state==="sending"} className="btn w-full disabled:opacity-60"
         style={{minHeight:52,fontSize:16}}>
         {state==="sending" ? t("sending") : kind==="pickup" ? t("sendPickup") : t("sendInquiry")}</button>

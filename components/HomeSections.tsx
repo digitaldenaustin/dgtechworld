@@ -21,7 +21,7 @@ function Head({ title, href }:{title:string;href?:string}) {
  *  marketing imagery (docs/IMAGE_CREDITS.md), never inventory.
  *  Featured/Recently Added render ONLY with real published products. */
 export function HomeSections({ products }:{products:Product[]}) {
-  const { t, cat } = useLang();
+  const { t, cat, lang } = useLang();
   const featured = products.filter(p=>p.featured
     || (p.price!=null && p.compareAtPrice!=null && p.compareAtPrice>p.price)).slice(0,5);
   const recent = products.slice(0,8);
@@ -35,15 +35,15 @@ export function HomeSections({ products }:{products:Product[]}) {
   return (<>
     <section className="relative overflow-hidden border-b border-slate-200 text-slate-950"
       style={{background:"#ffffff"}}>
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] md:block" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] min-[600px]:block md:w-[62%]" aria-hidden="true">
         <Image src={HERO_IMG} alt="" priority width={1600} height={1000}
-          sizes="62vw" className="h-full w-full object-contain object-right"/>
+          sizes="(max-width:767px) 58vw, 62vw" className="h-full w-full object-contain object-right"/>
         <span className="absolute inset-0" style={{background:"linear-gradient(90deg,#ffffff 0%,rgba(255,255,255,.45) 14%,transparent 34%),linear-gradient(0deg,rgba(11,15,22,.65),transparent 22%,transparent 82%,rgba(11,15,22,.45))"}}/>
       </div>
-      <div className="container relative grid items-center gap-5 py-7 md:min-h-[296px] md:grid-cols-[1fr_1.15fr] md:py-9">
+      <div className="container relative grid items-center gap-5 py-7 min-[600px]:min-h-[320px] min-[600px]:grid-cols-[1fr_1.05fr] min-[600px]:py-9 md:min-h-[296px] md:grid-cols-[1fr_1.15fr]">
         <div className="relative z-10">
           <p className="text-[12px] font-bold uppercase tracking-[.14em] text-emerald-700">DigitalDen</p>
-          <h1 className="mt-2 text-[36px] font-extrabold leading-[1.02] tracking-[-.03em] md:text-[46px]">{t("heroTitle")}</h1>
+          <h1 className="mt-2 text-[36px] font-extrabold leading-[1.02] tracking-[-.03em] min-[600px]:text-[40px] md:text-[46px]">{t("heroTitle")}</h1>
           <p className="mt-2.5 max-w-md text-[15px] leading-6 text-slate-600">{t("heroSub")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Link href="/inventory" className="btn" style={{minHeight:50,paddingInline:24,fontSize:16,background:"#2563eb"}}>
@@ -86,7 +86,7 @@ export function HomeSections({ products }:{products:Product[]}) {
         {CATEGORY_TILES.map(c=>(
           <Link key={c.key} href={`/inventory?category=${c.key}`}
             className="group relative overflow-hidden rounded-[14px] bg-[#0d1219] shadow-[var(--shadow)]">
-            <Image src={c.img} alt={c.alt} loading="lazy" width={900} height={675}
+            <Image src={c.img} alt={lang==="es"?c.altEs:c.alt} loading="lazy" width={900} height={675}
               sizes="(max-width:1024px) 50vw, 25vw"
               style={{filter:(c.key==="Computers"||c.key==="Cameras")?"brightness(1.15) contrast(1.08) saturate(1.05)":"brightness(1.08) contrast(1.06) saturate(1.04)"}}
               className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04] lg:aspect-[16/10]"/>
@@ -99,7 +99,8 @@ export function HomeSections({ products }:{products:Product[]}) {
       <p className="faint mt-2.5 text-[12px]">{t("illustrative")} — {t("heroSub")}</p>
     </section>
 
-    <section className="container"><DeviceRequestForm/></section>
+    <section className="container pt-5 md:pt-8" aria-labelledby="before-you-go"><div className="card p-5 md:p-6"><h2 id="before-you-go" className="text-[24px] font-extrabold tracking-tight md:text-[32px]">{lang==="es"?"Antes de venir: confirma y evita un viaje en vano":"Before you go: confirm first, skip the wasted trip"}</h2><ol className="mt-3 grid gap-3 text-sm md:grid-cols-3"><li><strong>1.</strong> {lang==="es"?"Envía la consulta o solicitud del dispositivo que quieres.":"Send an inquiry or device request for the item you want."}</li><li><strong>2.</strong> {lang==="es"?"Espera nuestra confirmación de disponibilidad, precio y horario de recogida.":"Wait for our confirmation of availability, price, and pickup window."}</li><li><strong>3.</strong> {lang==="es"?"Ven solo después de confirmar; inspecciona y prueba antes de pagar.":"Come only after we confirm; inspect and test before you pay."}</li></ol><p className="mt-3 text-sm text-slate-600">{lang==="es"?"La disponibilidad cambia rápido: un artículo publicado no garantiza que siga disponible al llegar.":"Availability changes fast: a listed item is not guaranteed to still be available when you arrive."}</p></div></section>
+      <section className="container"><DeviceRequestForm/></section>
     <section className="container pb-12 pt-10">
       <div className="overflow-hidden rounded-[20px] bg-[#101828] p-7 text-white md:p-10">
         <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
