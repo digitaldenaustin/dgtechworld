@@ -1,0 +1,1 @@
+import fs from "fs";const s=fs.readFileSync("lib/phase4.ts","utf8");for(const k of ["sell-${d}-austin","vender-${d}-austin","sell-electronics-${c}","faqs","iphone","macbook","ps5","samsung","ipad","apple-watch","camera","drone"])if(!s.includes(k))throw new Error("missing "+k);console.log("seo pages ok");
