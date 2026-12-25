@@ -446,7 +446,7 @@ export default function InventoryAdmin() {
                 {a.days==null?"—":`${a.days}d`}</dd></div>
           </dl>
           <div className="mt-auto grid grid-cols-2 gap-1.5">
-            <button className="btn-ghost btn-sm !px-2" onClick={()=>openEdit(p)}><Pencil size={15}/>Edit</button>
+            <button className="btn-ghost btn-sm !px-2" onClick={()=>openEdit(p)}><Pencil size={15}/>Edit</button><button className="btn btn-ghost btn-sm text-red-600" onClick={async()=>{if(!confirm("Delete this product? This removes the product and its cross-posting tasks."))return;const {error}=await createClient()!.from("products").delete().eq("id",p.id);if(error){alert(error.message);return;}location.reload();}}>Delete</button>
             <button className="btn-ghost btn-sm !px-2" onClick={()=>togglePublish(p)}>
               <Globe size={15}/>{p.isPublished?"Unpublish":"Verify & Publish"}</button>
             {p.isPublished?<a className="btn-ghost btn-sm !px-2 text-center" href={`/products/${p.slug}`} target="_blank" rel="noreferrer">View on Website</a>:<button className="btn-ghost btn-sm !px-2" onClick={()=>openListing(p)}><FileText size={15}/>Listing</button>}
@@ -484,7 +484,7 @@ export default function InventoryAdmin() {
               <td className="px-4 py-3">{p.price!=null&&p.purchaseCost!=null?money(p.price-p.purchaseCost):"—"}</td>
               <td className="px-4 py-3">{a.days==null?"—":`${a.days} days`}</td>
               <td className="px-4 py-3"><div className="flex justify-end gap-1.5">
-                <button className="btn-ghost btn-sm" onClick={()=>openEdit(p)}>Edit</button>
+                <button className="btn-ghost btn-sm" onClick={()=>openEdit(p)}>Edit</button><button className="btn btn-ghost btn-sm text-red-600" onClick={async()=>{if(!confirm("Delete this product? This removes the product and its cross-posting tasks."))return;const {error}=await createClient()!.from("products").delete().eq("id",p.id);if(error){alert(error.message);return;}location.reload();}}>Delete</button>
                 {p.status!=="sold"&&<button className="btn btn-sm" onClick={()=>markSold(p)}>Sell</button>}
               </div></td></tr>);})}</tbody>
         </table>
