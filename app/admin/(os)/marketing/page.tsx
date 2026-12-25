@@ -295,7 +295,7 @@ export default function MarketingPage(){
           if(result.error)return result.error;
           update({...data,inquiries:data.inquiries.map(x=>x.id===i.id&&x.kind===i.kind?{...x,status}:x)});
           return null;
-        }}/>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a>}</div></div>))}
+        }}/>{i.email&&<a className="btn-ghost btn-sm" href={`mailto:${i.email}?subject=${encodeURIComponent(`Re: ${i.subject}`)}`}>Reply by email</a>}{i.phone&&<><a className="btn-ghost btn-sm" href={`tel:${i.phone}`}>Call</a><a className="btn-ghost btn-sm" href={`/admin/reply/${i.id}`}>Text reply</a></>}</div></div>))}
     </Section>
 
     <div id="wanted" className="scroll-mt-24"/>
