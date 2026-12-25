@@ -1,4 +1,5 @@
 "use client";
+import {PhoneSuggestion} from "@/components/PhoneSuggestion";
 import {austinDate} from "@/lib/operations";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Download, LayoutGrid, List, Package } from "lucide-react";
@@ -27,6 +28,7 @@ const blank = (): Product => ({ id:uid(), slug:"", title:"", shortTitle:"", cate
 export default function InventoryAdmin() {
   const { data, update, ready, source } = useAdminData();
   const [form,setForm]=useState<Product>(blank());
+  const isIPhone=form.category==="Phones" && /^iphone\b/i.test((form.model?.trim()||form.title.trim()));
   const [editing,setEditing]=useState<string|null>(null);
   const [search,setSearch]=useState(""); const [cat,setCat]=useState("");
   const [status,setStatus]=useState(""); const [sort,setSort]=useState("new");
@@ -205,7 +207,7 @@ export default function InventoryAdmin() {
           <input className="input" value={form.color??""} onChange={e=>set("color",e.target.value)}/></label>
         <label className="grid gap-1"><span className="label">Condition</span>
           <select className="input" value={form.condition} onChange={e=>set("condition",e.target.value)}>
-            {["Excellent","Good","Fair","Defective / parts"].map(c=><option key={c}>{c}</option>)}</select></label>
+            {[...(isIPhone?["Premium"]:[]),"Excellent","Good","Fair","Defective / parts"].map(c=><option key={c}>{c}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Status</span>
           <select className="input" disabled={form.status==="sold"} value={form.status} onChange={e=>set("status",e.target.value)}>
             {STATUSES.filter(s=>s!=="sold"||form.status==="sold").map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
@@ -213,6 +215,7 @@ export default function InventoryAdmin() {
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.purchaseCost??""}
             onChange={e=>setForm(f=>({...f,purchaseCost:num(e.target.value),costVerified:false}))}/></label>
         {form.purchaseCost!=null&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.costVerified} onChange={e=>set("costVerified",e.target.checked)}/>I verified the purchase cost</label>}
+        {!editing && isIPhone && <PhoneSuggestion model={form.model?.trim()||form.title} size={form.storage??""} grade={form.condition} usePrice={p=>set("price",p)}/>}
         <label className="grid gap-1"><span className="label">List price $</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.price??""}
             onChange={e=>set("price",num(e.target.value))}/></label>

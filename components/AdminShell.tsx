@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
+import { Tags, LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
   Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar, CalendarCheck } from "lucide-react";
 
 const NAV = [
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
+  { href: "/admin/pricing/iphones", label: "Pricing Management", Icon: Tags },
   { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
   { href: "/admin/sourcing", label: "Sourcing", Icon: Radar },
 ];
