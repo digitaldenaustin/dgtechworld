@@ -16,7 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
-  { href: "/admin/marketing#inquiry-inbox", label: "Inbox", Icon: Inbox },
+  { href: "/admin/inbox", label: "Inbox", Icon: Inbox },
   { href: "/admin/distribution", label: "Cross-posting", Icon: Megaphone },
   { href: "/admin/pricing", label: "Trade-in pricing", Icon: Tags },
   { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
