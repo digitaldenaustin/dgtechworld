@@ -102,6 +102,7 @@ export default function TodayPage() {
   };
 
   return <div className="grid gap-4">
+    <Link className="btn w-fit" href="/admin/review">Review a deal →</Link>
     <div><h1 className="text-2xl font-bold tracking-tight">Today — daily command center</h1>
     <p className="muted text-sm">Rule-based assistance (not AI) · Source: {source} ·
     No auto-messaging, purchasing, scraping, or price changes.</p>
