@@ -82,18 +82,20 @@ export interface DeviceRequest { id:string; customerName:string; contact?:string
   notifyRestock:boolean; notifyPriceDrop:boolean; status:string; notes?:string;
   createdAt?:string }
 export function matchRequests(requests:DeviceRequest[], products:Product[]){
-  const avail=products.filter(p=>p.isPublished&&["available","pending"].includes(p.status)&&!p.isTestData);
+  const avail=products.filter(p=>p.isPublished&&p.status==="available"&&(p.stock??1)>0&&!p.isTestData);
   return requests.filter(r=>r.status!=="closed").map(r=>{
-    const terms=r.wanted.toLowerCase().split(/\W+/).filter(t=>t.length>2);
+    const tokens=(s:string)=>s.toLowerCase().replace(/(\d)\s*(gb|tb)\b/g,"$1$2").split(/[^a-z0-9]+/).filter(Boolean);
+    const terms=tokens(r.wanted);
     const matches=avail.filter(p=>{
       const hay=`${p.title} ${p.brand} ${p.model??""} ${p.category} ${p.storage??""}`.toLowerCase();
-      const termHit=terms.length===0||terms.some(t=>hay.includes(t));
+      const words=new Set(tokens(hay));
+      const termHit=terms.length>0 && terms.every(t=>words.has(t));
       const catHit=!r.category||p.category===r.category;
-      const priceHit=r.maxPrice==null||p.price==null||p.price<=r.maxPrice;
+      const priceHit=r.maxPrice==null||(p.price!=null&&p.price>0&&p.price<=r.maxPrice);
       return termHit&&catHit&&priceHit;
     });
     return { request:r, matches,
-      notifyReady: r.consent && (r.notifyRestock||r.notifyPriceDrop) && matches.length>0 };
+      notifyReady: Boolean(r.contact?.trim()) && r.consent && (r.notifyRestock||r.notifyPriceDrop) && matches.length>0 };
   });
 }
 export function referralSummary(customers:Customer[], sales:Sale[]){

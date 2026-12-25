@@ -1,8 +1,9 @@
-import Image from "next/image";
+import { cache } from "react";
+import { ListingFallback } from "@/components/ListingFallback";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { formatPrice, getPublicProduct, getPublicProducts } from "@/lib/products";
+import { formatPrice, getPublicProducts } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
 import { ChevronLeft, Check, MapPin, BatteryMedium, HardDrive, Signal, PackageCheck, Banknote, Eye } from "lucide-react";
 import { T } from "@/components/Language";
@@ -12,24 +13,31 @@ import { StorefrontShell } from "@/components/StorefrontShell";
 import { SERVICE_AREAS, CONTACT } from "@/lib/brand";
 import { ProductGallery } from "@/components/ProductGallery";
 export const dynamic = "force-dynamic";
+// Share one catalog and signed gallery set within this request only.
+const readCatalog = cache(getPublicProducts);
+
 export async function generateMetadata({ params }:{params:Promise<{slug:string}>}): Promise<Metadata> {
   const { slug } = await params
-  const p = await getPublicProduct(slug);
+  const { products, unavailable } = await readCatalog();
+  if (unavailable) return { title: "Inventory unavailable", robots: {index:false} };
+  const p = products.find(item => item.slug === slug);
   if (!p) return { title: "Product not found" };
-  const url = `https://www.dgtechworld.com/products/${p.slug}`;
-  return { title: `${p.title} — ${formatPrice(p.price)} | DigitalDen`,
+  const url = `https://dgtechworld.com/products/${p.slug}`;
+  return { title: `${p.title} — ${formatPrice(p.price)}`,
     description: `${p.summary} Serving Austin and surrounding communities within 60 miles, including Round Rock, Leander, San Marcos and Killeen. Austin-area pickup; inspect and test before paying.`,
     alternates: { canonical: url },
     openGraph: { title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary, url, type: "website", siteName: "DigitalDen",
-      images: p.images[0] ? [{ url: `https://www.dgtechworld.com/og/product/${p.slug}`, alt: p.title }] : [{ url: "https://www.dgtechworld.com/images/marketing/hero.webp", alt: "DigitalDen" }] },
+      images: p.images[0] ? [{ url: `https://dgtechworld.com/og/product/${p.slug}`, alt: p.title }] : [{ url: "https://dgtechworld.com/images/marketing/hero.webp", alt: "DigitalDen" }] },
     twitter: { card: "summary_large_image", title: `${p.title} — ${formatPrice(p.price)}`, description: p.summary,
-      images: p.images[0] ? [`https://www.dgtechworld.com/og/product/${p.slug}`] : ["/images/marketing/hero.webp"] } };
+      images: p.images[0] ? [`https://dgtechworld.com/og/product/${p.slug}`] : ["/images/marketing/hero.webp"] } };
 }
 async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
   const { slug } = await params;
-  const product = await getPublicProduct(slug);
+  const { products, unavailable } = await readCatalog();
+  if (unavailable) return <ListingFallback offline />;
+  const product = products.find(item => item.slug === slug);
   if (!product) notFound();
-  const { products } = await getPublicProducts();
+
   const others = products.filter(p=>p.slug!==slug && p.status==="available");
   const related = [...others.filter(p=>p.category===product.category),...others.filter(p=>p.category!==product.category)].slice(0,4);
   const jsonLd = { "@context":"https://schema.org", "@type":"Product",
@@ -39,9 +47,9 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       ...(product.price!=null?{price:product.price}:{}),
       availability: product.status==="available"
         ? "https://schema.org/InStock" : "https://schema.org/LimitedAvailability",
-      url:`https://www.dgtechworld.com/products/${product.slug}`,
+      url:`https://dgtechworld.com/products/${product.slug}`,
       seller: { "@type":"Organization", name:"DigitalDen", telephone:CONTACT.phoneE164, email:CONTACT.email,
-        url:"https://www.dgtechworld.com",
+        url:"https://dgtechworld.com",
         areaServed: SERVICE_AREAS.map(name => ({ "@type":"City", name })) } } };
   const unlocked = /no sim restrictions/i.test(product.carrierLock ?? "");
   const specs = Object.entries(product.specs ?? {});
@@ -51,7 +59,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
         dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
       <Link href="/inventory" className="inline-flex items-center gap-1 font-semibold text-[var(--brand)]">
         <ChevronLeft size={18} /><T k="allInventory"/></Link>
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
+      <div className="mt-5 grid grid-cols-1 [&>*]:min-w-0 [overflow-wrap:anywhere] gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
         <ProductGallery images={product.images} title={product.title} />
         <aside><div className="card p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +78,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
           <ul className="muted mt-4 grid gap-1.5 text-[15px]">
             <li className="flex gap-2"><MapPin size={17}/>Austin &amp; surrounding areas within 60 miles — local pickup, no delivery promised</li>
             <li className="flex gap-2"><Eye size={17}/>Inspect and test before paying</li>
-            <li className="flex gap-2"><Banknote size={17}/>Cash accepted · firm price · first come, first served</li>
+            <li className="flex gap-2"><Banknote size={17}/>Cash only · firm price · first come, first served</li>
           </ul>
           <dl className="mt-5 grid grid-cols-2 gap-3 text-[15px]">
             <div className="rounded-2xl bg-[var(--surface-2)] p-3.5">
@@ -120,7 +128,7 @@ async function ProductContent({ params }:{params:Promise<{slug:string}>}) {
       </div>
       {related.length>0 && <section className="mt-16">
         <h2 className="text-2xl font-bold tracking-tight"><T k="youMayLike"/></h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="dd-products mt-5">
           {related.map(p=><ProductCard key={p.slug} product={p}/>)}</div></section>}
     </div>);
 }

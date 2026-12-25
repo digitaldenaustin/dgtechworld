@@ -26,24 +26,25 @@ export function Header() {
               {t("serving")}</span>
           </span>
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-0.5 min-[600px]:flex lg:gap-1" aria-label="Primary">
           {NAV.map(n => (
             <Link key={n.href} href={n.href} aria-current={current(n.href)}
-              className="rounded-[10px] px-3.5 py-2 text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white aria-[current=page]:text-white">
+              className="rounded-[10px] px-2 py-2 text-sm min-[900px]:px-3.5 min-[900px]:text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white aria-[current=page]:text-white">
               {t(n.key)}</Link>))}
           <a href={CONTACT.tel} aria-label={`Call ${CONTACT.phoneDisplay}`}
             className="rounded-[10px] px-3.5 py-2 text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">
-            <Phone size={16} className="mr-1 inline" aria-hidden />{CONTACT.phoneDisplay}</a>
+            <Phone size={16} className="inline lg:mr-1" aria-hidden /><span className="hidden lg:inline">{CONTACT.phoneDisplay}</span></a>
         </nav>
         <span className="flex shrink-0 items-center gap-2">
           <LangToggle dark />
-          <Link href="/inventory" className="btn btn-sm hidden sm:inline-flex" style={{ background:"#2563eb", color:"#fff" }}>
-            {t("shopInventory")}</Link>
+          <a className="grid size-11 place-items-center min-[600px]:hidden" href={CONTACT.tel} aria-label={CONTACT.phoneDisplay}><Phone size={19}/></a>
+          <span className="hidden min-[1100px]:block"><Link href="/request-device" className="btn btn-sm" style={{ background:"#2563eb", color:"#fff" }}>
+            {t("requestDevice")}</Link></span>
         </span>
       </div>
     </header>
     {/* Mobile bottom navigation (storefront) */}
-    <nav className="bottom-nav grid grid-cols-4 text-slate-300 md:hidden [&_a]:!text-slate-300 [&_a[aria-current=page]]:!text-white" style={{background:"rgba(11,15,22,.94)",borderTopColor:"rgba(255,255,255,.12)"}} aria-label="Mobile">
+    <nav className="bottom-nav grid grid-cols-4 text-slate-300 min-[600px]:hidden [&_a]:!text-slate-300 [&_a[aria-current=page]]:!text-white" style={{background:"rgba(11,15,22,.94)",borderTopColor:"rgba(255,255,255,.12)"}} aria-label="Mobile">
       <Link href="/" aria-current={current("/")}><Home size={21} strokeWidth={2.1} />{t("home")}</Link>
       <Link href="/inventory" aria-current={current("/inventory")}><LayoutGrid size={21} strokeWidth={2.1} />{t("buyTech")}</Link>
       <Link href="/sell" aria-current={current("/sell")}><HandCoins size={21} strokeWidth={2.1} />{t("sellTech")}</Link>

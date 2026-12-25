@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useState } from "react";
 import { useAdminData, uid, syncAdSpend, deleteRow } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -14,7 +15,7 @@ export default function Page(){
       onSubmit={async e=>{e.preventDefault();
         const record={id:uid(),...Object.fromEntries(
           [["platform","Platform","text"],["campaign","Campaign","text"],["amount","Spend $","number"],["messages","Messages","number"],["qualifiedInquiries","Qualified inquiries","number"],["salesAttributed","Sales attributed","number"],["revenueAttributed","Revenue attributed $","number"]].map(([k,,type])=>[k,type==="number"?Number(f[k]||0):type==="checkbox"?f[k]==="on":(f[k]||undefined)])),
-          date:new Date().toISOString().slice(0,10)} as never;
+          date:austinDate()} as never;
         update({...data,ads:[record,...items]});
         const res=await syncAdSpend(record as never);
         if(res.id)update({...data,ads:[{...(record as object),id:res.id} as never,...items]});

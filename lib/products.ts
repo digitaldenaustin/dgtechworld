@@ -6,14 +6,21 @@ export { CATEGORIES } from "./types";
 /** Data layer: Supabase `public_products` view when configured (published
  *  available/pending only, no private fields), else labeled local seed data.
  *  Storefront and admin share this catalog source. */
-export async function getPublicProducts(): Promise<{products: Product[]; source: "supabase"|"seed"}> {
+export async function getPublicProducts({includePhotos=true}:{includePhotos?:boolean}={}): Promise<{products: Product[]; source: "supabase"|"seed"; unavailable?:boolean}> {
   try {
-    const { createClient, supabaseConfigured } = await import("./supabase/server");
-    if (supabaseConfigured()) {
-      const supabase = await createClient();
+    const url=process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+    if (url && key && !key.startsWith("sb_secret_")) {
+      // Keep storefront reads independent of admin sessions and stale cookies.
+      const {createClient}=await import("@supabase/supabase-js");
+      const supabase=createClient(url,key,{
+        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+        global:{fetch:(input,init)=>fetch(input,{...init,cache:"no-store"})}
+      });
       if (supabase) {
         const { data, error } = await supabase.from("public_products").select("*")
           .order("created_at", { ascending: false });
+        if(error) console.error("Public catalog query failed",error.code||"connection");
         if (!error && data) {
           const { resolveImageUrls } = await import("./supabase/images");
           const products = await Promise.all(data.map(async (r: Record<string, unknown>) => ({
@@ -43,7 +50,7 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
               ? null : Number(r.compare_at_price_cents) / 100,
             // Private bucket: sign published images server-side (1h TTL).
             // Anon storage RLS only allows signing published non-test items.
-            images: await resolveImageUrls(supabase,
+            images: !includePhotos ? [] : await resolveImageUrls(supabase,
               Array.isArray(r.images)
                 ? (r.images as {storage_path:string}[]).map(i => i.storage_path).filter(Boolean)
                 : []),
@@ -54,7 +61,8 @@ export async function getPublicProducts(): Promise<{products: Product[]; source:
         }
       }
     }
-  } catch { /* fall through to seed */ }
+  } catch { console.error("Catalog unavailable"); }
+  if (process.env.NODE_ENV==="production" || process.env.NEXT_PUBLIC_SUPABASE_URL) return {source:"supabase",products:[],unavailable:true};
   return { source: "seed", products: seedProducts.filter(p => p.isPublished &&
     (p.status === "available" || p.status === "pending")) };
 }

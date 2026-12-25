@@ -20,6 +20,7 @@ function SellContent() {
       <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
         <T k="sellHeading"/></h1>
       <p className="muted mt-4 text-lg leading-8"><T k="sellIntro"/></p>
+      <SellForm />
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         {STEPS.map(({ Icon, title, body }, i) => (
           <div key={title} className="card p-5">
@@ -29,7 +30,7 @@ function SellContent() {
             <p className="muted mt-1 text-sm leading-6"><T k={body}/></p>
           </div>))}
       </div>
-      <SellForm />
+
     </div></div>);
 }
 

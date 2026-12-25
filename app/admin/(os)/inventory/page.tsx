@@ -1,7 +1,8 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Pencil, HandCoins, Globe, FileText, X, ImagePlus, Download, LayoutGrid, List, Package } from "lucide-react";
-import { useAdminData, uid, syncProduct, publishBlockers, syncSale, syncPurchase } from "@/lib/store";
+import { useAdminData, uid, syncProduct, syncVisibility, publishBlockers, syncSale, syncPurchase } from "@/lib/store";
 import { CATEGORIES, STATUSES, type Product } from "@/lib/types";
 import { formatPrice, slugify, statusLabel, sourceLabel } from "@/lib/format";
 import { money, productAging, ebayProfit, maxBuy, localProfit, dealAnalysis } from "@/lib/calc";
@@ -20,7 +21,7 @@ const blank = (): Product => ({ id:uid(), slug:"", title:"", shortTitle:"", cate
   brand:"", condition:"Good", status:"testing", isPublished:false, availabilityVerified:false, summary:"",
   highlights:[], included:[], notes:["Cash only","Austin-area pickup — exact location shared once a pickup is arranged"],
   images:[], price:null, purchaseCost:null,
-  listingDate:new Date().toISOString().slice(0,10),
+  listingDate:austinDate(),
   createdAt:new Date().toISOString() });
 
 export default function InventoryAdmin() {
@@ -31,6 +32,8 @@ export default function InventoryAdmin() {
   const [status,setStatus]=useState(""); const [sort,setSort]=useState("new");
   const [view,setView]=useState<"cards"|"table">("cards");
   const [platform,setPlatform]=useState(PLATFORMS[0]);
+  const [saving,setSaving]=useState(false);
+  const [uploading,setUploading]=useState(false);
   const [listing,setListing]=useState(""); const [msg,setMsg]=useState(""); const [publishedSlug,setPublishedSlug]=useState("");
   const [calc,setCalc]=useState({sale:750,cost:670,ship:25,target:100,expenses:15,repairs:0,accessories:0,transport:0,advertising:0,fees:0});
   const [showForm,setShowForm]=useState(false);
@@ -57,48 +60,49 @@ export default function InventoryAdmin() {
   const set=(k:keyof Product,v:unknown)=>setForm(f=>({...f,[k]:v}));
   const num=(v:string)=>v===""?null:Number(v);
 
-  async function save(e:React.FormEvent){ e.preventDefault(); setMsg(""); const publish=((e.nativeEvent as SubmitEvent).submitter as HTMLElement|null)?.dataset.publish==="true";
+  async function save(e:React.FormEvent){ e.preventDefault(); if(uploading||saving)return; setMsg(""); const publish=((e.nativeEvent as SubmitEvent).submitter as HTMLElement|null)?.dataset.publish==="true";
     const p={...form, slug:form.slug||slugify(form.title),
-      shortTitle:form.shortTitle||form.title,status:publish&&(form.status==="testing"||form.status==="pending_verification")?"available":form.status,isPublished:publish&&form.status!=="sold",availabilityVerified:!!form.availabilityVerified};
+      shortTitle:form.shortTitle||form.title,status:publish&&(form.status==="draft"||form.status==="testing"||form.status==="pending_verification")?"available":form.status,isPublished:publish&&form.status!=="sold",availabilityVerified:!!form.availabilityVerified};
     if(!p.title){setMsg("Title is required.");return;} if(p.isPublished){const b=publishBlockers(p); if(b.length){setMsg(`Cannot publish yet: ${b.join(", ")}. Fix that, or use Save Draft.`);return;}}
     const dupWarnings=findDuplicates(p,data.products);
     const hardDup=dupWarnings.some(w=>w.startsWith("Slug")||w.startsWith("Serial"));
     if(dupWarnings.length && !confirm(`Duplicate warning:\n${dupWarnings.join("\n")}\n\nSave anyway?`))return;
     if(hardDup) setMsg("Saved with a duplicate warning — check the slug/serial is unique.");
-    const products=editing?data.products.map(x=>x.id===p.id?p:x):[p,...data.products];
-    let purchases=data.purchases;
-    if(!editing&&p.purchaseCost!=null) purchases=[{id:uid(),productId:p.id,
-      productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
-      cost:p.purchaseCost,source:p.purchaseSource,isTestData:p.isTestData},...purchases];
-    update({...data,products,purchases});
-    const res=await syncProduct(p);
-    if(res.id && res.id!==p.id){
-      const adopted={...p,id:res.id};
-      update({...data,
-        products:products.map(x=>x.id===p.id?adopted:x),
-        purchases:purchases.map(x=>x.productId===p.id?{...x,productId:res.id}:x)});
-    }
-    let purchaseErr:string|null=null;
-    if(!editing&&p.purchaseCost!=null){
-      const pr=await syncPurchase({id:uid(),productId:res.id||p.id,
-        productTitle:p.title,date:p.purchaseDate||new Date().toISOString().slice(0,10),
-        cost:p.purchaseCost,source:p.purchaseSource,supplier:p.supplier,
-        isTestData:p.isTestData});
-      purchaseErr=pr.error;
-    }
-    const err=res.error||purchaseErr;
-    setMsg(err?`Saved on this device — sync didn't go through (${err}).`:`Saved “${p.title}”.`); setShowForm(false);
-    setPublishedSlug(!err&&p.isPublished?p.slug:""); setForm(blank()); setEditing(null);
+    setSaving(true);
+    try {
+      const res=await syncProduct(p);
+      if(res.error){
+        if(res.id&&!editing){setEditing(res.id);setForm({...p,id:res.id});}
+        setMsg("Save incomplete. Check inventory before retrying. "+res.error);
+        return;
+      }
+      const saved={...p,id:res.id||p.id};
+      const products=editing?data.products.map(x=>x.id===p.id?saved:x):[saved,...data.products];
+      let purchases=data.purchases;
+      let purchaseErr:string|null=null;
+      if(!editing&&p.purchaseCost!=null){
+        const purchase={id:uid(),productId:saved.id,productTitle:p.title,date:p.purchaseDate||austinDate(),
+          cost:p.purchaseCost,source:p.purchaseSource,supplier:p.supplier,isTestData:p.isTestData};
+        const pr=await syncPurchase(purchase);
+        purchaseErr=pr.error;
+        if(!pr.error)purchases=[{...purchase,id:pr.id||purchase.id},...purchases];
+      }
+      update({...data,products,purchases});
+      setMsg(purchaseErr?"Product saved. Purchase unconfirmed. Check Sales before retrying.":"Saved “"+p.title+"”.");
+      setShowForm(false);
+      setPublishedSlug(p.isPublished?p.slug:""); setForm(blank()); setEditing(null);
+    } catch {setMsg("Save unconfirmed. Refresh inventory before retrying.");}
+    finally {setSaving(false);}
   }
   async function togglePublish(p:Product){
     if(!p.isPublished){
-      const blockers=publishBlockers({...p,availabilityVerified:true,status:(p.status==="testing"||p.status==="pending_verification")?"available":p.status});
+      const blockers=publishBlockers({...p,availabilityVerified:true,status:(p.status==="draft"||p.status==="testing"||p.status==="pending_verification")?"available":p.status});
       if(blockers.length){setMsg(`Cannot publish yet: ${blockers.join(", ")}.`);return;}}
     const next={...p,isPublished:!p.isPublished,
-      availabilityVerified:!p.isPublished?true:p.availabilityVerified, status:!p.isPublished&&(p.status==="testing"||p.status==="pending_verification")?"available" as const:p.status};
-    update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
-    const res=await syncProduct(next);
-    setMsg(res.error?`Saved on this device — sync didn't go through (${res.error}).`
+      availabilityVerified:!p.isPublished?true:p.availabilityVerified, status:!p.isPublished&&(p.status==="draft"||p.status==="testing"||p.status==="pending_verification")?"available" as const:p.status};
+    const res=await syncVisibility(p,next);
+    if(!res.error) update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
+    setMsg(res.error?`Change failed. ${res.error}`
       :next.isPublished?`“${p.shortTitle}” is now live on the storefront.`
       :`“${p.shortTitle}” removed from the storefront.`); setPublishedSlug(!res.error&&next.isPublished?next.slug:"");
   }
@@ -109,21 +113,23 @@ export default function InventoryAdmin() {
     const platformStr=prompt("Platform (local/Facebook/OfferUp/eBay)?","local")||"local";
     let purchaseCost=p.purchaseCost;
     if(purchaseCost==null){ const c=prompt(`Purchase cost for ${p.title}? (required for true net profit; leave blank to record sale with incomplete financials)`,"");
-      purchaseCost=c?Number(c):null; }
+      purchaseCost=c?.trim()?Number(c):null;
+      if(purchaseCost!=null&&(!Number.isFinite(purchaseCost)||purchaseCost<0)){setMsg("Check purchase cost.");return;} }
     const costBasis=(purchaseCost??0)+(p.repairCost??0)+(p.accessoriesCost??0)+(p.transportCost??0)+(p.advertisingCost??0);
     const sale={id:uid(),productId:p.id,productTitle:p.title,
-      saleDate:new Date().toISOString().slice(0,10),platform:platformStr,salePrice,
+      saleDate:austinDate(),platform:platformStr,salePrice,
       fees:0,shippingCost:0,packagingCost:0,otherExpenses:0,costBasis,isTestData:p.isTestData};
-    const sold={...p,status:"sold" as const,isPublished:false,
-      soldDate:sale.saleDate};
-    update({...data,sales:[sale,...data.sales],
-      products:data.products.map(x=>x.id===p.id?sold:x)});
+    const sold={...p,purchaseCost,costVerified:p.purchaseCost==null?purchaseCost!=null:p.costVerified,
+      status:"sold" as const,isPublished:false,soldDate:sale.saleDate};
     const res=await syncSale(sale,sold);
-    setMsg(res.error?`Sale saved on this device — sync didn't go through (${res.error}).`
-      :purchaseCost==null?`Sold “${p.shortTitle}” for ${money(salePrice)}. Cost unknown — net profit NOT calculated (financials incomplete).`:`Sold “${p.shortTitle}” for ${money(salePrice)}. Net profit ${money(salePrice-costBasis)}. Availability updated.`);
+    if(res.error){setMsg("Sale unconfirmed. Refresh before retrying. "+res.error);return;}
+    update({...data,sales:[{...sale,id:res.id??sale.id},...data.sales],
+      products:data.products.map(x=>x.id===p.id?sold:x)});
+    setMsg("Sold "+p.title+" for "+money(salePrice)+(sold.costVerified?" · Contribution "+money(salePrice-costBasis):" · Verify costs before counting profit")+". Close external listings manually.");
   }
   async function onPhotos(files:FileList|null){
-    if(!files)return;
+    if(!files||uploading)return;
+    setUploading(true);try{
     const urls:string[]=[];
     const paths:string[]=[];
     for(const file of Array.from(files)){
@@ -138,7 +144,8 @@ export default function InventoryAdmin() {
             const {data:signed}=await sb.storage.from("product-images")
               .createSignedUrl(path,3600);
             urls.push(signed?.signedUrl??path);continue;}
-          setMsg(`Photo upload failed: ${error.message}`); }
+          setMsg("Photo upload failed. Please retry.");continue; }
+        setMsg("Storage unavailable. Retry the upload.");continue;
       }
       const local=await new Promise<string>(res=>{const r=new FileReader();
         r.onload=()=>res(String(r.result));r.readAsDataURL(file);});
@@ -146,6 +153,7 @@ export default function InventoryAdmin() {
     }
     setForm(f=>({...f,images:[...f.images,...urls],
       imagePaths:[...(f.imagePaths??f.images),...paths]}));
+    } catch {setMsg("Could not load photos. Retry the upload.");} finally {setUploading(false);}
   }
   const ebay=ebayProfit(calc.sale,calc.cost,calc.ship);
   const deal=dealAnalysis({purchasePrice:calc.cost,expectedResalePrice:calc.sale,
@@ -199,11 +207,12 @@ export default function InventoryAdmin() {
           <select className="input" value={form.condition} onChange={e=>set("condition",e.target.value)}>
             {["Excellent","Good","Fair","Defective / parts"].map(c=><option key={c}>{c}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Status</span>
-          <select className="input" value={form.status} onChange={e=>set("status",e.target.value)}>
-            {STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
+          <select className="input" disabled={form.status==="sold"} value={form.status} onChange={e=>set("status",e.target.value)}>
+            {STATUSES.filter(s=>s!=="sold"||form.status==="sold").map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
         <label className="grid gap-1"><span className="label">Purchase cost $ (private)</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.purchaseCost??""}
-            onChange={e=>set("purchaseCost",num(e.target.value))}/></label>
+            onChange={e=>setForm(f=>({...f,purchaseCost:num(e.target.value),costVerified:false}))}/></label>
+        {form.purchaseCost!=null&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.costVerified} onChange={e=>set("costVerified",e.target.checked)}/>I verified the purchase cost</label>}
         <label className="grid gap-1"><span className="label">List price $</span>
           <input type="number" min="0" step="0.01" inputMode="decimal" className="input" value={form.price??""}
             onChange={e=>set("price",num(e.target.value))}/></label>
@@ -260,7 +269,7 @@ export default function InventoryAdmin() {
             onChange={e=>set("listingDate",e.target.value)}/></label>
         <label className="grid gap-1"><span className="label">Photos (tap to add from phone — multiple OK)</span>
           <input type="file" accept="image/*" multiple className="input"
-            onChange={e=>onPhotos(e.target.files)}/>
+            disabled={uploading||saving} onChange={e=>onPhotos(e.target.files)}/>
           <span className="faint flex items-center gap-1.5 text-xs"><ImagePlus size={14}/>First photo is the cover — use ←/→ or Make cover to reorder (saved as cover + order). Photos stay private until published.</span></label>
       </div>
       {form.images.length>0&&<div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
@@ -351,10 +360,11 @@ export default function InventoryAdmin() {
         <p key={w} className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">⚠ {w}</p>))}
       {form.price!=null&&form.purchaseCost!=null&&
         <p className="font-bold">Expected local profit: {money(form.price-form.purchaseCost-(form.repairCost??0)-(form.accessoriesCost??0)-(form.transportCost??0)-(form.advertisingCost??0))}
-          {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost)/form.price*100):0}% margin)</p>}
-      <div className="sticky bottom-0 -mx-1 flex gap-2 bg-[var(--surface)] px-1 pb-1 pt-3">
-        <button type="submit" data-publish="false" className="btn-ghost flex-1" style={{minHeight:52}}>Save Draft</button><button type="submit" data-publish="true" className="btn flex-1" style={{minHeight:52}}>{"Save & Publish"}</button>
-        <button type="button" className="btn-ghost" onClick={()=>setShowForm(false)}>Cancel</button>
+          {" "}({form.price?Math.round(localProfit(form.price,form.purchaseCost,(form.repairCost??0)+(form.accessoriesCost??0)+(form.transportCost??0)+(form.advertisingCost??0))/form.price*100):0}% margin)</p>}
+      {msg&&<p role="status" className="text-sm font-semibold">{msg}</p>}
+      <div className="sticky bottom-0 -mx-1 grid grid-cols-2 [&_button]:!px-1 sm:flex gap-2 bg-[var(--surface)] px-1 pb-1 pt-3">
+        <button type="submit" disabled={uploading||saving} data-publish="false" className="btn-ghost flex-1" style={{minHeight:52}}>Save Draft</button><button type="submit" disabled={uploading||saving} data-publish="true" className="btn flex-1" style={{minHeight:52}}>{"Save & Publish"}</button>
+        <button type="button" className="btn-ghost max-sm:!hidden" onClick={()=>setShowForm(false)}>Cancel</button>
       </div>
     </form></>)}
 
@@ -445,12 +455,13 @@ export default function InventoryAdmin() {
               : <span className="chip chip-brand justify-center !py-2">Sold</span>}
           </div>
           <label className="grid gap-1"><span className="sr-only">Change status for {p.title}</span>
-            <select className="input !min-h-[40px] !py-2 text-sm" value={p.status} onChange={async e=>{
+            <select className="input !min-h-[40px] !py-2 text-sm" disabled={p.status==="sold"} value={p.status} onChange={async e=>{
+              if(e.target.value==="sold"){await markSold(p);return;}
               const next={...p,status:e.target.value as Product["status"],
-                isPublished:e.target.value==="sold"?false:p.isPublished};
-              update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
-              const res=await syncProduct(next);
-              setMsg(res.error?`Saved on this device — sync didn't go through (${res.error}).`
+                isPublished:p.isPublished && ["available","pending"].includes(e.target.value)};
+              const res=await syncVisibility(p,next);
+    if(!res.error) update({...data,products:data.products.map(x=>x.id===p.id?next:x)});
+              setMsg(res.error?`Change failed. ${res.error}`
                 :`“${p.shortTitle}” is now ${statusLabel(next.status)}.`);}}>
               {STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></label>
         </article>);})}

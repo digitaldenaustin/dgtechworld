@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useState } from "react";
 import { useAdminData, uid, syncExpense, deleteRow } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -14,7 +15,7 @@ export default function Page(){
       onSubmit={async e=>{e.preventDefault();
         const record={id:uid(),...Object.fromEntries(
           [["category","Category","text"],["vendor","Vendor","text"],["amount","Amount $","number"],["notes","Notes","text"]].map(([k,,type])=>[k,type==="number"?Number(f[k]||0):type==="checkbox"?f[k]==="on":(f[k]||undefined)])),
-          date:new Date().toISOString().slice(0,10)} as never;
+          date:austinDate()} as never;
         update({...data,expenses:[record,...items]});
         const res=await syncExpense(record as never);
         if(res.id)update({...data,expenses:[{...(record as object),id:res.id} as never,...items]});

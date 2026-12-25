@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const p = await getPublicProduct(slug);
   const src = p?.images[0];
   if (!p || !src) return new Response("Not found", { status: 404 });
-  const upstream = await fetch(src.startsWith("http") ? src : `https://www.dgtechworld.com${src}`);
+  const upstream = await fetch(src.startsWith("http") ? src : `https://dgtechworld.com${src}`);
   if (!upstream.ok || !upstream.body) return new Response("Not found", { status: 404 });
   return new Response(upstream.body, {
     headers: {

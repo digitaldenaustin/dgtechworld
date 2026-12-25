@@ -1,9 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getPublicProducts } from "@/lib/products";
 import { LANDING_PAGES } from "@/lib/phase4";
+// Keep catalog network calls out of the build and omit private photo signing.
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://dgtechworld.com";
-  const { products } = await getPublicProducts();
+  const { products, unavailable } = await getPublicProducts({includePhotos:false});
+  if (unavailable && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    throw new Error("Cannot refresh sitemap while the public catalog is unavailable");
+  }
   return [
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/inventory`, changeFrequency: "daily", priority: 0.9 },

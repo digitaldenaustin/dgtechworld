@@ -98,7 +98,7 @@ export function useAdminData() {
               ...(pickups.data ?? []).map(rowToPickupInquiry)]
               .sort((a,b)=>(b.createdAt??"").localeCompare(a.createdAt??"")),
           });
-          const errs = [sales, purchases, expenses, customers, ads]
+          const errs = [sales, purchases, expenses, customers, ads, listings, campaigns, requests, sells, pickups, searches, deals, comps, prefs]
             .filter(r => r.error).map(r => r.error!.message);
           if (errs.length) setError(`Some modules failed to load: ${errs.join("; ")}`);
           setReady(true); return;
@@ -107,6 +107,7 @@ export function useAdminData() {
           setError(`Supabase read failed (${products.error.message}); showing local dev data.`);
       }
     }
+    if(supabaseConfigured()){setError("Live records unavailable");setReady(true);return;}
     setData(loadLocal()); setReady(true);
   })(); }, []);
   const update = (next: AdminData) => { setData(next); if (source==="local") saveLocal(next); };
@@ -135,7 +136,7 @@ export function rowToProduct(r: Row): Product {
     shortTitle:String(r.short_title ?? r.title), category:String(r.category),
     brand:String(r.brand ?? ""), model:str(r.model), storage:str(r.storage),
     color:str(r.color), condition:String(r.condition),
-    status:r.status as Product["status"], isPublished:Boolean(r.is_published) || r.published_at != null,
+    status:r.status as Product["status"], isPublished:Boolean(r.is_published ?? (r.published_at != null)),
     summary:String(r.summary ?? ""), description:str(r.description),
     specs:(r.specs as Record<string,string>) ?? {},
     highlights:(r.highlights as string[]) ?? [],
@@ -405,15 +406,18 @@ export const syncAdSpend = (a: AdSpend) => syncRow("ad_spend", a.id, adSpendToRo
 /** Record a completed sale and take the product off the storefront
  *  (status=sold, is_published=false) so availability syncs everywhere. */
 export async function syncSale(s: Sale, p?: Product): Promise<SyncResult> {
-  const res = await syncSaleRecord(s);
-  if (res.error) return res;
-  if (p && supabaseConfigured()) {
-    const sold = { ...p, status: "sold" as const, isPublished: false,
-      soldDate: s.saleDate };  // unpublish => leaves public_products + image signing
-    const r2 = await syncProduct(sold);
-    if (r2.error) return { error: r2.error, id: res.id };
-  }
-  return res;
+  if(!p)return syncSaleRecord(s);
+  if(!Number.isFinite(s.salePrice)||s.salePrice<=0)return {error:"Enter a positive sale price."};
+  if(!supabaseConfigured())return ok(s.id);
+  const sb=createClient();
+  if(!sb||!isUuid(p.id)||s.productId!==p.id)return {error:"Reload the saved product before selling."};
+  try{
+    const {data,error}=await sb.rpc("record_inventory_sale",{
+      entry:saleToRow(s),purchase:dollarsToCents(p.purchaseCost)??null
+    });
+    if(error||!data)return {error:error?.message??"Missing sale receipt."};
+    return ok(data);
+  } catch {return {error:"Connection lost. Refresh before retrying."};}
 }
 
 export function rowToCampaign(r: Row): MarketingCampaign {
@@ -444,7 +448,8 @@ export function rowToSellInquiry(r: Row): Inquiry {
   return { id:String(r.id), kind:"sell", name:String(r.customer_name),
     email:str(r.customer_email), phone:str(r.customer_phone),
     subject:`Sell: ${r.brand??""} ${r.model??""} (${r.device_type??""})`.trim(),
-    message:[r.condition,r.defects,r.details].filter(Boolean).join(" · "),
+    message:[r.asking_price_cents!=null?"Asking $"+(Number(r.asking_price_cents)/100).toFixed(2):null,
+      r.storage,r.carrier,r.condition,r.defects,r.included_accessories,r.details].filter(Boolean).join(" · "),
     status:String(r.status??"new"), createdAt:str(r.created_at),photos:Array.isArray(r.photo_urls)?r.photo_urls.map(String):[] };
 }
 export function rowToPickupInquiry(r: Row): Inquiry {
@@ -511,4 +516,39 @@ export const prefsToRow=(p:NotificationPrefs)=>({ aging:p.aging,
   daily_summary:p.dailySummary, weekly_report:p.weeklyReport,
   price_drops:p.priceDrops, frequency:p.frequency });
 export const syncPrefs=(id:string,p:NotificationPrefs)=>
-  syncRow("notification_prefs",id,prefsToRow(p));export const syncInquiryStatus=(kind:"sell"|"pickup",id:string,status:string)=>syncRow(kind==="sell"?"sell_submissions":"pickup_requests",id,{status});
+  syncRow("notification_prefs",id,prefsToRow(p));
+export async function syncInquiryStatus(kind:"sell"|"pickup",id:string,status:string):Promise<SyncResult>{
+  if(!supabaseConfigured())return ok();
+  const db=createClient();
+  if(!db||!isUuid(id))return {error:"Missing saved inquiry"};
+  const {data,error}=await db.from(kind==="sell"?"sell_submissions":"pickup_requests")
+    .update({status}).eq("id",id).select("id,status").single();
+  return error||data?.status!==status?{error:"Update failed. Check the status migration and refresh."}:ok(id);
+}
+
+// The database replaces temporary IDs. Link the purchase to the saved row only.
+export async function captureDraft(product:Product,purchase:Purchase) {
+  const result=await syncProduct(product);
+  if(result.error||(!result.id&&supabaseConfigured()))
+    return {error:"Could not confirm the draft. Refresh inventory before retrying."} as const;
+  const saved={...product,id:result.id??product.id};
+  const linked={...purchase,productId:saved.id};
+  const receipt=await syncPurchase(linked);
+  if(receipt.error)return {error:"Inventory draft saved, but purchase not confirmed. Refresh and reconcile in Sales before retrying."} as const;
+  return {product:saved,purchase:{...linked,id:receipt.id??linked.id}} as const;
+}
+
+// Status changes must never rewrite galleries or other editable fields.
+export async function syncVisibility(before:Product,next:Product):Promise<SyncResult>{
+  if(before.status==="sold" || next.status==="sold") return {error:"Use the sale workflow."};
+  if(next.isPublished && publishBlockers(next).length) return {error:publishBlockers(next).join(", ")};
+  if(!supabaseConfigured())return ok(before.id);
+  const sb=createClient();
+  if(!sb || !isUuid(before.id))return {error:"Refresh inventory before changing visibility."};
+  const {error,data}=await sb.from("products").update({
+    status:next.status,availability_verified:!!next.availabilityVerified,is_published:next.isPublished,
+    ...(!next.isPublished?{published_at:null}:!before.isPublished?{published_at:new Date().toISOString()}:{})
+  }).eq("id",before.id).eq("status",before.status).eq("is_published",before.isPublished).select("id").maybeSingle();
+  if(error||!data)return {error:error?.message||"Item changed. Refresh inventory."};
+  return ok(data.id);
+}

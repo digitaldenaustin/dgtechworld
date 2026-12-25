@@ -110,7 +110,7 @@ const diag = diagnoseListings(
   [{id:"p1",title:"PS5 Pro"}], [], new Date("2026-12-17T12:00:00Z"));
 assert.equal(diag[0].issue, "High views, no inquiries");
 const matched = matchRequests(
-  [{id:"r1",customerName:"A",wanted:"iPhone 16",category:"Phones",maxPrice:700,consent:true,notifyRestock:true,notifyPriceDrop:false,status:"open"}],
+  [{id:"r1",customerName:"A",contact:"buyer@example.org",wanted:"iPhone 16",category:"Phones",maxPrice:700,consent:true,notifyRestock:true,notifyPriceDrop:false,status:"open"}],
   [{id:"p2",title:"iPhone 16 Pro",brand:"Apple",category:"Phones",price:650,isPublished:true,status:"available"}]);
 assert.equal(matched[0].matches.length, 1); assert.equal(matched[0].notifyReady, true);
 assert.match(socialCaption({title:"iPhone 16",price:650,condition:"Good",carrierLock:"Factory unlocked — No SIM Restrictions"},"es","post"), /Sin restricciones de SIM/);
@@ -256,3 +256,48 @@ assert.ok(metricsByPlatform([{ id: "a", date: "2026-12-17", platform: "Instagram
   amount: 10, impressions: 100, clicks: 5, qualifiedInquiries: 1,
   salesAttributed: 0, revenueAttributed: 0 }]).some(x => x.platform === "Instagram"));
 console.log("test-phase7-fixes: all assertions passed");
+
+import {tripEstimate} from "../lib/trip.ts";
+const wanted={wanted:"iPhone 16 Pro 256 GB",contact:"buyer@example.org",consent:true,notifyRestock:true,maxPrice:500};
+const device={title:"iPhone 16 Pro",storage:"256GB",price:500,status:"available",isPublished:true};
+const alternatives=[{title:"iPhone 15 Pro"},{price:501},{price:null},{storage:"128GB"},{status:"pending"},{stock:0},{isTestData:true},{isPublished:false}];
+const match=matchRequests([wanted],[device,...alternatives.map(x=>({...device,...x}))])[0];
+assert.deepEqual(match.matches,[device]);
+assert.equal(match.notifyReady,true);
+assert.equal(matchRequests([{...wanted,consent:false}],[device])[0].notifyReady,false);
+assert.equal(matchRequests([{...wanted,status:"closed"}],[device]).length,0);
+assert.deepEqual(tripEstimate(600,425,100,0.35,15,3,150),{travel:35,margin:125,hourly:41.67,ceiling:400});
+assert.equal(tripEstimate(600,425,100,0.35,15,0,150),null);
+console.log("Trip estimates and device matching passed");
+assert.equal(matchRequests([{...wanted,contact:undefined}],[device])[0].notifyReady,false);
+
+import {ledger,austinDate,demandRanking,isOpenInquiry,replyDraft} from "../lib/operations.ts";
+import {channel,channelCounts} from "../lib/acquisition.ts";
+const booked={id:"real",saleDate:"2026-12-19",salePrice:499.99,costBasis:350,fees:4.99,shippingCost:0,tax:0,packagingCost:0,otherExpenses:0};
+const books=ledger({products:[{id:"unknown",costVerified:false}],sales:[booked,{...booked,id:"bad",productId:"unknown"},{...booked,id:"test",isTestData:true}],
+  ads:[{date:"2026-12-01",amount:10}],expenses:[{date:"2026-12-18",amount:15},{date:"2026-11-14",amount:1}]});
+assert.deepEqual(books.period("2026-12"),{net:120,overhead:25,count:1,excluded:1});
+assert.equal(books.period().net,119);
+assert.equal(austinDate(new Date("2026-12-01T03:59:59Z")),"2026-11-30");
+for(const status of ["completed","closed","cancelled","no_show","declined"]){
+  assert(!isOpenInquiry({status}));assert.equal(replyDraft({status}),"");
+}
+const ranks=demandRanking([{...wanted,status:"open"},{...wanted,status:"open"},{...wanted,status:"closed"}],
+  [{title:"iPhone 16 Pro 256GB",status:"watching"},{title:"iPhone 16 Pro 256GB",status:"passed"}]);
+assert.equal(ranks[0].count,1);assert.equal(ranks[0].candidates.length,1);
+assert.equal(channel("facebook-marketplace"),"marketplace");
+assert.equal(channel("private@example.org"),undefined);
+assert.deepEqual(channelCounts([{kind:"sell",message:"[source:instagram]"},{kind:"pickup",message:"[source:instagram]"}]).get("instagram"),{buyer:1,seller:1});
+console.log("Ledger, local date, demand, follow-up and attribution tests passed");
+
+import {turnoverPlan} from "../lib/trip.ts";
+import {validContact} from "../lib/contactValidation.ts";
+assert.deepEqual(turnoverPlan(4000,150,500,3000,30),{sales:27,slots:6,batches:5,daysPerBatch:6});
+assert.equal(turnoverPlan(4000,150,500,499,30).batches,null);
+assert.equal(turnoverPlan(0,150,500,0,30).sales,0);
+assert.equal(turnoverPlan(4000,0,500,3000,30),null);
+assert(validContact("test@example.com",""));
+assert(validContact(null,"(512) 555-0100"));
+assert(!validContact("test@example.com","bad"));
+assert(!validContact(null,""));
+console.log("Turnover and contact checks passed");

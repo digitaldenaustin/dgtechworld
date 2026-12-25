@@ -1,4 +1,5 @@
 "use client";
+import {austinDate} from "@/lib/operations";
 import { useMemo, useState } from "react";
 import { useAdminData, uid, syncSearch, syncDeal, syncComp, syncProduct } from "@/lib/store";
 import { money } from "@/lib/calc";
@@ -20,7 +21,7 @@ export default function SourcingPage(){
   const [search,setSearch]=useState({name:"",platform:"Facebook Marketplace",category:"Phones",keywords:"",maxPrice:"",radius:"60",model:"",condition:""});
   const [deal,setDeal]=useState({title:"",price:"",url:"",platform:"Facebook Marketplace",category:"Phones",resale:"",target:"100",expenses:"15",seller:"",condition:"Good"});
   const [paste,setPaste]=useState(""); const [pastePlatform,setPastePlatform]=useState("Facebook Marketplace");
-  const [comp,setComp]=useState({item:"",source:"eBay sold",price:"",date:new Date().toISOString().slice(0,10),url:"",kind:"sold"});
+  const [comp,setComp]=useState({item:"",source:"eBay sold",price:"",date:austinDate(),url:"",kind:"sold"});
   const [filter,setFilter]=useState("open");
   const deals=useMemo(()=>data.deals.filter(d=>filter==="all"||filter==="open"
     ? !["bought","passed","expired"].includes(d.status)||filter==="all"
