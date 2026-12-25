@@ -29,6 +29,10 @@
       "url": "/admin/inventory#quick-add"
     },
     {
+      "name": "Cross-posting",
+      "url": "/admin/distribution"
+    },
+    {
       "name": "Inventory",
       "url": "/admin/inventory"
     },

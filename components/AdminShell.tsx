@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
+  { href: "/admin/distribution", label: "Cross-posting", Icon: Megaphone },
   { href: "/admin/pricing", label: "Trade-in pricing", Icon: Tags },
   { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
   { href: "/admin/sourcing", label: "Sourcing", Icon: Radar },
@@ -110,8 +111,8 @@ export function AdminShell({ email, mode, children }:
           <span className="grid h-11 w-11 place-items-center rounded-full text-white shadow-[var(--shadow-lg)]"
             style={{ background: "var(--brand)" }}><Plus size={22} strokeWidth={2.4} /></span>
           <span className="sr-only">Add</span></Link>
-        <Link href="/admin/sales" aria-current={current("/admin/sales")}>
-          <Receipt size={21} strokeWidth={2.1} />Sales</Link>
+        <Link href="/admin/distribution" aria-current={current("/admin/distribution")}>
+          <Megaphone size={21} strokeWidth={2.1} />Cross-post</Link>
         <button onClick={() => setMore(true)} aria-haspopup="dialog">
           <Ellipsis size={21} strokeWidth={2.1} />More</button>
       </nav>
