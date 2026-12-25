@@ -1,4 +1,5 @@
 "use client";
+import {Exchange} from "./Exchange";
 import {sourceLabel} from "@/lib/acquisition";
 import { useEffect, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
@@ -17,7 +18,7 @@ export function ProductActions({price,title,slug}:{price:string;title?:string;sl
   const go=(kind:string)=>{ window.dispatchEvent(new CustomEvent("dda-inquiry-kind",{detail:kind}));
     document.getElementById("inquire")?.scrollIntoView({behavior:"smooth",block:"start"}); };const {lang}=useLang();
   return (<>
-    <div className="mt-5 grid gap-2.5">
+    <div className="mt-5 grid gap-2.5"><a className="font-bold text-xs underline" href="/safety">{lang==="es"?"Venta final · Tal cual · Ver reglas":"Final sale · As is · Read exchange rules"}</a>
       <button type="button" onClick={()=>go("pickup")} className="btn w-full" style={{minHeight:56,fontSize:17}}>{t("sendPickup")}</button>
       <button type="button" onClick={()=>go("inquiry")} className="btn-ghost w-full" style={{minHeight:52,fontSize:16}}>{t("inquiryTab")}</button><div className="grid grid-cols-2 gap-2.5"><a href={title?productSms(title,slug,lang):smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")} className="btn-ghost w-full flex items-center justify-center gap-2" style={{minHeight:52,fontSize:16}}><MessageSquareText size={18} aria-hidden />{lang==="es"?"Escríbenos":"Text Us"}</a><a href={CONTACT.tel} className="btn-ghost w-full flex items-center justify-center gap-2" style={{minHeight:52,fontSize:16}}><Phone size={18} aria-hidden />{lang==="es"?"Llamar":"Call Us"}</a></div>
     </div>
@@ -30,7 +31,7 @@ export function ProductActions({price,title,slug}:{price:string;title?:string;sl
 }
 export function InquiryForm({ productId, slug, title, price }:
   {productId:string; slug:string; title:string; price?:string}) {
-  const { t } = useLang();
+  const { t,lang } = useLang();
   const [kind,setKind] = useState<"inquiry"|"pickup">("inquiry");
   const [state,setState] = useState<"idle"|"sending"|"done"|"error">("idle");
   const [msg,setMsg] = useState("");const[refId,setRefId]=useState("");
@@ -104,7 +105,7 @@ export function InquiryForm({ productId, slug, title, price }:
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden"/>
       {state==="error" && <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm font-semibold text-[var(--danger)]">
         {msg} <a className="underline" href={mailto}>digitaldenaustin@gmail.com</a></p>}
-      <ContactConsent purpose="this inquiry" purposeEs="esta consulta" />
+      <Exchange/>{kind==="pickup"&&<label className="flex gap-2 items-start text-sm"><input type="checkbox" required/>{lang==="es"?"Entiendo que la venta es final y acepto las reglas de intercambio.":"I understand the as-is sale terms and agree to the safe meetup rules."}</label>}<ContactConsent purpose="this inquiry" purposeEs="esta consulta" />
       <button disabled={state==="sending"} className="btn w-full disabled:opacity-60"
         style={{minHeight:52,fontSize:16}}>
         {state==="sending" ? t("sending") : kind==="pickup" ? t("sendPickup") : t("sendInquiry")}</button>

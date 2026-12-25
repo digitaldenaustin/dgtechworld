@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Camera, ClipboardCheck, Banknote } from "lucide-react";
-import { SellForm } from "@/components/SellForm";
+import { TradeWizard } from "@/components/TradeWizard";
 import { StorefrontShell } from "@/components/StorefrontShell";
 import { T } from "@/components/Language";
 import type { StringKey } from "@/lib/i18n";
 export const metadata: Metadata = {
   title: "Sell Your Device — Serving Austin and Surrounding Communities",
-  description: "Sell your iPhone, PS5, MacBook, camera or electronics locally. Serving Austin and surrounding communities within 60 miles, including Cedar Park, Hutto, Bastrop, Temple and Dripping Springs. Send model, condition, photos and asking price for a straightforward local offer.",
+  description: "Sell your iPhone, PS5, MacBook, camera or electronics locally. Serving Austin and surrounding communities within 60 miles, including Cedar Park, Hutto, Bastrop, Temple and Dripping Springs. Send model, condition and photos for a straightforward local offer.",
   alternates: { canonical: "/sell" } };
 const STEPS: {Icon:typeof Camera; title:StringKey; body:StringKey}[] = [
   { Icon: Camera, title: "step1", body: "step1Body" },
@@ -20,7 +20,7 @@ function SellContent() {
       <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
         <T k="sellHeading"/></h1>
       <p className="muted mt-4 text-lg leading-8"><T k="sellIntro"/></p>
-      <SellForm />
+      <TradeWizard />
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         {STEPS.map(({ Icon, title, body }, i) => (
           <div key={title} className="card p-5">

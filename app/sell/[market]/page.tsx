@@ -1,6 +1,6 @@
 import { markets } from "@/lib/sellMarkets";
 import { StorefrontShell } from "@/components/StorefrontShell";
-import { SellForm } from "@/components/SellForm";
+import { TradeWizard } from "@/components/TradeWizard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 type Props = { params: Promise<{ market: string }> };
@@ -31,7 +31,7 @@ export default async function Page(props: Props) {
           <p className="mt-4 font-semibold">
             Final offers depend on inspection. No commitment to sell.
           </p>
-          <SellForm />
+          <TradeWizard market={m.slug} />
           <nav
             aria-label="More seller guides"
             className="grid gap-3 mt-8 text-sm underline"

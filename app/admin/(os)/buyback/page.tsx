@@ -1,26 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
-import { db, kinds, dollars, type Rule } from "@/lib/buyback";
+import { db, dollars, type Rule } from "@/lib/buyback";
 import { useAdminData, syncInquiryStatus } from "@/lib/store";
 import { ledger, austinDate } from "@/lib/operations";
 import { CATEGORIES } from "@/lib/types";
 import Link from "next/link";
-const labels = {
-  resale: "Quick resale",
-  goal: "Target profit",
-  risk: "Costs + risk",
-  offer: "Starting offer",
-  fair: "Fair deduction",
-  battery: "Battery below 85%",
-  missing: "Missing accessories",
-};
-const fields = Object.keys(labels) as (keyof typeof labels)[];
 type Lead = {
   id: string;
   model: string;
   storage: string;
   device_type: string;
   customer_name: string;
+  customer_phone: string | null;
+  customer_email: string | null;
   asking_price_cents: number | null;
   estimate_low: number | null;
   estimate_high: number | null;
@@ -49,12 +41,10 @@ export default function Buyback() {
   const [book, setBook] = useState<Rule[]>([]),
     [leads, setLeads] = useState<Lead[]>([]),
     [offers, setOffers] = useState<Offer[]>([]);
-  const [edit, select] = useState<Rule>(),
-    [notice, say] = useState(""),
+  const [notice, say] = useState(""),
     [loaded, load] = useState(false),
     [busy, setBusy] = useState(false),
-    [code, setCode] = useState(""),
-    [ceiling, setCeiling] = useState<number>();
+    [code, setCode] = useState("");
   async function refresh() {
     const c = db();
     if (!c) throw Error("Connect the development database for pricing.");
@@ -63,7 +53,7 @@ export default function Buyback() {
       c
         .from("sell_submissions")
         .select(
-          "id,model,storage,device_type,customer_name,asking_price_cents,estimate_low,estimate_high,referral_tag,status,buyback_id,condition,details,defects",
+          "id,model,storage,device_type,customer_name,customer_phone,customer_email,asking_price_cents,estimate_low,estimate_high,referral_tag,status,buyback_id,condition,details,defects",
         )
         .order("created_at", { ascending: false }),
       c
@@ -147,165 +137,18 @@ export default function Buyback() {
         {notice}
       </p>
       <fieldset disabled={busy} className="min-w-0 grid gap-4">
-        <section className="card p-4 grid gap-3">
-          <h2 className="font-bold text-xl">Price book</h2>
-          <p className="text-sm muted">
-            Review every 14 days. Only enabled, current models appear on the
-            website. The starting offer must leave room below your private
-            limit. Ranges round down to $5 after deductions.
-          </p>
-          {book.map((r) => (
-            <button
-              key={r.id}
-              className="text-left border-b py-2"
-              onClick={() => {
-                select(r);
-                setCeiling(undefined);
-              }}
-            >
-              {r.model} {r.variant} ·{" "}
-              {r.active
-                ? Date.now() - Date.parse(r.reviewed) > 14 * 86400000
-                  ? "Expired"
-                  : "Enabled"
-                : "Paused"}{" "}
-              · {dollars(r.offer)} · Edit
-            </button>
-          ))}
-          <form
-            className="grid gap-3"
-            key={edit?.id || "add"}
-            onChange={(e) => {
-              const f = new FormData(e.currentTarget);
-              setCeiling(cash(f, "resale") - cash(f, "goal") - cash(f, "risk"));
-            }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget,
-                f = new FormData(form);
-              const values = Object.fromEntries(
-                fields.map((k) => [k, cash(f, k)]),
-              );
-              if (
-                values.offer < 1000 ||
-                values.offer >= values.resale - values.goal - values.risk
-              ) {
-                say(
-                  "Starting offer must be at least $10 and below your private limit.",
-                );
-                return;
-              }
-              const row = {
-                kind: f.get("kind"),
-                model: String(f.get("model")).trim(),
-                variant: String(f.get("variant")).trim(),
-                ...values,
-                active: f.has("active"),
-                reviewed: new Date().toISOString(),
-              };
-              run(async () => {
-                const q = c.from("buyback_rules");
-                const result = await (
-                  edit ? q.update(row).eq("id", edit.id) : q.insert(row)
-                )
-                  .select("id")
-                  .single();
-                if (result.error)
-                  throw Error(
-                    "Pricing not saved. Check for duplicate variants and invalid values.",
-                  );
-                select(undefined);
-                form.reset();
-                setCeiling(undefined);
-              });
-            }}
-          >
-            <div className="grid gap-2 sm:grid-cols-3">
-              <label>
-                Type
-                <select
-                  className="input w-full"
-                  name="kind"
-                  defaultValue={edit?.kind}
-                >
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Model
-                <input
-                  className="input w-full"
-                  required
-                  name="model"
-                  minLength={2}
-                  maxLength={95}
-                  defaultValue={edit?.model}
-                />
-              </label>
-              <label>
-                Storage / variant
-                <input
-                  className="input w-full"
-                  name="variant"
-                  maxLength={60}
-                  defaultValue={edit?.variant}
-                />
-              </label>
-            </div>
-            <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
-              {fields.map((k) => (
-                <label className="text-sm min-w-0" key={k}>
-                  {labels[k]} ($)
-                  <input
-                    type="number"
-                    step=".01"
-                    min="0"
-                    max="100000"
-                    required
-                    name={k}
-                    className="input w-full"
-                    defaultValue={edit ? edit[k] / 100 : undefined}
-                  />
-                </label>
-              ))}
-              <div className="p-2 rounded-xl bg-[var(--brand-soft)]">
-                Private limit
-                <br />
-                <b>
-                  {dollars(
-                    ceiling ?? (edit ? edit.resale - edit.goal - edit.risk : 0),
-                  )}
-                </b>
-              </div>
-            </div>
-            <label>
-              <input
-                type="checkbox"
-                name="active"
-                defaultChecked={edit?.active}
-              />{" "}
-              I verified this price and want to enable estimates
-            </label>
-            <div className="flex gap-2">
-              <button className="btn">
-                {edit ? "Save review" : "Add rule"}
-              </button>
-              {edit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    select(undefined);
-                    setCeiling(undefined);
-                  }}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
+        <Link className="btn" href="/admin/pricing">
+          Edit cash ranges & check profit
+        </Link>
+        <aside className="card p-4">
+          <strong>Before you pay</strong> · Verify ownership and paid-off
+          status, check serial or IMEI in person, watch the seller remove
+          account locks, test and complete setup. Decline pressure, third-party
+          pickups or deposits. Meet only at a staffed public location.{" "}
+          <Link className="underline" href="/safety">
+            Exchange rules
+          </Link>
+        </aside>
         <details className="card p-4">
           <summary className="cursor-pointer font-bold">
             Capital, turnover and sold prices
@@ -402,6 +245,10 @@ export default function Buyback() {
         {leads.map((l) => {
           const r = book.find((x) => x.id === l.buyback_id);
           const title = [l.model, l.storage].filter(Boolean).join(" ");
+          const caution =
+            /https?:|www[.]|deposit|prepa(y|id)|courier|gift card|verification code|advance payment|zelle|cash ?app|telegram|venmo|wire transfer|overpay|anticipo|depósito|mensajero|código de verificación/i.test(
+              l.details || "",
+            );
           const buyers = data.requests.filter(
             (x) =>
               x.status === "open" &&
@@ -413,6 +260,7 @@ export default function Buyback() {
           return (
             <details key={l.id} className="card p-4">
               <summary className="font-bold cursor-pointer">
+                {caution ? "⚠ Check message · " : ""}
                 {title} · {l.status} · {buyers.length} possible matches
               </summary>
               <p>
@@ -425,6 +273,34 @@ export default function Buyback() {
                   ? dollars(l.estimate_low!) + "–" + dollars(l.estimate_high)
                   : "Manual review"}
               </p>
+              {caution && (
+                <p className="p-3 rounded-xl bg-amber-100 text-amber-950">
+                  Possible payment, link or courier risk. Read carefully. Do not
+                  open links, share codes or send money in advance.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3 py-2 underline">
+                {l.customer_phone && (
+                  <>
+                    <a href={"tel:" + l.customer_phone.replace(/[^+0-9]/g, "")}>
+                      Call
+                    </a>
+                    <a href={"sms:" + l.customer_phone.replace(/[^+0-9]/g, "")}>
+                      Text
+                    </a>
+                  </>
+                )}
+                {l.customer_email && (
+                  <a
+                    href={
+                      "mailto:" +
+                      encodeURIComponent(l.customer_email).replace("%40", "@")
+                    }
+                  >
+                    Email seller
+                  </a>
+                )}
+              </div>
               <p className="break-words">
                 {l.defects} {l.details}
               </p>
@@ -486,13 +362,11 @@ export default function Buyback() {
                   const el = e.currentTarget,
                     f = new FormData(el);
                   run(async () => {
-                    const res = await c
-                      .from("buyback_offers")
-                      .insert({
-                        lead: l.id,
-                        amount: cash(f, "amount"),
-                        note: f.get("note"),
-                      });
+                    const res = await c.from("buyback_offers").insert({
+                      lead: l.id,
+                      amount: cash(f, "amount"),
+                      note: f.get("note"),
+                    });
                     if (res.error) throw Error("Could not save offer.");
                     el.reset();
                   });
@@ -560,6 +434,15 @@ export default function Buyback() {
                     placeholder="List $"
                     defaultValue={r ? r.resale / 100 : undefined}
                   />
+                  <label>
+                    <input type="checkbox" required /> I verified ownership,
+                    payoff and locks, inspected the item and agreed on a final
+                    price.
+                  </label>
+                  <label>
+                    <input type="checkbox" required /> We met at a staffed
+                    public location without deposits or intermediaries.
+                  </label>
                   <label>
                     <input type="checkbox" required /> I received and paid for
                     this device.

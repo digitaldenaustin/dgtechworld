@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
+import { Tags, LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
   Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar, CalendarCheck } from "lucide-react";
 
 const NAV = [
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
+  { href: "/admin/pricing", label: "Trade-in pricing", Icon: Tags },
   { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
   { href: "/admin/sourcing", label: "Sourcing", Icon: Radar },
 ];
@@ -48,7 +49,7 @@ export function AdminShell({ email, mode, children }:
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">
       <div className="mx-auto flex max-w-[1440px]">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] px-4 py-5 md:flex">
+        <aside className="sticky top-0 hidden h-dvh overflow-y-auto w-[264px] shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] px-4 py-5 md:flex">
           <div className="flex items-center gap-3 px-2">
             <Logo size={40} />
             <span className="leading-tight">
