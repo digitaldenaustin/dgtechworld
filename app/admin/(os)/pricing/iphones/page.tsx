@@ -33,6 +33,7 @@ function Amount({
   change: (n: number | null) => void;
   placeholder?: string;
 }) {
+  const [typed, setTyped] = useState<string | null>(null);
   return (
     <input
       className="input min-w-0 tabular-nums"
@@ -42,10 +43,14 @@ function Amount({
       min="0"
       inputMode="decimal"
       placeholder={placeholder}
-      value={value == null || !Number.isFinite(value) ? "" : value / 100}
-      onChange={(e) =>
-        change(e.target.value === "" ? null : cents(e.target.value))
+      value={
+        typed ?? (value == null || !Number.isFinite(value) ? "" : value / 100)
       }
+      onBlur={() => setTyped(null)}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        change(e.target.value === "" ? null : cents(e.target.value));
+      }}
     />
   );
 }
@@ -191,7 +196,7 @@ export default function IPhones() {
           {preview ? "Back to editor" : "Customer preview"}
         </button>
       </div>
-      <div className="card p-3 flex items-center justify-between flex-wrap gap-2 sticky top-0 z-10 bg-[var(--surface)]">
+      <div className="card p-3 flex items-center justify-between flex-wrap gap-2 sticky top-[calc(57px+env(safe-area-inset-top))] md:top-0 z-10 bg-[var(--surface)]">
         <div role="status" className="text-sm flex-1 min-w-32 break-words">
           <strong className={dirty ? "text-amber-600" : ""}>
             {dirty ? "Unsaved changes" : "Saved"}
@@ -424,7 +429,7 @@ export default function IPhones() {
               </button>
             </div>
           )}
-          <div className="min-w-0 overflow-x-auto sm:card">
+          <div className="min-w-0 overflow-x-auto sm:rounded-2xl sm:border sm:border-[var(--line)]">
             <table className="block sm:table w-full text-left text-sm tabular-nums">
               <thead className="hidden sm:table-header-group bg-[var(--surface-2)]">
                 <tr>
@@ -455,7 +460,7 @@ export default function IPhones() {
                   );
                   return (
                     <Fragment key={r.id}>
-                      <tr className="grid grid-cols-2 max-sm:card max-sm:p-2 max-sm:mb-3 sm:table-row border-b border-[var(--line)]">
+                      <tr className="grid grid-cols-2 max-sm:rounded-2xl max-sm:border max-sm:bg-[var(--surface)] max-sm:p-2 max-sm:mb-3 sm:table-row border-b border-[var(--line)]">
                         <td className="col-span-2 p-2 sm:min-w-56 sm:sticky sm:left-0 bg-[var(--surface)]">
                           <div className="flex gap-2 items-center">
                             <input
