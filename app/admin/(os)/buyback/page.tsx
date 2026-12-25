@@ -447,6 +447,7 @@ export default function Buyback() {
               <select
                 className="input w-full my-2"
                 aria-label="Update lead"
+                disabled={busy || l.status === "completed"}
                 value={l.status}
                 onChange={(e) => {
                   const status = e.target.value;
@@ -466,7 +467,6 @@ export default function Buyback() {
                     "pickup_scheduled",
                     "declined",
                     "cancelled",
-                    "completed",
                   ]),
                 ].map((k) => (
                   <option key={k}>{k}</option>
