@@ -49,13 +49,13 @@ export default function DistributionPage(){
     </div>
     {published.length===0&&<section className="card p-4 sm:p-5">No published products yet. Publish an item in Inventory, then generate its queue here.</section>}
     {published.map(p=>{ const list=byProduct.get(p.id)??[];
-      const pending=list.filter(t=>t.status==="pending_approval").length;
+      const pending=list.filter(t=>t.status==="pending_approval").length; const blocked=!p.price||!(p.images?.length); const blockedReason=!p.price&&!(p.images?.length)?"Add a price and at least one photo before queueing.":!p.price?"Add a price before queueing.":"Add at least one photo before queueing.";
       return <section key={p.id} className="card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-lg font-bold">{p.title} — ${p.price}</h2>
           <p className="muted text-sm">{p.images?.length??0} exact-item photos · {list.length} tasks · {pending} awaiting approval</p></div>
           <div className="flex w-full gap-2 sm:w-auto">
-            <button className="btn btn-ghost min-h-11 flex-1 sm:flex-none" onClick={()=>generate(p.id)}>Generate queue</button>
+            <button className="btn btn-ghost min-h-11 flex-1 sm:flex-none" disabled={blocked} title={blocked?blockedReason:undefined} onClick={()=>generate(p.id)}>Generate queue</button>{blocked&&<p className="w-full text-sm text-red-600">{blockedReason}</p>}
             <button className="btn min-h-11 flex-1 sm:flex-none" disabled={!pending}
               onClick={()=>{persist(approveAll(tasks,p.id));setMsg(`Approved all for ${p.title}. Ready to post each channel.`);}}>Approve All</button>
           </div>

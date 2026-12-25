@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Tags, LayoutDashboard, Package, Receipt, Wallet, Users, Megaphone, Store,
-  Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar, CalendarCheck } from "lucide-react";
+  Plus, Sun, Moon, Ellipsis, X, HandCoins, FileText, Wrench, Radar, CalendarCheck, Inbox } from "lucide-react";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
+  { href: "/admin/marketing#inquiry-inbox", label: "Inbox", Icon: Inbox },
   { href: "/admin/distribution", label: "Cross-posting", Icon: Megaphone },
   { href: "/admin/pricing", label: "Trade-in pricing", Icon: Tags },
   { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
