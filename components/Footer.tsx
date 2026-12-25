@@ -25,6 +25,7 @@ export function Footer() {
         <nav className="grid content-start gap-2.5 text-[15px] font-medium" aria-label="Footer">
           <span className="label mb-1">{t("shop")}</span>
           <Link href="/inventory" className="hover:text-[var(--brand)]">{t("buyTech")}</Link>
+          <Link href="/safety">{lang==="es"?"Reglas de seguridad":"Safety & terms"}</Link>
           <Link href="/sell" className="hover:text-[var(--brand)]">{t("sellTech")}</Link>
           <Link href="/inventory?category=Phones" className="hover:text-[var(--brand)]">{cat("Phones")}</Link>
           <Link href="/inventory?category=Gaming" className="hover:text-[var(--brand)]">{cat("Gaming")}</Link>

@@ -30,7 +30,6 @@ export function InventorySections({ unavailable, products, category, search, sor
       <p className="eyebrow">{t("buyEyebrow")}</p>
       <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{t("availableNow")}</h1>
       <p className="muted mt-3 max-w-2xl text-lg leading-8">{t("inventoryIntro")}</p>
-      {(!category||category==="Phones")&&<Link className="btn-soft mt-3" href="/pricing/iphones">{lang==="es"?"Precios de iPhone":"iPhone pricing"} →</Link>}
       <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {chips.map(c=>(
           <Link key={c||"all"} href={"/inventory?"+new URLSearchParams({search,category:c||"",maxPrice:maxPrice||"",sort})}
