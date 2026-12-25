@@ -1,4 +1,5 @@
 "use client";
+import {Estimate} from "./Buyback";
 import {sourceLabel} from "@/lib/acquisition";
 import { useState } from "react"; import { ContactConsent, saveContactIfRemembered } from "./ContactConsent";
 import {validContact} from "@/lib/contactValidation";
@@ -28,7 +29,10 @@ export function SellForm() { const {t}=useLang();
       condition:String(f.get("condition")||"Good"),
       defects:String(f.get("defects")||"").trim() || null,
       included_accessories:String(f.get("included")||"").trim() || null,
-      details:[sourceLabel(),f.get("zip") && "ZIP "+f.get("zip"),f.get("availability") && "Meet "+f.get("availability"),
+      referral_tag:String(f.get("referral_tag")||"")||null,
+      buyback_id:String(f.get("buyback_id")||"")||null,
+      weak_battery:f.get("weak")==="true",missing_parts:f.get("missing")==="true",
+      details:[sourceLabel(),f.get("assessment"),f.get("zip") && "ZIP "+f.get("zip"),f.get("availability") && "Meet "+f.get("availability"),
         String(f.get("details")||"").trim()].filter(Boolean).join(" · ") || null,
       asking_price_cents: askingDollars == null || Number.isNaN(askingDollars) ? null : Math.round(askingDollars * 100),
       status:"new" };
@@ -69,17 +73,8 @@ export function SellForm() { const {t}=useLang();
   const mailto="mailto:digitaldenaustin@gmail.com";
   if(state==="done") return <RequestReceipt kind="sell" reference={refId} close={()=>{setState("idle");setPhotos([])}}/>;
   return (
-    <form onSubmit={onSubmit} className="card mt-9 grid gap-4 p-7 md:p-10">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1"><span className="label">Device type *</span><select name="device_type" className="input" required>{["Phone","Tablet","Laptop","Gaming console","Camera","Watch / wearable","VR headset","Drone","Audio","Other"].map(t=><option key={t}>{t}</option>)}</select></label>
-        <label className="grid gap-1"><span className="label">Brand</span><input name="brand" className="input" placeholder="Apple, Sony, Samsung…"/></label>
-        <label className="grid gap-1"><span className="label">Exact model *</span><input name="model" required className="input" placeholder="iPhone 15 Pro Max"/></label>
-        <label className="grid gap-1"><span className="label">Storage / specs</span><input name="storage" className="input" placeholder="256GB"/></label>
-        <label className="grid gap-1"><span className="label">Carrier / unlocked?</span><input name="carrier" className="input" placeholder="Factory unlocked"/></label>
-        <label className="grid gap-1"><span className="label">Condition</span><select name="condition" required className="input"><option value="">Select condition</option><option>Excellent</option><option>Good</option><option>Fair</option><option>Defective / parts</option></select></label>
-        <label className="grid gap-1"><span className="label">Asking price (USD)</span><input name="asking_price" type="number" min="0" className="input" placeholder="400"/></label>
-      </div>
-      <label className="grid gap-1"><span className="label">Defects / issues (be honest)</span><textarea name="defects" rows={3} className="input" placeholder="Scratches, battery %, repairs…"/></label>
+    <form onSubmit={onSubmit} className="card mt-9 grid gap-4 min-w-0 p-4 md:p-8">
+      <Estimate />
       <p className="muted text-sm">Show the front, back, accessories and any damage. Hide personal details and serial numbers.</p>
       <label className="grid gap-1"><span className="label">Photos</span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="input" onChange={e=>setPhotos(Array.from(e.target.files??[]).slice(0,6))}/>{photos.length>0 && <span className="text-sm text-[var(--text-3)]">{photos.map(f=>f.name).join(", ")}</span>}<span className="text-xs text-[var(--text-3)]">Up to 6 photos, 5MB each. Photos are stored privately and only seen by DigitalDen.</span></label>
       <details className="rounded-2xl border border-[var(--border)] p-4"><summary className="cursor-pointer font-semibold">{t("optionalDetails")}</summary><div className="mt-4 grid gap-4"><label className="grid gap-1"><span className="label">What is included</span><input name="included" className="input" placeholder="Box, charger, controller…"/></label>
@@ -88,11 +83,11 @@ export function SellForm() { const {t}=useLang();
         <label>When can you meet? (optional)<input name="availability" maxLength={100} placeholder="Saturday afternoon" className="input"/></label>
       </div>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" placeholder="Leave blank"/>
-      <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" maxLength={1700} rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
+      <label className="grid gap-1"><span className="label">Anything else we should know?</span><textarea name="details" maxLength={1400} rows={2} className="input" placeholder="Purchase date, warranty, repairs, financing status…"/></label>
       </div></details><div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1"><span className="label">Your name *</span><input name="customer_name" maxLength={120} required autoComplete="name" className="input"/></label>
-        <label className="grid gap-1"><span className="label">Email or phone</span><input name="customer_email" maxLength={200} type="email" autoComplete="email" className="input"/></label>
-        <label className="grid gap-1"><span className="label">Phone (optional)</span><input name="customer_phone" maxLength={40} type="tel" autoComplete="tel" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Email (or use phone below)</span><input name="customer_email" maxLength={200} type="email" autoComplete="email" className="input"/></label>
+        <label className="grid gap-1"><span className="label">Phone (or use email above)</span><input name="customer_phone" maxLength={40} type="tel" autoComplete="tel" className="input"/></label>
       </div>
       {state==="error" && <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>}
       <ContactConsent purpose="selling your device" purposeEs="la venta de tu dispositivo" />

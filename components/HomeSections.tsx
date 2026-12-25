@@ -1,4 +1,5 @@
 "use client";
+import {BuyingNow} from "./Buyback";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, MapPin, Plus, Search } from "lucide-react";
@@ -49,6 +50,7 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
       </div>
       <div className="dd-products">{recent.map(product=><ProductCard key={product.slug} product={product}/>)}</div>
     </section>}
+    <BuyingNow />
     <section className="dd-wanted">
       <div><h2>{es?"¿Buscas otro modelo?":"Looking for a specific device?"}</h2>
         <p className="muted">{es?"Dinos el modelo y tu presupuesto. Te avisaremos si lo encontramos.":"Tell us the model and your budget. We’ll contact you if we find a match."}</p></div>

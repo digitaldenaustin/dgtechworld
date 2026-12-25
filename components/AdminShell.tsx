@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/ads", label: "Advertising", Icon: Megaphone },
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
+  { href: "/admin/buyback", label: "Buyback", Icon: HandCoins },
   { href: "/admin/sourcing", label: "Sourcing", Icon: Radar },
 ];
 const QUICK = [
