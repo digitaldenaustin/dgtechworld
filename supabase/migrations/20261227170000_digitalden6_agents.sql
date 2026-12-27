@@ -58,6 +58,10 @@ create table if not exists public.agent_results (
 );
 comment on table public.agent_results is
   'DigitalDen 6.0: agent draft/advice results. Owner approve/reject recorded in status + approved_at/approved_by.';
+-- If an earlier preview shape of agent_results exists without status, add it.
+alter table public.agent_results
+  add column if not exists status text not null default 'needs_approval'
+  check (status in ('needs_approval', 'approved', 'rejected'));
 create index if not exists agent_results_created_idx
   on public.agent_results (created_at desc);
 
