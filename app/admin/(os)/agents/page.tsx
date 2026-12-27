@@ -1,0 +1,168 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+
+// DigitalDen 6.0 Agents tab: Prashanth (sales/marketing), Krishna
+// (purchasing), Pandu (accounting). Advice/draft only -- approving here
+// records the owner's decision; it never publishes, messages a customer,
+// changes a price, or spends money.
+
+type AgentTask = {
+  id: string; agent: string; task_type: string; status: string;
+  payload: Record<string, unknown>; attempts: number; last_error: string | null;
+  created_at: string; updated_at: string;
+};
+type AgentResult = {
+  id: string; task_id: string; agent: string; summary: string;
+  result: Record<string, unknown>; needs_approval: boolean; status: string;
+  approved_at: string | null; approved_by: string | null; created_at: string;
+};
+type SyncState = {
+  device_id: string; revision: number; last_synced_at: string | null;
+  last_status: string | null; updated_at: string;
+};
+
+const AGENTS: Record<string, { name: string; role: string }> = {
+  prashanth: { name: "Prashanth", role: "Sales & marketing drafts" },
+  krishna: { name: "Krishna", role: "Purchasing & deal checks" },
+  pandu: { name: "Pandu", role: "Accounting & profit" },
+  system: { name: "System", role: "Sync & housekeeping" },
+};
+const FILTERS = ["all", "needs_approval", "queued", "running", "done", "failed"] as const;
+const label = (s: string) => s.replaceAll("_", " ");
+const when = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago" }) : "—";
+function draftText(r: Record<string, unknown>): string {
+  for (const k of ["draft", "text", "message", "advice", "reply"])
+    if (typeof r[k] === "string" && r[k]) return r[k] as string;
+  return Object.keys(r).length ? JSON.stringify(r, null, 2) : "";
+}
+
+export default function AgentsPage() {
+  const [tasks, setTasks] = useState<AgentTask[]>([]);
+  const [results, setResults] = useState<AgentResult[]>([]);
+  const [sync, setSync] = useState<SyncState[]>([]);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [msg, setMsg] = useState("Loading agent queue…");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const sb = supabaseConfigured() ? createClient() : null;
+    if (!sb) { setMsg("Supabase not configured — agent queue unavailable."); return; }
+    const [t, r, s] = await Promise.all([
+      sb.from("agent_tasks" as never).select("*").order("created_at", { ascending: false }).limit(100),
+      sb.from("agent_results" as never).select("*").order("created_at", { ascending: false }).limit(100),
+      sb.from("sync_state" as never).select("*").order("updated_at", { ascending: false }),
+    ]);
+    if (t.error || r.error) {
+      setMsg("Agent tables not ready yet — apply migration 20261227170000_digitalden6_agents.sql, then refresh. Nothing is lost; the Mac app queues tasks locally until sync is on.");
+      return;
+    }
+    setTasks((t.data ?? []) as unknown as AgentTask[]);
+    setResults((r.data ?? []) as unknown as AgentResult[]);
+    if (!s.error) setSync((s.data ?? []) as unknown as SyncState[]);
+    setMsg("Queue saved in Supabase. Agents draft; you approve. Nothing publishes, messages, or changes prices from here.");
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const resultByTask = useMemo(() => {
+    const m = new Map<string, AgentResult>();
+    results.forEach((r) => m.set(r.task_id, r));
+    return m;
+  }, [results]);
+  const shown = useMemo(() => tasks.filter((t) => {
+    if (filter === "all") return true;
+    const r = resultByTask.get(t.id);
+    return t.status === filter || (filter === "needs_approval" && r?.status === "needs_approval");
+  }), [tasks, filter, resultByTask]);
+  const pending = results.filter((r) => r.status === "needs_approval").length;
+
+  const decide = async (r: AgentResult, status: "approved" | "rejected") => {
+    const sb = supabaseConfigured() ? createClient() : null;
+    if (!sb) return;
+    setBusy(r.id);
+    const { data: auth } = await sb.auth.getUser();
+    const patch = {
+      status,
+      needs_approval: false,
+      approved_at: status === "approved" ? new Date().toISOString() : null,
+      approved_by: auth.user?.email ?? "admin",
+    };
+    const { error } = await sb.from("agent_results" as never)
+      .update(patch as never).eq("id", r.id);
+    setBusy(null);
+    if (error) { setMsg(`Could not save decision: ${error.message}`); return; }
+    setResults((prev) => prev.map((x) => x.id === r.id ? { ...x, ...patch } : x));
+    setMsg(status === "approved"
+      ? "Approved. This records your decision only — posting/contacting still happens through the normal approved flows."
+      : "Rejected. The draft will not be used.");
+  };
+
+  return <div className="grid gap-5">
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight">Agents</h1>
+      <p className="muted mt-1">Prashanth (sales &amp; marketing), Krishna (purchasing) and Pandu (accounting)
+        draft advice on your Mac with local Qwen. Review here on your phone; approve or reject each draft.
+        Approval never auto-publishes, messages customers, changes prices, or spends money.</p>
+      <p className="muted mt-1 text-sm">{msg}</p>
+    </div>
+
+    <section className="card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Mac sync</h2>
+        <span className="chip">{pending} awaiting approval</span>
+      </div>
+      {sync.length === 0
+        ? <p className="muted mt-2 text-sm">No Mac has synced yet. Start DigitalDen 6.0 on your Mac and enable sync;
+            tasks and drafts will appear here. Until then this tab stays empty — that is expected.</p>
+        : <ul className="mt-2 grid gap-1 text-sm">
+            {sync.map((s) => <li key={s.device_id} className="flex flex-wrap justify-between gap-2">
+              <span>{s.device_id} · rev {s.revision}</span>
+              <span className="muted">{label(s.last_status ?? "unknown")} · {when(s.last_synced_at)}</span>
+            </li>)}
+          </ul>}
+      <button className="btn btn-ghost btn-sm mt-3 min-h-11" onClick={load}>Refresh</button>
+    </section>
+
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+      {FILTERS.map((f) => (
+        <button key={f} onClick={() => setFilter(f)}
+          className={`btn btn-sm min-h-11 ${filter === f ? "" : "btn-ghost"}`}>{label(f)}</button>))}
+    </div>
+
+    {shown.length === 0 && <section className="card p-4 sm:p-5">
+      <h2 className="text-lg font-bold">No agent tasks{filter !== "all" ? ` (${label(filter)})` : ""} yet</h2>
+      <p className="muted mt-1 text-sm">Your Mac app queues work for Prashanth, Krishna and Pandu and syncs drafts here
+        for approval. Ask an agent something on the Mac, or wait for the daily briefs — new drafts land in this list.</p>
+    </section>}
+
+    {shown.map((t) => {
+      const r = resultByTask.get(t.id);
+      const a = AGENTS[t.agent] ?? { name: t.agent, role: "" };
+      const draft = r ? draftText(r.result ?? {}) : "";
+      return <section key={t.id} className="card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold">{a.name} — {label(t.task_type)}</h2>
+            <p className="muted text-sm">{a.role} · {when(t.created_at)}{t.attempts ? ` · tries ${t.attempts}` : ""}</p>
+          </div>
+          <span className="chip">{r && r.status !== "needs_approval" ? label(r.status) : label(t.status)}</span>
+        </div>
+        {t.last_error && <p className="mt-2 text-sm text-red-600">{t.last_error}</p>}
+        {r ? <>
+          {r.summary && <p className="mt-3">{r.summary}</p>}
+          {draft && <pre className="muted mt-2 whitespace-pre-wrap text-sm">{draft}</pre>}
+          {r.status === "needs_approval"
+            ? <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn min-h-11 flex-1 sm:flex-none" disabled={busy === r.id}
+                  onClick={() => decide(r, "approved")}>Approve draft</button>
+                <button className="btn btn-ghost min-h-11 flex-1 sm:flex-none" disabled={busy === r.id}
+                  onClick={() => decide(r, "rejected")}>Reject</button>
+              </div>
+            : <p className="muted mt-3 text-sm">{label(r.status)}
+                {r.approved_by ? ` by ${r.approved_by}` : ""}{r.approved_at ? ` · ${when(r.approved_at)}` : ""}</p>}
+        </> : <p className="muted mt-3 text-sm">Waiting for the Mac agent to finish this task.</p>}
+      </section>;
+    })}
+  </div>;
+}
