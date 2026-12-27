@@ -50,12 +50,27 @@ export default function AgentsPage() {
     const sb = supabaseConfigured() ? createClient() : null;
     if (!sb) { setMsg("Supabase not configured — agent queue unavailable."); return; }
     const [t, r, s] = await Promise.all([
-      sb.from("agent_tasks" as never).select("*").order("created_at", { ascending: false }).limit(100),
-      sb.from("agent_results" as never).select("*").order("created_at", { ascending: false }).limit(100),
-      sb.from("sync_state" as never).select("*").order("updated_at", { ascending: false }),
+      sb.from("agent_tasks" as never)
+        .select("id,agent,task_type,status,payload,attempts,last_error,created_at,updated_at")
+        .order("created_at", { ascending: false }).limit(100),
+      sb.from("agent_results" as never)
+        .select("id,task_id,agent,summary,result,needs_approval,status,approved_at,approved_by,created_at")
+        .order("created_at", { ascending: false }).limit(100),
+      sb.from("sync_state" as never)
+        .select("device_id,revision,last_synced_at,last_status,updated_at")
+        .order("updated_at", { ascending: false }),
     ]);
-    if (t.error || r.error) {
-      setMsg("Agent tables not ready yet — apply migration 20261227170000_digitalden6_agents.sql, then refresh. Nothing is lost; the Mac app queues tasks locally until sync is on.");
+    const err = t.error ?? r.error ?? s.error;
+    if (err) {
+      const missing = err.code === "PGRST205" || err.code === "42P01" ||
+        /schema cache|does not exist/i.test(err.message);
+      setMsg(missing
+        ? `Agent tables not found in the database this deploy points at (${err.code ?? "error"}: ${err.message}). ` +
+          "Deploy previews use the development Supabase project by design, so apply migration " +
+          "20261227170000_digitalden6_agents.sql there to test preview; production uses dgtechworld-prod. " +
+          "Nothing is lost; the Mac app queues tasks locally until sync is on."
+        : `Agent queue could not load (${err.code ?? "error"}: ${err.message}). ` +
+          "Check you are signed in as the admin; row-level security only allows the allowlisted owner.");
       return;
     }
     setTasks((t.data ?? []) as unknown as AgentTask[]);

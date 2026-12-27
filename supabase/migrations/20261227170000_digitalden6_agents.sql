@@ -5,6 +5,15 @@
 -- messages customers, changes prices, or spends money. Owner approval
 -- is recorded on agent_results and gates any later action.
 --
+-- NOTE: production dgtechworld-prod already has these tables (applied
+-- 2026-12-27 from the 6.0 preview file, policies via is_digitalden_admin()).
+-- This migration is idempotent and converges that shape: every column is
+-- added IF NOT EXISTS and policies are recreated via is_admin().
+-- Deploy previews point at the DEVELOPMENT Supabase project by design
+-- (next.config.ts guard), so preview shows 'tables not found' until this
+-- migration is also applied to the dev project -- that is expected and
+-- does not mean production is broken.
+--
 -- Apply order: run this migration, then deploy the Agents tab (the page
 -- also handles missing tables gracefully if deployed first). RLS reuses
 -- the existing public.is_admin() (admin_allowlist email match) and
@@ -77,6 +86,41 @@ create table if not exists public.sync_state (
 comment on table public.sync_state is
   'DigitalDen 6.0: one row per syncing device (owner Mac). Revision mismatch = conflict; stop and review, never overwrite silently.';
 
+-- Converge any earlier shape (e.g. prod preview-file tables) to this schema.
+alter table public.agent_tasks
+  add column if not exists idempotency_key text,
+  add column if not exists agent text,
+  add column if not exists task_type text,
+  add column if not exists status text not null default 'queued',
+  add column if not exists payload jsonb not null default '{}'::jsonb,
+  add column if not exists attempts integer not null default 0,
+  add column if not exists last_error text,
+  add column if not exists created_by text,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+alter table public.agent_results
+  add column if not exists task_id uuid,
+  add column if not exists idempotency_key text,
+  add column if not exists agent text,
+  add column if not exists summary text not null default '',
+  add column if not exists result jsonb not null default '{}'::jsonb,
+  add column if not exists needs_approval boolean not null default true,
+  add column if not exists approved_at timestamptz,
+  add column if not exists approved_by text,
+  add column if not exists created_at timestamptz not null default now();
+alter table public.sync_state
+  add column if not exists revision bigint not null default 0,
+  add column if not exists last_cursor text,
+  add column if not exists last_synced_at timestamptz,
+  add column if not exists last_status text,
+  add column if not exists updated_at timestamptz not null default now();
+create unique index if not exists agent_tasks_idempotency_key_uidx
+  on public.agent_tasks (idempotency_key);
+create unique index if not exists agent_results_idempotency_key_uidx
+  on public.agent_results (idempotency_key);
+create unique index if not exists agent_results_task_id_uidx
+  on public.agent_results (task_id);
+
 drop trigger if exists agent_tasks_set_updated_at on public.agent_tasks;
 create trigger agent_tasks_set_updated_at
   before update on public.agent_tasks
@@ -110,6 +154,9 @@ revoke all on public.sync_state    from anon;
 grant select, insert, update, delete on public.agent_tasks   to authenticated;
 grant select, insert, update, delete on public.agent_results to authenticated;
 grant select, insert, update, delete on public.sync_state    to authenticated;
+
+-- Refresh PostgREST schema cache so new tables are visible immediately.
+notify pgrst, 'reload schema';
 
 commit;
 
