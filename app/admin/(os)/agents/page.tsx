@@ -45,6 +45,30 @@ export default function AgentsPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [msg, setMsg] = useState("Loading agent queue…");
   const [busy, setBusy] = useState<string | null>(null);
+  const [chatAgent, setChatAgent] = useState("prashanth");
+  const [question, setQuestion] = useState("");
+  const [sending, setSending] = useState(false);
+  const chatTasks = tasks.filter((t) => t.task_type === "chat");
+  const sendChat = async () => {
+    const q = question.trim(); if (!q || sending) return;
+    const sb = supabaseConfigured() ? createClient() : null; if (!sb) return;
+    setSending(true);
+    const { data: auth } = await sb.auth.getUser();
+    const { error } = await sb.from("agent_tasks" as never).insert({
+      idempotency_key: `chat:${crypto.randomUUID()}`, agent: chatAgent,
+      task_type: "chat", status: "queued",
+      payload: { question: q, source: "admin-chat" },
+      created_by: auth.user?.email ?? "admin",
+    } as never);
+    setSending(false);
+    if (error) { setMsg(`Could not send: ${error.message}`); return; }
+    setQuestion(""); setMsg("Sent. Your Mac agent answers in a few seconds — keep Mac awake.");
+    load();
+  };
+  useEffect(() => {
+    if (!chatTasks.some((t) => t.status === "queued" || t.status === "running")) return;
+    const id = setInterval(load, 4000); return () => clearInterval(id);
+  });
 
   const load = useCallback(async () => {
     const sb = supabaseConfigured() ? createClient() : null;
@@ -155,6 +179,36 @@ export default function AgentsPage() {
         Approval never auto-publishes, messages customers, changes prices, or spends money.</p>
       <p className="muted mt-1 text-sm">{msg}</p>
     </div>
+
+    <section className="card p-4 sm:p-5">
+      <h2 className="text-lg font-bold">Chat with your agents</h2>
+      <p className="muted mt-1 text-sm">One admin for everything. Pick an agent, ask anything.
+        Answers come from Qwen on your Mac — keep it awake. Advice only; nothing publishes or spends.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {["prashanth","krishna","pandu"].map((a) => (
+          <button key={a} onClick={() => setChatAgent(a)}
+            className={`btn btn-sm min-h-11 ${chatAgent === a ? "" : "btn-ghost"}`}>{AGENTS[a].name}</button>))}
+      </div>
+      <div className="mt-3 grid gap-3">
+        {chatTasks.slice().reverse().map((t) => {
+          const r = resultByTask.get(t.id);
+          const answer = r ? draftText(r.result ?? {}) || r.summary : "";
+          return <div key={t.id} className="grid gap-1">
+            <p><strong>You → {AGENTS[t.agent]?.name ?? t.agent}:</strong> {String(t.payload?.question ?? "")}</p>
+            {answer ? <p className="muted whitespace-pre-wrap">{answer}</p>
+              : <p className="muted text-sm">{t.status === "failed" ? `Failed: ${t.last_error ?? "Mac offline?"}` : "Waiting for Mac…"}</p>}
+          </div>;
+        })}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <input className="input min-h-11 flex-1" value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") sendChat(); }}
+          placeholder={`Ask ${AGENTS[chatAgent].name}…`} aria-label="Ask agent" />
+        <button className="btn min-h-11" disabled={sending || !question.trim()} onClick={sendChat}>
+          {sending ? "Sending…" : "Send"}</button>
+      </div>
+    </section>
 
     <section className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
