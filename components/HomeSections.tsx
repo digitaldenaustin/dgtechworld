@@ -7,7 +7,8 @@ import { ArrowRight, Banknote, Check, Mail, MapPin, MessageSquareText, Phone, Pl
 import { FacebookIcon, InstagramIcon } from "./ContactIcons";
 import { ProductCard } from "./ProductCard";
 import { useLang } from "./Language";
-import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
+import { CATEGORY_TILES } from "@/lib/categoryPhotos";
+import { HERO_IMAGE } from "@/lib/heroImage";
 import { CONTACT } from "@/lib/brand";
 import type { Product } from "@/lib/types";
 
@@ -63,8 +64,8 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
             </ul>
           </div>
           <Image
-            src={HERO_IMG}
-            alt={t("illustrative")}
+            src={HERO_IMAGE}
+            alt={L("Premium flagship phone, foldable phones, laptop, game console with controller and smartwatch on a light studio table (illustrative image, not current inventory)", "Teléfono premium, teléfonos plegables, laptop, consola con control y reloj inteligente en una mesa de estudio clara (imagen ilustrativa, no es inventario actual)")}
             width={1440}
             height={810}
             priority
