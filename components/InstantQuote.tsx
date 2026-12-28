@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Banknote, ClipboardCheck, ShieldCheck } from "lucide-react";
+import { Banknote, ClipboardCheck, Copy, Check, MessageSquareText, Phone, Instagram, Facebook, Mail, ShieldCheck } from "lucide-react";
 import { useLang } from "./Language";
 
 /* Original, conservative DigitalDen buy ranges (Like New, unlocked, base
@@ -93,6 +93,7 @@ export function InstantQuote() {
   const [condition, setCondition] = useState<string>("good");
   const [owned, setOwned] = useState(false);
   const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const g = CATALOG[group];
   const model = g.models[Math.min(modelIdx, g.models.length - 1)];
@@ -110,6 +111,13 @@ export function InstantQuote() {
     };
   }, [owned, car, cond, g.phone, model, storageValue]);
 
+  const quoteText = quote
+    ? `Hi DigitalDen! My instant estimate: ${model.name} · ${storageValue} · ${es ? car.es : car.en} · ${es ? cond.es : cond.en} — $${quote.low}–$${quote.high} estimated cash. I understand the final price is confirmed after in-person inspection. I'd like to arrange a meetup in Austin.`
+    : `Hi DigitalDen! I'd like a personal review for my ${model.name} · ${storageValue}.`;
+  const copyQuote = async () => {
+    try { await navigator.clipboard.writeText(quoteText); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
+  };
+  const contactBtn = "flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition";
   const select = "input";
   const label = "grid gap-1.5 text-sm font-semibold";
   return (
@@ -177,24 +185,54 @@ export function InstantQuote() {
       )}
 
       {shown && (
-        <div role="status" className="mt-5 rounded-2xl bg-blue-50 p-5 text-slate-900">
+        <div role="status" className="mt-5 overflow-hidden rounded-3xl bg-slate-950 p-5 text-white shadow-xl sm:p-7">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            {t("Your instant estimate", "Tu estimación instantánea")}
+          </p>
           {quote ? (
             <>
-              <p className="text-sm font-semibold">{model.name} · {storageValue} · {es ? cond.es : cond.en}</p>
-              <p className="mt-1 text-3xl font-black text-blue-800">
-                ${quote.low} – ${quote.high}
-                <span className="ml-2 align-middle text-sm font-bold">{t("estimated cash", "efectivo estimado")}</span>
+              <p className="mt-3 text-sm text-slate-300">{model.name} · {storageValue} · {es ? car.es : car.en} · {es ? cond.es : cond.en}</p>
+              <p className="mt-1 text-5xl font-black tracking-tight sm:text-6xl">
+                ${quote.low}–${quote.high}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-300">
+                {t("Estimated cash — final price confirmed after in-person inspection.", "Efectivo estimado — precio final confirmado tras inspección en persona.")}
               </p>
             </>
           ) : (
-            <p className="font-semibold">
-              {t("No instant estimate for locked or financed devices. Pay it off and unlock it first, then come back — or send the details on the Sell page for a personal review.",
-                 "Sin estimación instantánea para dispositivos bloqueados o financiados. Págalo y libéralo primero, o envía los detalles en la página Vender para revisión personal.")}
+            <p className="mt-3 font-semibold leading-6">
+              {t("No instant estimate for locked or financed devices. Pay it off and unlock it first — or message us below for a personal review.", "Sin estimación instantánea para dispositivos bloqueados o financiados. Págalo y libéralo primero, o escríbenos abajo para revisión personal.")}
             </p>
           )}
-          <p className="mt-2 text-sm leading-6">
-            {t("Next: send photos and contact details on the Sell page, or call/text (512) 593-7387 to arrange an Austin-area meetup.",
-               "Siguiente: envía fotos y contacto en la página Vender, o llama/escribe al (512) 593-7387 para acordar un encuentro en el área de Austin.")}
+          <p className="mt-4 text-sm text-slate-300">
+            {t("One tap to send us this quote and arrange your Austin meetup:", "Un toque para enviarnos esta cotización y acordar tu encuentro en Austin:")}
+          </p>
+          <div className="mt-3 grid gap-2.5">
+            <button type="button" onClick={copyQuote} className={`${contactBtn} bg-white text-slate-950 hover:bg-slate-200`}>
+              {copied ? <Check size={18} /> : <Copy size={18} />}
+              {copied ? t("Quote copied!", "¡Cotización copiada!") : t("Copy my quote", "Copiar mi cotización")}
+            </button>
+            <a href={`sms:+15125937387?&body=${encodeURIComponent(quoteText)}`} className={`${contactBtn} bg-blue-600 text-white hover:bg-blue-500`}>
+              <MessageSquareText size={18} /> {t("Text us", "Envíanos un texto")}: (512) 593-7387
+            </a>
+            <a href="tel:+15125937387" className={`${contactBtn} bg-slate-800 text-white hover:bg-slate-700`}>
+              <Phone size={18} /> {t("Call", "Llamar")}: (512) 593-7387
+            </a>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <a href="https://instagram.com/shopdigitaldenatx" target="_blank" rel="noreferrer" className={`${contactBtn} bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white hover:opacity-90`}>
+                <Instagram size={18} /> @shopdigitaldenatx
+              </a>
+              <a href="https://facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className={`${contactBtn} bg-[#1877f2] text-white hover:opacity-90`}>
+                <Facebook size={18} /> ShopDigitalDen
+              </a>
+            </div>
+            <a href={`mailto:digitaldenaustin@gmail.com?subject=${encodeURIComponent("DigitalDen instant quote")}&body=${encodeURIComponent(quoteText)}`} className={`${contactBtn} border border-slate-600 text-white hover:bg-slate-800`}>
+              <Mail size={18} /> digitaldenaustin@gmail.com
+            </a>
+          </div>
+          <p className="mt-3 text-center text-[13px] text-slate-400">
+            {t("Copy the quote, then paste it into Instagram or Facebook.", "Copia la cotización y pégala en Instagram o Facebook.")}
           </p>
         </div>
       )}
