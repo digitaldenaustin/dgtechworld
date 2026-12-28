@@ -295,10 +295,10 @@ export function TradeWizard({ market = "" }: { market?: string }) {
                 {ask(
                   "grade",
                   t("Cosmetic condition", "Estado estético"),
-                  ["Fair", "Good", "Excellent", "Premium", "Unsure"],
+                  ["Premium", "Excellent", "Good", "Fair", "Unsure"],
                   es
-                    ? ["Regular", "Bueno", "Excelente", "Premium", "No sé"]
-                    : ["Fair", "Good", "Excellent", "Premium", "Unsure"],
+                    ? ["Como nuevo", "Excelente", "Bueno", "Regular", "No sé"]
+                    : ["Like New", "Excellent", "Good", "Fair", "Unsure"],
                 )}
                 {ask("working", t("Does everything work?", "¿Funciona todo?"))}
                 {isPhone && (
@@ -328,8 +328,8 @@ export function TradeWizard({ market = "" }: { market?: string }) {
                 )}
                 <p className="muted text-sm">
                   {t(
-                    "Damage, uncertain answers or missing prices need personal review. No guaranteed offers.",
-                    "Daños, dudas o precios pendientes requieren revisión. No hay ofertas garantizadas.",
+                    "Estimate only: the final price may change after in-person inspection depending on condition, battery, function, repair history and ownership. Cash after inspection. No obligation.",
+                    "Solo estimación: el precio final puede cambiar tras la inspección en persona según estado, batería, funcionamiento, reparaciones y propiedad. Efectivo tras inspección. Sin compromiso.",
                   )}
                 </p>
                 <button className="btn" disabled={busy}>
@@ -455,8 +455,8 @@ export function TradeWizard({ market = "" }: { market?: string }) {
             )}
             <p className="text-sm">
               {t(
-                "Subject to inspection and correction. No purchase or payout is guaranteed. Meet only at a staffed public location.",
-                "Sujeto a inspección y corrección. Sin garantía de compra ni pago. Solo en un lugar público con personal.",
+                "Estimate only — not a guaranteed offer. The final price may change after in-person inspection depending on condition, battery health, functionality, repair history and ownership. Cash after inspection, no obligation. Meet only at a staffed public location.",
+                "Solo estimación, no es oferta garantizada. El precio final puede cambiar tras la inspección en persona según estado, batería, funcionamiento, reparaciones y propiedad. Efectivo tras inspección, sin compromiso. Solo en un lugar público con personal.",
               )}
             </p>
             <button

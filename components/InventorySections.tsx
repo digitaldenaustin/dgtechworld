@@ -40,9 +40,9 @@ export function InventorySections({ unavailable, products, category, search, sor
       </div>
       {category==="Phones"&&<Link href="/request-device?category=Phones&search=Foldable" className="mt-3 flex items-center gap-3 font-semibold">
         <img src="/images/marketing/category-foldables.webp" width="74" height="54" alt="" className="rounded-xl" />
-        {t("requestDevice")} · Foldables →
+        {t("requestDevice")} · {lang==="es"?"Plegables":"Foldables"} →
       </Link>}
-      <form method="get" className="mt-4 grid grid-cols-2 gap-2.5 [&>label:first-child]:col-span-2 xl:[&>label:first-child]:col-span-1 xl:grid-cols-[1fr_auto_auto_auto_auto]">
+      <form key={JSON.stringify([search,category,sort,maxPrice])} method="get" className="mt-4 grid grid-cols-2 gap-2.5 [&>label:first-child]:col-span-2 xl:[&>label:first-child]:col-span-1 xl:grid-cols-[1fr_auto_auto_auto_auto]">
         <label className="relative block">
           <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-3)]"/>
           <input name="search" defaultValue={search} placeholder={t("searchPlaceholder")}
@@ -51,7 +51,7 @@ export function InventorySections({ unavailable, products, category, search, sor
           <option value="">{t("allCategories")}</option>
           {[...CATEGORIES,"Accessories"].map(c=><option key={c} value={c}>{cat(c)}</option>)}
         </select>
-        <select name="sort" defaultValue={sort} className="input sm:w-auto" aria-label="Sort">
+        <select name="sort" defaultValue={sort} className="input sm:w-auto" aria-label={lang==="es"?"Ordenar":"Sort"}>
           <option value="">{t("newest")}</option>
           <option value="price-asc">{t("priceLow")}</option>
           <option value="price-desc">{t("priceHigh")}</option>
