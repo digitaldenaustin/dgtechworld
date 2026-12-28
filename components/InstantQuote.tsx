@@ -188,13 +188,13 @@ export function InstantQuote() {
             </>
           ) : (
             <p className="font-semibold">
-              {t("No instant estimate for locked or financed devices. Pay it off and unlock it first, then come back — or send the details below for a personal review.",
-                 "Sin estimación instantánea para dispositivos bloqueados o financiados. Págalo y libéralo primero, o envía los detalles abajo para revisión personal.")}
+              {t("No instant estimate for locked or financed devices. Pay it off and unlock it first, then come back — or send the details on the Sell page for a personal review.",
+                 "Sin estimación instantánea para dispositivos bloqueados o financiados. Págalo y libéralo primero, o envía los detalles en la página Vender para revisión personal.")}
             </p>
           )}
           <p className="mt-2 text-sm leading-6">
-            {t("Next: send photos and contact details in the form below, or call/text (512) 593-7387 to arrange an Austin-area meetup.",
-               "Siguiente: envía fotos y contacto en el formulario de abajo, o llama/escribe al (512) 593-7387 para acordar un encuentro en el área de Austin.")}
+            {t("Next: send photos and contact details on the Sell page, or call/text (512) 593-7387 to arrange an Austin-area meetup.",
+               "Siguiente: envía fotos y contacto en la página Vender, o llama/escribe al (512) 593-7387 para acordar un encuentro en el área de Austin.")}
           </p>
         </div>
       )}
