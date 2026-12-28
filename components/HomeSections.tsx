@@ -1,73 +1,250 @@
 "use client";
-import {BuyingNow} from "./Buyback";
+import { BuyingNow } from "./Buyback";
+import { InstantQuote } from "./InstantQuote";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, MapPin, Plus, Search } from "lucide-react";
+import { ArrowRight, Banknote, Check, Mail, MapPin, Phone, Plus, Search, ShieldCheck, ShoppingBag } from "lucide-react";
 import { ProductCard } from "./ProductCard";
 import { useLang } from "./Language";
 import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
+import { CONTACT } from "@/lib/brand";
 import type { Product } from "@/lib/types";
 
-export function HomeSections({ products, unavailable }: { products: Product[]; unavailable?:boolean }) {
+/* Clean, original homepage: one clear choice (sell for cash / buy tested
+   tech), the instant-quote estimator up front, live inventory, then
+   contact. Estimate terms live inside InstantQuote and are summarized
+   here so nobody mistakes an estimate for a guaranteed offer. */
+export function HomeSections({ products, unavailable }: { products: Product[]; unavailable?: boolean }) {
   const { t, cat, lang } = useLang();
   const es = lang === "es";
-  const recent = products.filter(p => p.status === "available").slice(0,8);
-  const title = t("heroTitle").split(". ");
-  return <div className="container dd-market">
-    <form action="/inventory" className="dd-find">
-      <Search size={19} aria-hidden/>
-      <input type="search" name="search" aria-label={t("search")} placeholder={t("searchPlaceholder")}/>
-      <button>{t("search")}</button>
-    </form>
-    <section className="dd-hero">
-      <div className="dd-copy">
-        <p><MapPin size={15}/>{es ? "Austin y alrededores · 60 millas" : "Austin & nearby · 60-mile radius"}</p>
-        <h1>{title[0]}.<br/><span>{title[1]}</span></h1>
-        <div className="dd-actions">
-          <Link href="/inventory">{es ? "Comprar" : "Buy Electronics"} <ArrowRight size={16}/></Link>
-          <Link href="/sell">{es ? "Vender por efectivo" : "Sell for Cash"}</Link>
+  const recent = products.filter((p) => p.status === "available").slice(0, 8);
+  const L = (en: string, sp: string) => (es ? sp : en);
+
+  return (
+    <div className="container dd-market pb-10">
+      {/* Hero: plain words, two big choices */}
+      <section className="mt-4 overflow-hidden rounded-3xl bg-[#0d1731] text-white sm:mt-6">
+        <div className="grid items-center gap-2 lg:grid-cols-[1.05fr_.95fr]">
+          <div className="p-6 sm:p-10">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-blue-200">
+              <MapPin size={15} aria-hidden />
+              {L("Austin & nearby · within 60 miles · by appointment", "Austin y alrededores · 60 millas · con cita")}
+            </p>
+            <h1 className="mt-3 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
+              {L("Buy smarter.", "Compra mejor.")}
+              <br />
+              <span className="text-blue-300">{L("Sell easier.", "Vende fácil.")}</span>
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-6 text-slate-200">
+              {L(
+                "Tested phones, consoles, laptops and more — bought and sold in person around Austin. Check the price, meet up, test it, then pay or get paid in cash.",
+                "Teléfonos, consolas, laptops y más, probados — compra y venta en persona en el área de Austin. Revisa el precio, encuéntrate, pruébalo y paga o cobra en efectivo."
+              )}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href="#instant-quote" className="btn min-h-[48px] px-5 text-[15px]">
+                <Banknote size={18} aria-hidden /> {L("Get an instant estimate", "Estimación instantánea")}
+              </a>
+              <Link href="/inventory" className="btn-ghost min-h-[48px] px-5 text-[15px]">
+                <ShoppingBag size={18} aria-hidden /> {L("Shop available tech", "Ver equipos disponibles")}
+              </Link>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-200">
+              {[
+                L("Cash in person", "Efectivo en persona"),
+                L("Test before you pay", "Prueba antes de pagar"),
+                L("No obligation to sell", "Sin compromiso de vender"),
+              ].map((x) => (
+                <li key={x} className="flex items-center gap-1.5">
+                  <Check size={15} className="text-emerald-300" aria-hidden /> {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Image
+            src={HERO_IMG}
+            alt={t("illustrative")}
+            width={1440}
+            height={810}
+            priority
+            unoptimized
+            className="h-52 w-full object-cover sm:h-72 lg:h-full"
+          />
         </div>
-      </div>
-      <Image src={HERO_IMG} alt={t("illustrative")} width={1440} height={810} priority unoptimized/>
-    </section>
-    <section aria-label={t("shopByCategory")}>
-      <div className="dd-section-title">
-        <h2>{t("shopByCategory")}</h2>
-        <Link href="/inventory">{t("viewAll")} <ArrowRight size={16}/></Link>
-      </div>
-      <nav className="dd-categories" aria-label={t("shopByCategory")}>
-        {CATEGORY_TILES.map(c=><Link key={c.key} href={"/inventory?category="+c.key}>
-          <Image alt="" width={172} height={172} unoptimized src={c.img}/>
-          {c.key==="Computers" ? "Laptops" : c.key==="Wearables" ? (es?"Relojes":"Watches") : c.key==="VR" ? (es?"VR y gafas":"VR & Glasses") : cat(c.key)}
-        </Link>)}
-      </nav>
-    </section>
-    {unavailable && <p role="status" className="rounded-2xl bg-amber-50 p-4 text-amber-950">{es?"No se pudo cargar el inventario.":"Inventory could not load."} <a className="underline" href="/inventory">{es?"Reintentar":"Try again"}</a></p>}
-    {recent.length>0 && <section>
-      <div className="dd-section-title">
-        <h2>{t("recentlyAdded")}</h2>
-        <Link href="/inventory">{t("shopInventory")} <ArrowRight size={16}/></Link>
-      </div>
-      <div className="dd-products">{recent.map(product=><ProductCard key={product.slug} product={product}/>)}</div>
-    </section>}
-    <BuyingNow />
-    <section className="dd-wanted">
-      <div><h2>{es?"¿Buscas otro modelo?":"Looking for a specific device?"}</h2>
-        <p className="muted">{es?"Dinos el modelo y tu presupuesto. Te avisaremos si lo encontramos.":"Tell us the model and your budget. We’ll contact you if we find a match."}</p></div>
-      <Link href="/request-device" className="btn">{es?"Solicitar equipo":"Request a device"} <ArrowRight size={16}/></Link>
-    </section>
-    <section className="dd-info">
-      <div>
-        <h2>{es?"Recogida local":"Local pickup"}</h2>
-        <p className="muted mt-3">{t("heroService")} {es?"Confirma la disponibilidad, el precio y la hora antes de salir. Prueba el equipo antes de pagar en efectivo.":"Confirm the price, availability and pickup time before you travel. Test the device before paying cash."}</p>
-        <p className="faint mt-3 text-sm">{es?"Las imágenes de las categorías son ilustrativas. Cada anuncio muestra el artículo real.":"Category images are illustrative. Listings show the actual items."}</p>
-      </div>
-      <div><h2>{t("faq")}</h2>
-        {[1,2,3,4,5].map(n=><details key={n} className="group border-b border-slate-200">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 py-4 font-semibold">{t(`faq${n}q` as "faq1q")}<Plus size={17} className="shrink-0 group-open:rotate-45"/></summary>
-          <p className="muted pb-4">{t(`faq${n}a` as "faq1a")}</p>
-        </details>)}
-      </div>
-    </section>
-  </div>;
+      </section>
+
+      {/* Search */}
+      <form action="/inventory" className="dd-find">
+        <Search size={19} aria-hidden />
+        <input type="search" name="search" aria-label={t("search")} placeholder={t("searchPlaceholder")} />
+        <button>{t("search")}</button>
+      </form>
+
+      {/* Two paths */}
+      <section className="grid gap-4 sm:grid-cols-2" aria-label={L("Buy or sell", "Comprar o vender")}>
+        <div className="card p-5 sm:p-6">
+          <p className="eyebrow">{L("Selling?", "¿Vendes?")}</p>
+          <h2 className="mt-1.5">{L("See what your device could fetch", "Mira cuánto podrías recibir")}</h2>
+          <p className="muted mt-2 text-sm leading-6">
+            {L(
+              "Answer five quick questions below for an estimated cash range. The final offer is confirmed only after we inspect and test the device with you — it can move up or down with the real condition.",
+              "Responde cinco preguntas abajo para un rango estimado en efectivo. La oferta final se confirma solo tras inspeccionar y probar el equipo contigo — puede subir o bajar según el estado real."
+            )}
+          </p>
+          <a href="#instant-quote" className="btn mt-4 min-h-[44px] px-4">
+            {L("Start the estimate", "Empezar la estimación")} <ArrowRight size={16} aria-hidden />
+          </a>
+        </div>
+        <div className="card p-5 sm:p-6">
+          <p className="eyebrow">{L("Buying?", "¿Compras?")}</p>
+          <h2 className="mt-1.5">{L("Pick tested tech, pay at pickup", "Elige equipo probado, paga al recoger")}</h2>
+          <p className="muted mt-2 text-sm leading-6">
+            {L(
+              "Every listing shows the actual item and a firm price. Confirm availability, meet in the Austin area, inspect and test it yourself, then pay cash. No shipping, no holds.",
+              "Cada anuncio muestra el artículo real y un precio firme. Confirma disponibilidad, encuéntrate en el área de Austin, inspecciónalo y pruébalo, y paga en efectivo. Sin envíos ni apartados."
+            )}
+          </p>
+          <Link href="/inventory" className="btn mt-4 min-h-[44px] px-4">
+            {L("Browse inventory", "Ver inventario")} <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+      </section>
+
+      {/* Instant quote estimator (includes full estimate/inspection terms) */}
+      <InstantQuote />
+      <p className="muted mt-3 flex items-start gap-2 text-[13px] leading-5">
+        <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden />
+        {L(
+          "Estimates are not guaranteed offers. Final price depends on in-person inspection: condition (Like New → Good → Fair → Damaged), battery health, function, repair history and ownership. You can always decline and keep your device.",
+          "Las estimaciones no son ofertas garantizadas. El precio final depende de la inspección en persona: estado (Como nuevo → Bueno → Regular → Dañado), batería, funcionamiento, reparaciones y propiedad. Siempre puedes rechazar y quedarte con tu equipo."
+        )}
+      </p>
+
+      {/* Categories */}
+      <section aria-label={t("shopByCategory")}>
+        <div className="dd-section-title">
+          <h2>{t("shopByCategory")}</h2>
+          <Link href="/inventory">{t("viewAll")} <ArrowRight size={16} aria-hidden /></Link>
+        </div>
+        <nav className="dd-categories" aria-label={t("shopByCategory")}>
+          {CATEGORY_TILES.map((c) => (
+            <Link key={c.key} href={"/inventory?category=" + c.key}>
+              <Image alt="" width={172} height={172} unoptimized src={c.img} />
+              {c.key === "Computers" ? "Laptops" : c.key === "Wearables" ? (es ? "Relojes" : "Watches") : c.key === "VR" ? (es ? "VR y gafas" : "VR & Glasses") : cat(c.key)}
+            </Link>
+          ))}
+        </nav>
+      </section>
+
+      {/* Live inventory */}
+      {unavailable && (
+        <p role="status" className="mt-5 rounded-2xl bg-amber-50 p-4 text-amber-950">
+          {L("Inventory could not load.", "No se pudo cargar el inventario.")}{" "}
+          <a className="underline" href="/inventory">{L("Try again", "Reintentar")}</a>
+        </p>
+      )}
+      {recent.length > 0 && (
+        <section>
+          <div className="dd-section-title">
+            <h2>{t("recentlyAdded")}</h2>
+            <Link href="/inventory">{t("shopInventory")} <ArrowRight size={16} aria-hidden /></Link>
+          </div>
+          <div className="dd-products">
+            {recent.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <BuyingNow />
+
+      {/* How it works */}
+      <section className="mt-8" aria-label={L("How it works", "Cómo funciona")}>
+        <div className="dd-section-title">
+          <h2>{L("How it works", "Cómo funciona")}</h2>
+        </div>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {[
+            [
+              L("1 · Check the price", "1 · Revisa el precio"),
+              L("Get an instant estimate to sell, or browse firm prices to buy.", "Obtén una estimación instantánea para vender, o mira precios firmes para comprar."),
+            ],
+            [
+              L("2 · Meet in Austin", "2 · Encuentro en Austin"),
+              L("Message or call to arrange a staffed public meetup. Exact spot is shared once arranged.", "Escribe o llama para acordar un lugar público con personal. El punto exacto se comparte al acordarlo."),
+            ],
+            [
+              L("3 · Test, then cash", "3 · Prueba y efectivo"),
+              L("Inspect and test together. Cash changes hands only when both sides are happy.", "Inspeccionen y prueben juntos. El efectivo cambia de manos solo si ambos están conformes."),
+            ],
+          ].map(([h, b]) => (
+            <li key={h} className="card p-5">
+              <h3 className="font-bold">{h}</h3>
+              <p className="muted mt-1.5 text-sm leading-6">{b}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Request a device */}
+      <section className="dd-wanted">
+        <div>
+          <h2>{L("Looking for a specific device?", "¿Buscas otro modelo?")}</h2>
+          <p className="muted">{L("Tell us the model and your budget. We’ll contact you if we find a match.", "Dinos el modelo y tu presupuesto. Te avisaremos si lo encontramos.")}</p>
+        </div>
+        <Link href="/request-device" className="btn">
+          {L("Request a device", "Solicitar equipo")} <ArrowRight size={16} aria-hidden />
+        </Link>
+      </section>
+
+      {/* Contact */}
+      <section className="card p-5 sm:p-6" aria-label={L("Contact DigitalDen", "Contacta a DigitalDen")}>
+        <h2>{L("Talk to DigitalDen", "Habla con DigitalDen")}</h2>
+        <p className="muted mt-1.5 text-sm leading-6">
+          {L("Fastest reply: call or text. You can also message us on Facebook or Instagram, or send an email.", "Respuesta más rápida: llamada o mensaje de texto. También puedes escribirnos por Facebook o Instagram, o por correo.")}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <a href={CONTACT.tel} className="btn min-h-[44px] px-4">
+            <Phone size={16} aria-hidden /> {CONTACT.phoneDisplay}
+          </a>
+          <a href={CONTACT.mailto} className="btn-ghost min-h-[44px] px-4">
+            <Mail size={16} aria-hidden /> {CONTACT.email}
+          </a>
+          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className="btn-ghost min-h-[44px] px-4">
+            Facebook · ShopDigitalDen
+          </a>
+          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" className="btn-ghost min-h-[44px] px-4">
+            Instagram · @shopdigitaldenatx
+          </a>
+        </div>
+      </section>
+
+      {/* Pickup + FAQ */}
+      <section className="dd-info">
+        <div>
+          <h2>{L("Local pickup", "Recogida local")}</h2>
+          <p className="muted mt-3">
+            {t("heroService")}{" "}
+            {L("Confirm the price, availability and pickup time before you travel. Test the device before paying cash.", "Confirma la disponibilidad, el precio y la hora antes de salir. Prueba el equipo antes de pagar en efectivo.")}
+          </p>
+          <p className="faint mt-3 text-sm">
+            {L("Category images are illustrative. Listings show the actual items.", "Las imágenes de las categorías son ilustrativas. Cada anuncio muestra el artículo real.")}
+          </p>
+        </div>
+        <div>
+          <h2>{t("faq")}</h2>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <details key={n} className="group border-b border-slate-200">
+              <summary className="flex cursor-pointer items-center justify-between gap-2 py-4 font-semibold">
+                {t(`faq${n}q` as "faq1q")}
+                <Plus size={17} className="shrink-0 group-open:rotate-45" aria-hidden />
+              </summary>
+              <p className="muted pb-4">{t(`faq${n}a` as "faq1a")}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 }
