@@ -209,7 +209,7 @@ export function InstantQuote() {
             {t("One tap to send us this quote and arrange your Austin meetup:", "Un toque para enviarnos esta cotización y acordar tu encuentro en Austin:")}
           </p>
           <div className="mt-3 grid gap-2.5">
-            <button type="button" onClick={copyQuote} className={`${contactBtn} bg-white text-slate-950 hover:bg-slate-200`}>
+            <button type="button" onClick={copyQuote} className={`${contactBtn} bg-white hover:bg-slate-200`} style={{ color: "#020617" }}>
               {copied ? <Check size={18} /> : <Copy size={18} />}
               {copied ? t("Quote copied!", "¡Cotización copiada!") : t("Copy my quote", "Copiar mi cotización")}
             </button>
