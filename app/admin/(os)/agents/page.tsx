@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { TEAM_SPRITE } from "./team-sprite";
 
 // DigitalDen 6.0 Agents tab: Prashanth (sales/marketing), Krishna
 // (purchasing), Pandu (accounting). Advice/draft only -- approving here
@@ -22,11 +23,12 @@ type SyncState = {
   last_status: string | null; updated_at: string;
 };
 
-const AGENTS: Record<string, { name: string; role: string; tag: string; icon: string; bg: string; ring: string; chip: string }> = {
-  prashanth: { name: "Prashanth", role: "Sales & marketing", tag: "Listings · Posts · Buyers", icon: "📣", bg: "linear-gradient(160deg,#fff1e6,#ffd9c2)", ring: "#f97316", chip: "#ffedd5" },
-  krishna: { name: "Krishna", role: "Purchasing", tag: "Deals · Max-buy · Inspect", icon: "🎧", bg: "linear-gradient(160deg,#e8f0fe,#c7dbfc)", ring: "#2563eb", chip: "#dbeafe" },
-  pandu: { name: "Pandu", role: "Operations & finance", tag: "Cash · Profit · Reports", icon: "🧮", bg: "linear-gradient(160deg,#e6f7f1,#bfe9d8)", ring: "#059669", chip: "#d1fae5" },
-  system: { name: "System", role: "Sync & housekeeping", tag: "", icon: "⚙️", bg: "#f3f4f6", ring: "#6b7280", chip: "#e5e7eb" },
+// Exact Mac AI team tones (dist/style.css .p0/.p1/.p2)
+const AGENTS: Record<string, { name: string; role: string; tag: string; icon: string; bg: string; ring: string; chip: string; pos: string; tone: string; warm: string; art: string; tool: string; toolSub: string }> = {
+  prashanth: { name: "Prashanth", role: "Sales & marketing", tag: "Sales plan", icon: "📣", bg: "#fff0e3", ring: "#dc7126", chip: "#ffdfc8", pos: "0%", tone: "#ffdfc8", warm: "#faad79", art: "#dc7126", tool: "Listing builder", toolSub: "Use confirmed product details" },
+  krishna: { name: "Krishna", role: "Purchasing", tag: "Inspect device", icon: "🎧", bg: "#eaf2ff", ring: "#497bdd", chip: "#d7e6ff", pos: "50%", tone: "#d7e6ff", warm: "#94baff", art: "#497bdd", tool: "Deal calculator", toolSub: "Check profit and set an offer limit" },
+  pandu: { name: "Pandu", role: "Operations & finance", tag: "Daily report", icon: "🧮", bg: "#e6f8f1", ring: "#178e79", chip: "#c9eee5", pos: "100%", tone: "#c9eee5", warm: "#81d4c0", art: "#178e79", tool: "Profit calculator", toolSub: "Reconcile sales, cash and stock" },
+  system: { name: "System", role: "Sync & housekeeping", tag: "", icon: "⚙️", bg: "#f3f4f6", ring: "#6b7280", chip: "#e5e7eb", pos: "0%", tone: "#e5e7eb", warm: "#d1d5db", art: "#6b7280", tool: "", toolSub: "" },
 };
 const FILTERS = ["all", "needs_approval", "queued", "running", "done", "failed"] as const;
 const label = (s: string) => s.replaceAll("_", " ");
@@ -48,6 +50,37 @@ export default function AgentsPage() {
   const [chatAgent, setChatAgent] = useState("prashanth");
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
+  const [upName, setUpName] = useState(""); const [upPrice, setUpPrice] = useState("");
+  const [upFile, setUpFile] = useState<File | null>(null); const [upBusy, setUpBusy] = useState(false);
+  const [upStatus, setUpStatus] = useState("");
+  const submitUpload = async () => {
+    if (!upName.trim() || !(Number(upPrice) > 0) || upBusy) return;
+    const sb = supabaseConfigured() ? createClient() : null; if (!sb) { setUpStatus("Supabase not configured."); return; }
+    setUpBusy(true); setUpStatus("Uploading photo…");
+    let photoUrl: string | null = null; let photoStatus = "no photo attached";
+    if (upFile) {
+      photoStatus = "photo upload failed — no public storage bucket available yet";
+      for (const bucket of ["product-images", "products", "inventory", "public"]) {
+        const path = `listings/${crypto.randomUUID()}-${upFile.name.replace(/[^a-zA-Z0-9.]/g, "-")}`;
+        const { error } = await sb.storage.from(bucket).upload(path, upFile);
+        if (!error) { photoUrl = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl; photoStatus = `photo stored in ${bucket}`; break; }
+      }
+    }
+    const { data: auth } = await sb.auth.getUser();
+    const { error } = await sb.from("agent_tasks" as never).insert({
+      idempotency_key: `publish:${crypto.randomUUID()}`, agent: "prashanth",
+      task_type: "publish-listing", status: "needs_approval",
+      payload: { device: { name: upName.trim() }, price: Number(upPrice), firm: true, cashOnly: true,
+        channels: ["facebook", "instagram", "website"], photos: photoUrl ? [{ url: photoUrl }] : [],
+        photoStatus, source: "admin-upload" },
+      created_by: auth.user?.email ?? "admin",
+    } as never);
+    setUpBusy(false);
+    if (error) { setUpStatus(`Could not create publish task: ${error.message}`); return; }
+    setUpStatus(photoUrl ? "✅ Sent to Prashanth. Approve it in Publish queue below — Mac posts it."
+      : `⚠️ Task created for Prashanth, but ${photoStatus}. Facebook can post text; Instagram needs the public photo link.`);
+    setUpName(""); setUpPrice(""); setUpFile(null); load();
+  };
   const chatTasks = tasks.filter((t) => t.task_type === "chat");
   const sendChat = async () => {
     const q = question.trim(); if (!q || sending) return;
@@ -172,36 +205,70 @@ export default function AgentsPage() {
   };
 
   return <div className="grid gap-5">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><h1 className="text-3xl font-extrabold tracking-tight">AI team</h1>
+      <p className="muted mt-1 text-sm">Prashanth sells, Krishna buys smart, Pandu watches the money. You approve — nothing publishes without you.</p></div>
+      <span className="chip">● 4B Instruct on your Mac</span>
+    </div>
     <section className="overflow-hidden rounded-3xl p-5 text-white shadow-lg sm:p-7"
       style={{ background: "linear-gradient(120deg,#0b1e5b,#123a9e 55%,#2563eb)" }}>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">DigitalDen · AI team</p>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Your three AI employees</h1>
-      <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">Prashanth sells, Krishna buys smart, Pandu watches the money —
-        drafting on your Mac with local Qwen. You approve; nothing publishes, messages, changes prices, or spends without you.</p>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Team review</p>
+      <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Your three AI employees</h2>
+      <p className="mt-2 max-w-2xl text-sm text-blue-100">Drafting on your Mac with local Qwen. Review together, approve, then Prashanth publishes.</p>
       <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{msg}</p>
     </section>
 
     <section aria-label="Your assistants">
-      <h2 className="mb-3 text-xl font-extrabold tracking-tight">Your assistants</h2>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-xl font-extrabold tracking-tight">Your assistants</h2>
+      <span className="text-sm font-semibold text-blue-700">Team instructions</span></div>
       <div className="grid gap-4 sm:grid-cols-3">
         {["prashanth","krishna","pandu"].map((a) => { const A = AGENTS[a]; const active = chatAgent === a; return (
-          <button key={a} onClick={() => setChatAgent(a)} aria-pressed={active}
-            className="overflow-hidden rounded-3xl bg-white text-left shadow-md transition hover:-translate-y-0.5 hover:shadow-xl"
+          <article key={a} className="overflow-hidden rounded-3xl bg-white shadow-md transition hover:-translate-y-0.5 hover:shadow-xl"
             style={{ outline: active ? `3px solid ${A.ring}` : "1px solid #e5e7eb" }}>
-            <div className="flex h-36 items-end justify-center" style={{ background: A.bg }}>
-              <span aria-hidden className="flex h-28 w-28 items-center justify-center rounded-full text-6xl shadow-inner"
-                style={{ background: "rgba(255,255,255,.75)" }}>{A.icon}</span>
-            </div>
-            <div className="p-4">
+            <button onClick={() => setChatAgent(a)} aria-pressed={active} aria-label={`Chat with ${A.name}`}
+              className="relative block h-44 w-full overflow-hidden text-left"
+              style={{ background: `radial-gradient(ellipse at 50% 100%, ${A.warm} -20%, transparent 66%), linear-gradient(120deg, ${A.bg} 0%, ${A.tone} 96%)` }}>
+              <span aria-hidden className="absolute inset-0 opacity-20" style={{ backgroundImage: `radial-gradient(${A.art} .75px, transparent 1px)`, backgroundSize: "14px 14px" }} />
+              <span aria-hidden className="absolute bottom-0 left-1/2 block aspect-square h-[104%] -translate-x-1/2"
+                style={{ backgroundImage: `url(${TEAM_SPRITE})`, backgroundPosition: `${A.pos} 0`, backgroundRepeat: "no-repeat", backgroundSize: "300% 100%" }} />
+            </button>
+            <div className="p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-lg font-extrabold">{A.name}</span>
-                <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: A.chip }}>{active ? "Chatting" : "Chat"}</span>
+                <h3 className="text-lg font-extrabold">{A.name}</h3>
+                <span className="flex gap-2">
+                  <button onClick={() => setChatAgent(a)} className="min-h-9 rounded-lg border px-3 text-sm font-semibold">{active ? "Chatting" : "💬 Chat"}</button>
+                  <button onClick={() => setChatAgent(a)} aria-label={`Assign to ${A.name}`} className="min-h-9 w-9 rounded-lg border font-bold">+</button>
+                </span>
               </div>
               <p className="muted text-sm">{A.role}</p>
-              <p className="mt-1 text-xs font-semibold" style={{ color: A.ring }}>{A.tag}</p>
+              <p className="mt-3 border-t pt-3 text-sm font-semibold" style={{ color: A.art }}>{A.tag} ›</p>
             </div>
+          </article>); })}
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {["prashanth","krishna","pandu"].map((a) => { const A = AGENTS[a]; return (
+          <button key={a} onClick={() => setChatAgent(a)} className="card p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg">
+            <span className="font-bold" style={{ color: A.art }}>{A.tool} ›</span>
+            <span className="muted mt-1 block text-sm">{A.toolSub}</span>
           </button>); })}
       </div>
+    </section>
+
+    <section className="card p-4 sm:p-5" style={{ borderTop: "4px solid #dc7126" }}>
+      <h2 className="text-lg font-bold">📸 Add item — Prashanth publishes everywhere</h2>
+      <p className="muted mt-1 text-sm">Upload photo, name and firm price. This creates a publish task for Prashanth;
+        approve it in the Publish queue below and your Mac posts it. Nothing goes live from this form alone.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <input className="input min-h-11" value={upName} onChange={(e) => setUpName(e.target.value)}
+          placeholder="Item name (e.g. iPhone 16 Pro Max)" aria-label="Item name" />
+        <input className="input min-h-11" value={upPrice} onChange={(e) => setUpPrice(e.target.value)}
+          placeholder="Firm price $" inputMode="decimal" aria-label="Firm price" />
+        <input className="input min-h-11" type="file" accept="image/*" aria-label="Item photo"
+          onChange={(e) => setUpFile(e.target.files?.[0] ?? null)} />
+      </div>
+      <button className="btn mt-3 min-h-11" disabled={upBusy || !upName.trim() || !(Number(upPrice) > 0)} onClick={submitUpload}>
+        {upBusy ? "Sending to Prashanth…" : "Send to Prashanth"}</button>
+      {upStatus ? <p className="mt-2 text-sm font-semibold">{upStatus}</p> : null}
     </section>
 
     <section className="card p-4 sm:p-5" style={{ borderTop: `4px solid ${AGENTS[chatAgent].ring}` }}>
