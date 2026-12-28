@@ -297,7 +297,7 @@ export function SellForm({ trade }: { trade: Request }) {
       />
       <button
         disabled={state === "sending"}
-        className="btn justify-center py-4 disabled:opacity-60"
+        className="btn justify-center py-4"
       >
         {state === "sending" ? "Sending…" : "Send to DigitalDen"}
       </button>

@@ -58,7 +58,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
         <label className="text-sm font-semibold">Condition<select name="condition" className={field + " mt-1.5"}><option value="">Any condition</option><option>Like new</option><option>Excellent</option><option>Good</option><option>Fair</option></select></label>
         <label className="text-sm font-semibold">Notes<input name="notes" placeholder="Storage, color, carrier..." className={field + " mt-1.5"} /></label>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <ContactConsent purpose="this device request" purposeEs="esta solicitud de dispositivo" /><button disabled={status === "sending"} className="rounded-full bg-black px-6 py-3 text-sm font-semibold text-white disabled:opacity-60">{status === "sending" ? "Sending..." : "Send request"}</button>
+          <ContactConsent purpose="this device request" purposeEs="esta solicitud de dispositivo" /><button disabled={status === "sending"} className="min-h-[44px] rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-700">{status === "sending" ? "Sending..." : "Send request"}</button>
           {message ? <p role="status" className={status === "error" ? "text-sm font-medium text-red-700" : "text-sm font-medium text-emerald-700"}>{message}</p> : null}
         </div>
       </form>
