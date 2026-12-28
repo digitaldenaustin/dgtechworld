@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Camera, ClipboardCheck, Banknote } from "lucide-react";
 import { TradeWizard } from "@/components/TradeWizard";
+import { InstantQuote } from "@/components/InstantQuote";
 import { StorefrontShell } from "@/components/StorefrontShell";
 import { T } from "@/components/Language";
 import type { StringKey } from "@/lib/i18n";
@@ -20,6 +21,7 @@ function SellContent() {
       <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
         <T k="sellHeading"/></h1>
       <p className="muted mt-4 text-lg leading-8"><T k="sellIntro"/></p>
+      <InstantQuote />
       <TradeWizard />
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         {STEPS.map(({ Icon, title, body }, i) => (
