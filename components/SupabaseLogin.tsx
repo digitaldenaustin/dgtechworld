@@ -38,7 +38,7 @@ export function SupabaseLogin() {
     <button disabled={busy} className="btn w-full" style={{minHeight:52}}>
       {busy?"Working…":"Sign in"}</button>
     <button type="button" onClick={forgotPassword} disabled={busy}
-      className="justify-self-center py-1 font-semibold text-[var(--brand)] disabled:opacity-60">
+      className="justify-self-center py-1 font-semibold text-[var(--brand)] disabled:text-[var(--text-2)]">
       Forgot password?</button>
     <p className="text-sm text-[var(--text-3)]">Only the owner account can access the dashboard.</p>
   </form>);

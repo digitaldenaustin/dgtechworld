@@ -106,7 +106,7 @@ export function InquiryForm({ productId, slug, title, price }:
       {state==="error" && <p className="rounded-xl bg-[var(--danger-soft)] p-3 text-sm font-semibold text-[var(--danger)]">
         {msg} <a className="underline" href={mailto}>digitaldenaustin@gmail.com</a></p>}
       <Exchange/>{kind==="pickup"&&<label className="flex gap-2 items-start text-sm"><input type="checkbox" required/>{lang==="es"?"Entiendo que la venta es final y acepto las reglas de intercambio.":"I understand the as-is sale terms and agree to the safe meetup rules."}</label>}<ContactConsent purpose="this inquiry" purposeEs="esta consulta" />
-      <button disabled={state==="sending"} className="btn w-full disabled:opacity-60"
+      <button disabled={state==="sending"} className="btn w-full"
         style={{minHeight:52,fontSize:16}}>
         {state==="sending" ? t("sending") : kind==="pickup" ? t("sendPickup") : t("sendInquiry")}</button>
     </form>);
