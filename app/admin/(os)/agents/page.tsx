@@ -22,11 +22,11 @@ type SyncState = {
   last_status: string | null; updated_at: string;
 };
 
-const AGENTS: Record<string, { name: string; role: string }> = {
-  prashanth: { name: "Prashanth", role: "Sales & marketing drafts" },
-  krishna: { name: "Krishna", role: "Purchasing & deal checks" },
-  pandu: { name: "Pandu", role: "Accounting & profit" },
-  system: { name: "System", role: "Sync & housekeeping" },
+const AGENTS: Record<string, { name: string; role: string; tag: string; icon: string; bg: string; ring: string; chip: string }> = {
+  prashanth: { name: "Prashanth", role: "Sales & marketing", tag: "Listings · Posts · Buyers", icon: "📣", bg: "linear-gradient(160deg,#fff1e6,#ffd9c2)", ring: "#f97316", chip: "#ffedd5" },
+  krishna: { name: "Krishna", role: "Purchasing", tag: "Deals · Max-buy · Inspect", icon: "🎧", bg: "linear-gradient(160deg,#e8f0fe,#c7dbfc)", ring: "#2563eb", chip: "#dbeafe" },
+  pandu: { name: "Pandu", role: "Operations & finance", tag: "Cash · Profit · Reports", icon: "🧮", bg: "linear-gradient(160deg,#e6f7f1,#bfe9d8)", ring: "#059669", chip: "#d1fae5" },
+  system: { name: "System", role: "Sync & housekeeping", tag: "", icon: "⚙️", bg: "#f3f4f6", ring: "#6b7280", chip: "#e5e7eb" },
 };
 const FILTERS = ["all", "needs_approval", "queued", "running", "done", "failed"] as const;
 const label = (s: string) => s.replaceAll("_", " ");
@@ -172,23 +172,42 @@ export default function AgentsPage() {
   };
 
   return <div className="grid gap-5">
-    <div>
-      <h1 className="text-2xl font-bold tracking-tight">Agents</h1>
-      <p className="muted mt-1">Prashanth (sales &amp; marketing), Krishna (purchasing) and Pandu (accounting)
-        draft advice on your Mac with local Qwen. Review here on your phone; approve or reject each draft.
-        Approval never auto-publishes, messages customers, changes prices, or spends money.</p>
-      <p className="muted mt-1 text-sm">{msg}</p>
-    </div>
+    <section className="overflow-hidden rounded-3xl p-5 text-white shadow-lg sm:p-7"
+      style={{ background: "linear-gradient(120deg,#0b1e5b,#123a9e 55%,#2563eb)" }}>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">DigitalDen · AI team</p>
+      <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Your three AI employees</h1>
+      <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">Prashanth sells, Krishna buys smart, Pandu watches the money —
+        drafting on your Mac with local Qwen. You approve; nothing publishes, messages, changes prices, or spends without you.</p>
+      <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{msg}</p>
+    </section>
 
-    <section className="card p-4 sm:p-5">
-      <h2 className="text-lg font-bold">Chat with your agents</h2>
-      <p className="muted mt-1 text-sm">One admin for everything. Pick an agent, ask anything.
-        Answers come from Qwen on your Mac — keep it awake. Advice only; nothing publishes or spends.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {["prashanth","krishna","pandu"].map((a) => (
-          <button key={a} onClick={() => setChatAgent(a)}
-            className={`btn btn-sm min-h-11 ${chatAgent === a ? "" : "btn-ghost"}`}>{AGENTS[a].name}</button>))}
+    <section aria-label="Your assistants">
+      <h2 className="mb-3 text-xl font-extrabold tracking-tight">Your assistants</h2>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {["prashanth","krishna","pandu"].map((a) => { const A = AGENTS[a]; const active = chatAgent === a; return (
+          <button key={a} onClick={() => setChatAgent(a)} aria-pressed={active}
+            className="overflow-hidden rounded-3xl bg-white text-left shadow-md transition hover:-translate-y-0.5 hover:shadow-xl"
+            style={{ outline: active ? `3px solid ${A.ring}` : "1px solid #e5e7eb" }}>
+            <div className="flex h-36 items-end justify-center" style={{ background: A.bg }}>
+              <span aria-hidden className="flex h-28 w-28 items-center justify-center rounded-full text-6xl shadow-inner"
+                style={{ background: "rgba(255,255,255,.75)" }}>{A.icon}</span>
+            </div>
+            <div className="p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-lg font-extrabold">{A.name}</span>
+                <span className="rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: A.chip }}>{active ? "Chatting" : "Chat"}</span>
+              </div>
+              <p className="muted text-sm">{A.role}</p>
+              <p className="mt-1 text-xs font-semibold" style={{ color: A.ring }}>{A.tag}</p>
+            </div>
+          </button>); })}
       </div>
+    </section>
+
+    <section className="card p-4 sm:p-5" style={{ borderTop: `4px solid ${AGENTS[chatAgent].ring}` }}>
+      <h2 className="text-lg font-bold">Chat with {AGENTS[chatAgent].name}</h2>
+      <p className="muted mt-1 text-sm">One admin for everything. Answers come from Qwen on your Mac — keep it awake.
+        Advice only; nothing publishes or spends.</p>
       <div className="mt-3 grid gap-3">
         {chatTasks.slice().reverse().map((t) => {
           const r = resultByTask.get(t.id);
