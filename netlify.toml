@@ -8,3 +8,8 @@ package = "@netlify/plugin-nextjs"
 [build.environment]
 NODE_VERSION = "22"
 # Deploy previews must set NEXT_PUBLIC_SUPABASE_URL to the development project and a publishable key only; next.config.ts intentionally fails preview builds pointed at live DB or with service-role keys.
+
+# Always-on cloud worker (docs/cloud-worker.md). Scheduled functions run
+# on the production deploy only; the function also exports this schedule.
+[functions."daily-brief"]
+schedule = "0 14 * * *"

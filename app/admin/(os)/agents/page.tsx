@@ -92,6 +92,40 @@ export default function AgentsPage() {
   }), [tasks, filter, resultByTask]);
   const pending = results.filter((r) => r.status === "needs_approval").length;
 
+  // Publish queue: publish-* / publish_* agent tasks awaiting a decision.
+  // Approving only queues the task for the Mac worker (status queued +
+  // payload flag); the browser never publishes anything itself.
+  const publishQueue = tasks.filter((t) => /^publish[-_]/.test(t.task_type));
+  const followups = tasks.filter((t) =>
+    t.task_type === "inquiry_followup" || t.task_type === "inquiry-follow-up");
+
+  const approvePublish = async (t: AgentTask) => {
+    const sb = supabaseConfigured() ? createClient() : null;
+    if (!sb) return;
+    setBusy(t.id);
+    const { data: auth } = await sb.auth.getUser();
+    const payload = { ...t.payload, approved_to_publish: true,
+      approved_at: new Date().toISOString(), approved_by: auth.user?.email ?? "admin",
+      executor: "mac" };
+    const { error } = await sb.from("agent_tasks" as never)
+      .update({ status: "queued", payload } as never).eq("id", t.id);
+    setBusy(null);
+    if (error) { setMsg(`Could not approve publish: ${error.message}`); return; }
+    setTasks((prev) => prev.map((x) => x.id === t.id ? { ...x, status: "queued", payload } : x));
+    setMsg("Approved to publish. Queued for your Mac worker — nothing was posted from this phone/browser.");
+  };
+  const rejectPublish = async (t: AgentTask) => {
+    const sb = supabaseConfigured() ? createClient() : null;
+    if (!sb) return;
+    setBusy(t.id);
+    const { error } = await sb.from("agent_tasks" as never)
+      .update({ status: "cancelled" } as never).eq("id", t.id);
+    setBusy(null);
+    if (error) { setMsg(`Could not reject publish: ${error.message}`); return; }
+    setTasks((prev) => prev.map((x) => x.id === t.id ? { ...x, status: "cancelled" } : x));
+    setMsg("Publish task cancelled. It will not be posted.");
+  };
+
   const decide = async (r: AgentResult, status: "approved" | "rejected") => {
     const sb = supabaseConfigured() ? createClient() : null;
     if (!sb) return;
@@ -137,6 +171,73 @@ export default function AgentsPage() {
             </li>)}
           </ul>}
       <button className="btn btn-ghost btn-sm mt-3 min-h-11" onClick={load}>Refresh</button>
+    </section>
+
+    <section className="card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Publish queue</h2>
+        <span className="chip">{publishQueue.filter((t) => t.status === "needs_approval").length} to approve</span>
+      </div>
+      <p className="muted mt-1 text-sm">Approve-to-publish queues the task for your Mac worker to post.
+        Nothing publishes from this phone/browser.</p>
+      {publishQueue.length === 0
+        ? <p className="muted mt-2 text-sm">No publish tasks queued. When Prashanth drafts a listing post
+            (task type publish-…), it will appear here for your approval.</p>
+        : <ul className="mt-3 grid gap-3">
+            {publishQueue.map((t) => {
+              const r = resultByTask.get(t.id);
+              const draft = r ? draftText(r.result ?? {}) : draftText(t.payload ?? {});
+              const approved = t.payload?.approved_to_publish === true;
+              return <li key={t.id} className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">{label(t.task_type)}</span>
+                  <span className="chip">{approved && t.status === "queued" ? "approved · waiting for Mac" : label(t.status)}</span>
+                </div>
+                <p className="muted text-sm">{when(t.created_at)}</p>
+                {draft && <pre className="muted whitespace-pre-wrap text-sm">{draft}</pre>}
+                {t.status === "needs_approval" && <div className="flex flex-wrap gap-2">
+                  <button className="btn min-h-11 flex-1 sm:flex-none" disabled={busy === t.id}
+                    onClick={() => approvePublish(t)}>Approve to publish</button>
+                  <button className="btn btn-ghost min-h-11 flex-1 sm:flex-none" disabled={busy === t.id}
+                    onClick={() => rejectPublish(t)}>Reject</button>
+                </div>}
+              </li>;
+            })}
+          </ul>}
+    </section>
+
+    <section className="card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Inquiry follow-up drafts</h2>
+        <span className="chip">{followups.length}</span>
+      </div>
+      {followups.length === 0
+        ? <p className="muted mt-2 text-sm">No follow-up drafts yet. The daily cloud worker queues
+            aging pickup/sell inquiries for Prashanth; drafts land here for approval before any
+            customer is contacted.</p>
+        : <ul className="mt-3 grid gap-3">
+            {followups.map((t) => {
+              const r = resultByTask.get(t.id);
+              const draft = r ? draftText(r.result ?? {}) : "";
+              return <li key={t.id} className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">{String(t.payload?.device ?? label(t.task_type))}</span>
+                  <span className="chip">{r ? label(r.status) : label(t.status)}</span>
+                </div>
+                <p className="muted text-sm">{String(t.payload?.source_table ?? "")} · {when(t.created_at)}
+                  {typeof t.payload?.age_hours === "number" ? ` · waiting ${t.payload.age_hours}h` : ""}</p>
+                {r?.summary && <p>{r.summary}</p>}
+                {draft && <pre className="muted whitespace-pre-wrap text-sm">{draft}</pre>}
+                {!r && <p className="muted text-sm">Waiting for Prashanth on the Mac to draft this reply.</p>}
+                {r?.status === "needs_approval" && <div className="flex flex-wrap gap-2">
+                  <button className="btn min-h-11 flex-1 sm:flex-none" disabled={busy === r.id}
+                    onClick={() => decide(r, "approved")}>Approve draft</button>
+                  <button className="btn btn-ghost min-h-11 flex-1 sm:flex-none" disabled={busy === r.id}
+                    onClick={() => decide(r, "rejected")}>Reject</button>
+                </div>}
+              </li>;
+            })}
+          </ul>}
     </section>
 
     <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
