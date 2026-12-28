@@ -213,7 +213,7 @@ textarea.input{min-height:auto}
 .dd-day-hero-photo img{width:100%;height:auto;aspect-ratio:1672/941;object-fit:contain;object-position:center;background:#e9ebee;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%);mask-image:linear-gradient(90deg,transparent 0,#000 9%)}
 @media(min-width:768px){
  .dd-day-hero-copy h1{font-size:clamp(40px,4.4vw,62px)}
- :lang(es) .dd-day-hero-copy h1{font-size:clamp(34px,3.7vw,52px)}
+ :lang(es) .dd-day-hero-copy h1{font-size:clamp(32px,3.4vw,46px)}
 }
 @media(max-width:767px){
  .dd-day-hero-photo{background:#e9ebee}
