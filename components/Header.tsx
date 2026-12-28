@@ -1,54 +1,58 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, HandCoins, MessageSquareText, Phone } from "lucide-react";
+import { Home, LayoutGrid, HandCoins, MessageSquareText, Phone, Search } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { LangToggle, useLang } from "@/components/Language";import { CONTACT, smsLink } from "@/lib/brand";
+import { LangToggle, useLang } from "@/components/Language";
+import { CONTACT, smsLink } from "@/lib/brand";
 
-const NAV = [
-  { href: "/inventory", key: "buyTech" },
-  { href: "/sell", key: "sellTech" },
-] as const;
 export function Header() {
   const path = usePathname();
   const { t, lang } = useLang();
   const current = (href: string) => path === href ? "page" as const : undefined;
+  const navLink = "whitespace-nowrap rounded-[10px] px-2.5 py-2 text-[15px] font-semibold text-[#101828] transition hover:bg-[#f1f2f4] aria-[current=page]:text-[#1d4ed8]";
   return (<>
-    <header className="sticky top-0 z-50 border-b border-white/10 text-white"
-      style={{ background: "linear-gradient(180deg,#11161f 0%,#0b0f16 100%)",
-        paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="container flex h-16 items-center justify-between gap-3">
-        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="DigitalDen home">
-          <span className="rounded-[12px] ring-1 ring-white/20"><Logo size={40} /></span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[17px] font-bold tracking-tight">DigitalDen</span>
-            <span className="hidden text-[11px] font-medium text-slate-400 lg:block">
-              {t("serving")}</span>
-          </span>
+    <header className="sticky top-0 z-50 border-b border-[#e8eaee] bg-white text-[#101828]"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="container flex min-h-16 items-center gap-3 py-2 lg:gap-5">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="DigitalDen home">
+          <Logo size={40} />
+          <span className="text-[19px] font-bold tracking-tight">DigitalDen</span>
         </Link>
-        <nav className="hidden items-center gap-0.5 min-[600px]:flex lg:gap-1" aria-label="Primary">
-          {NAV.map(n => (
-            <Link key={n.href} href={n.href} aria-current={current(n.href)}
-              className="rounded-[10px] px-2 py-2 text-sm min-[900px]:px-3.5 min-[900px]:text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white aria-[current=page]:text-white">
-              {t(n.key)}</Link>))}
-          <a href={CONTACT.tel} aria-label={`Call ${CONTACT.phoneDisplay}`}
-            className="rounded-[10px] px-3.5 py-2 text-[15px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">
-            <Phone size={16} className="inline lg:mr-1" aria-hidden /><span className="hidden lg:inline">{CONTACT.phoneDisplay}</span></a>
+        <form action="/inventory" role="search" className="hidden min-w-0 flex-1 items-center gap-2 rounded-xl bg-[#f4f5f7] px-3.5 md:flex md:max-w-md lg:max-w-lg">
+          <Search size={18} className="shrink-0 text-[#667085]" aria-hidden />
+          <input type="search" name="search" aria-label={t("search")}
+            placeholder={lang === "es" ? "Buscar teléfonos, laptops, consolas…" : "Search phones, laptops, consoles…"}
+            className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#667085]" />
+        </form>
+        <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+          <Link href="/inventory" aria-current={current("/inventory")} className={navLink}>{t("buyTech")}</Link>
+          <Link href="/sell" aria-current={current("/sell")} className={navLink}>{t("sellTech")}</Link>
+          <Link href="/request-device" aria-current={current("/request-device")} className={navLink}>
+            {lang === "es" ? "Solicitar un equipo" : "Request a device"}</Link>
         </nav>
-        <span className="flex shrink-0 items-center gap-2">
-          <LangToggle dark />
-          <a className="grid size-11 place-items-center min-[600px]:hidden" href={CONTACT.tel} aria-label={CONTACT.phoneDisplay}><Phone size={19}/></a>
-          <span className="hidden min-[1100px]:block"><Link href="/request-device" className="btn btn-sm" style={{ background:"#2563eb", color:"#fff" }}>
-            {t("requestDevice")}</Link></span>
+        <a href={CONTACT.tel} aria-label={`Call ${CONTACT.phoneDisplay}`}
+          className="ml-auto hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold hover:text-[#1d4ed8] min-[900px]:flex lg:ml-0">
+          <Phone size={16} aria-hidden />{CONTACT.phoneDisplay}</a>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5 lg:ml-0">
+          <a className="grid size-11 place-items-center min-[900px]:hidden" href={CONTACT.tel} aria-label={CONTACT.phoneDisplay}><Phone size={19} /></a>
+          <LangToggle />
         </span>
       </div>
+      <div className="container pb-2.5 md:hidden">
+        <form action="/inventory" role="search" className="flex items-center gap-2 rounded-xl bg-[#f4f5f7] px-3.5">
+          <Search size={18} className="shrink-0 text-[#667085]" aria-hidden />
+          <input type="search" name="search" aria-label={t("search")}
+            placeholder={lang === "es" ? "Buscar teléfonos, laptops, consolas…" : "Search phones, laptops, consoles…"}
+            className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#667085]" />
+        </form>
+      </div>
     </header>
-    {/* Mobile bottom navigation (storefront) */}
-    <nav className="bottom-nav grid grid-cols-4 text-slate-300 min-[600px]:hidden [&_a]:!text-slate-300 [&_a[aria-current=page]]:!text-white" style={{background:"rgba(11,15,22,.94)",borderTopColor:"rgba(255,255,255,.12)"}} aria-label="Mobile">
+    <nav className="bottom-nav grid grid-cols-4 min-[600px]:hidden" aria-label="Mobile">
       <Link href="/" aria-current={current("/")}><Home size={21} strokeWidth={2.1} />{t("home")}</Link>
       <Link href="/inventory" aria-current={current("/inventory")}><LayoutGrid size={21} strokeWidth={2.1} />{t("buyTech")}</Link>
       <Link href="/sell" aria-current={current("/sell")}><HandCoins size={21} strokeWidth={2.1} />{t("sellTech")}</Link>
-      <a href={smsLink(lang==="es"?"Hola, tengo una pregunta.":"Hi, I have a question.")}><MessageSquareText size={21} strokeWidth={2.1} />{lang==="es"?"Escríbenos":"Text Us"}</a>
+      <a href={smsLink(lang === "es" ? "Hola, tengo una pregunta." : "Hi, I have a question.")}><MessageSquareText size={21} strokeWidth={2.1} />{lang === "es" ? "Escríbenos" : "Text Us"}</a>
     </nav>
   </>);
 }
