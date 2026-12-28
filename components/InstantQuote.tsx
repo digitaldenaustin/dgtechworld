@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Banknote, ClipboardCheck, Copy, Check, MessageSquareText, Phone, Instagram, Facebook, Mail, ShieldCheck } from "lucide-react";
+import { Banknote, ClipboardCheck, Copy, Check, MessageSquareText, Phone, AtSign, Globe, Mail, ShieldCheck } from "lucide-react";
 import { useLang } from "./Language";
 
 /* Original, conservative DigitalDen buy ranges (Like New, unlocked, base
@@ -221,10 +221,10 @@ export function InstantQuote() {
             </a>
             <div className="grid gap-2.5 sm:grid-cols-2">
               <a href="https://instagram.com/shopdigitaldenatx" target="_blank" rel="noreferrer" className={`${contactBtn} bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white hover:opacity-90`}>
-                <Instagram size={18} /> @shopdigitaldenatx
+                <AtSign size={18} /> @shopdigitaldenatx
               </a>
               <a href="https://facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className={`${contactBtn} bg-[#1877f2] text-white hover:opacity-90`}>
-                <Facebook size={18} /> ShopDigitalDen
+                <Globe size={18} /> ShopDigitalDen
               </a>
             </div>
             <a href={`mailto:digitaldenaustin@gmail.com?subject=${encodeURIComponent("DigitalDen instant quote")}&body=${encodeURIComponent(quoteText)}`} className={`${contactBtn} border border-slate-600 text-white hover:bg-slate-800`}>
