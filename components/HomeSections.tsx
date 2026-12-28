@@ -3,7 +3,8 @@ import { BuyingNow } from "./Buyback";
 import { InstantQuote } from "./InstantQuote";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Banknote, Check, Mail, MapPin, Phone, Plus, Search, ShieldCheck, ShoppingBag } from "lucide-react";
+import { ArrowRight, Banknote, Check, Mail, MapPin, MessageSquareText, Phone, Plus, Search, ShieldCheck, ShoppingBag } from "lucide-react";
+import { FacebookIcon, InstagramIcon } from "./ContactIcons";
 import { ProductCard } from "./ProductCard";
 import { useLang } from "./Language";
 import { CATEGORY_TILES, HERO_IMG } from "@/lib/categoryPhotos";
@@ -204,18 +205,26 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
         <p className="muted mt-1.5 text-sm leading-6">
           {L("Fastest reply: call or text. You can also message us on Facebook or Instagram, or send an email.", "Respuesta más rápida: llamada o mensaje de texto. También puedes escribirnos por Facebook o Instagram, o por correo.")}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2.5">
-          <a href={CONTACT.tel} className="btn min-h-[44px] px-4">
-            <Phone size={16} aria-hidden /> {CONTACT.phoneDisplay}
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <a href={`sms:${CONTACT.phoneE164}`} aria-label={`Text DigitalDen ${CONTACT.phoneDisplay}`} className="btn min-h-[56px] justify-start px-4">
+            <MessageSquareText size={20} aria-hidden />
+            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">{L("Text message", "Mensaje de texto")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
           </a>
-          <a href={CONTACT.mailto} className="btn-ghost min-h-[44px] px-4">
-            <Mail size={16} aria-hidden /> {CONTACT.email}
+          <a href={CONTACT.tel} aria-label={`Call DigitalDen ${CONTACT.phoneDisplay}`} className="btn-ghost min-h-[56px] justify-start px-4">
+            <Phone size={20} aria-hidden />
+            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">{L("Call us", "Llámanos")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
           </a>
-          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className="btn-ghost min-h-[44px] px-4">
-            Facebook · ShopDigitalDen
+          <a href={CONTACT.mailto} aria-label={`Email DigitalDen ${CONTACT.email}`} className="btn-ghost min-h-[56px] justify-start px-4">
+            <Mail size={20} aria-hidden />
+            <span className="min-w-0 text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">{L("Email", "Correo")}</span><span className="block break-all">{CONTACT.email}</span></span>
           </a>
-          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" className="btn-ghost min-h-[44px] px-4">
-            Instagram · @shopdigitaldenatx
+          <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" aria-label="Message DigitalDen on Instagram @shopdigitaldenatx" className="btn-ghost min-h-[56px] justify-start px-4">
+            <span className="text-fuchsia-600"><InstagramIcon size={22} /></span>
+            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">Instagram</span><span className="block">@shopdigitaldenatx</span></span>
+          </a>
+          <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" aria-label="Message DigitalDen on Facebook ShopDigitalDen" className="btn-ghost min-h-[56px] justify-start px-4">
+            <span className="text-[#1877f2]"><FacebookIcon size={22} /></span>
+            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">Facebook</span><span className="block">ShopDigitalDen</span></span>
           </a>
         </div>
       </section>

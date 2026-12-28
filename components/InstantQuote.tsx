@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Banknote, ClipboardCheck, Copy, Check, MessageSquareText, Phone, AtSign, Globe, Mail, ShieldCheck } from "lucide-react";
+import { Banknote, ClipboardCheck, Copy, Check, MessageSquareText, Phone, Mail, ShieldCheck } from "lucide-react";
+import { FacebookIcon, InstagramIcon } from "./ContactIcons";
 import { useLang } from "./Language";
 
 /* Original, conservative DigitalDen buy ranges (Like New, unlocked, base
@@ -214,21 +215,21 @@ export function InstantQuote() {
               {copied ? t("Quote copied!", "¡Cotización copiada!") : t("Copy my quote", "Copiar mi cotización")}
             </button>
             <a href={`sms:+15125937387?&body=${encodeURIComponent(quoteText)}`} className={`${contactBtn} bg-blue-600 text-white hover:bg-blue-500`}>
-              <MessageSquareText size={18} /> {t("Text us", "Envíanos un texto")}: (512) 593-7387
+              <MessageSquareText size={20} /><span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">{t("Text message", "Mensaje de texto")}</span><span className="block">(512) 593-7387</span></span>
             </a>
             <a href="tel:+15125937387" className={`${contactBtn} bg-slate-800 text-white hover:bg-slate-700`}>
-              <Phone size={18} /> {t("Call", "Llamar")}: (512) 593-7387
+              <Phone size={20} /><span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">{t("Call us", "Llámanos")}</span><span className="block">(512) 593-7387</span></span>
             </a>
             <div className="grid gap-2.5 sm:grid-cols-2">
-              <a href="https://instagram.com/shopdigitaldenatx" target="_blank" rel="noreferrer" className={`${contactBtn} bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white hover:opacity-90`}>
-                <AtSign size={18} /> @shopdigitaldenatx
+              <a aria-label="Message DigitalDen on Instagram @shopdigitaldenatx" href="https://instagram.com/shopdigitaldenatx" target="_blank" rel="noreferrer" className={`${contactBtn} bg-gradient-to-r from-fuchsia-600 to-orange-500 text-white hover:opacity-90`}>
+                <InstagramIcon size={20} /><span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">Instagram</span><span className="block">@shopdigitaldenatx</span></span>
               </a>
-              <a href="https://facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className={`${contactBtn} bg-[#1877f2] text-white hover:opacity-90`}>
-                <Globe size={18} /> ShopDigitalDen
+              <a aria-label="Message DigitalDen on Facebook ShopDigitalDen" href="https://facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" className={`${contactBtn} bg-[#1877f2] text-white hover:opacity-90`}>
+                <FacebookIcon size={20} /><span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">Facebook</span><span className="block">ShopDigitalDen</span></span>
               </a>
             </div>
             <a href={`mailto:digitaldenaustin@gmail.com?subject=${encodeURIComponent("DigitalDen instant quote")}&body=${encodeURIComponent(quoteText)}`} className={`${contactBtn} border border-slate-600 text-white hover:bg-slate-800`}>
-              <Mail size={18} /> digitaldenaustin@gmail.com
+              <Mail size={20} /><span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">{t("Email", "Correo")}</span><span className="block break-all">digitaldenaustin@gmail.com</span></span>
             </a>
           </div>
           <p className="mt-3 text-center text-[13px] text-slate-400">
