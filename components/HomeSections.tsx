@@ -44,7 +44,7 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
             <MapPin size={15} className="text-[#1d4ed8]" aria-hidden />
             {L("Austin, TX · 60-mile service area", "Austin, TX · área de servicio de 60 millas")}
           </p>
-          <h1>{L("Buy smarter.", "Compra mejor.")}<br />{L("Sell easier.", "Vende más fácil.")}</h1>
+          <h1><span>{L("Buy smarter.", "Compra mejor.")}</span><span>{L("Sell easier.", "Vende más fácil.")}</span></h1>
           <p className="dd-day-hero-sub">
             {L("Shop tested tech or get a cash estimate for your device. Meet locally by appointment.",
                "Compra equipo probado o recibe una estimación en efectivo por tu equipo. Encuentro local con cita.")}
