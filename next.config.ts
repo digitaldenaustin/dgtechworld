@@ -5,10 +5,10 @@ const preview = process.env.VERCEL_ENV === "preview" ||
   ["deploy-preview", "branch-deploy"].includes(process.env.CONTEXT ?? "");
 
 // Netlify preview contexts set server-only vars to the exact placeholder
-// "disabled" so production values cannot be inherited. Allow only that
+// "zz-preview-off-2026" so production values cannot be inherited. Allow only that
 // placeholder (or empty); any real-looking value still blocks the preview.
 const placeholder = (value: string | undefined) =>
-  value === undefined || value === "" || value === "disabled";
+  value === undefined || value === "" || value === "zz-preview-off-2026";
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const realServiceRoleKey = !placeholder(serviceRoleKey) &&
   ((serviceRoleKey?.length ?? 0) > 20 || /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(serviceRoleKey ?? ""));
