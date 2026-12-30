@@ -10,7 +10,8 @@ export function usePrices() {
     let live = true;
     (async () => {
       try {
-        const r = await db()?.rpc("trade_prices");
+        let r = await db()?.rpc("trade_prices");
+        if (r?.error) r = await db()?.rpc("trade_prices"); // one retry
         if (!live) return;
         if (!r || r.error) throw r?.error ?? Error("offline");
         setPrices(r.data as Price[]);

@@ -179,11 +179,16 @@ Deno.serve(async (req) => {
       } catch {
         return "log_error";
       }
-      let status = "sent";
-      try {
-        await fn();
-      } catch {
-        status = "failed";
+      let status = "failed";
+      // Gmail and Telegram refuse some messages in a burst, so try three times.
+      for (let i = 0; i < 3 && status !== "sent"; i++) {
+        if (i) await new Promise((ok) => setTimeout(ok, i * 3000 + Math.random() * 3000));
+        try {
+          await fn();
+          status = "sent";
+        } catch (e) {
+          console.error("attempt", i + 1, channel, String(e).slice(0, 160));
+        }
       }
       try {
         await mark(channel, status);
@@ -295,7 +300,11 @@ Deno.serve(async (req) => {
             }
           })
         : "skipped";
-    const results = await Promise.all([email, telegram, customerEmail]);
+    const work = Promise.all([email, telegram, customerEmail]);
+    // Keep retrying even if the database webhook stops waiting for an answer.
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil(work);
+    const results = await work;
     console.log("notify", table, r.id, ...results);
     return Response.json({ id: r.id, results });
   } catch {

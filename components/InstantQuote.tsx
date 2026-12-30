@@ -42,9 +42,11 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const { lang } = useLang();
   const es = lang === "es";
   const t = (en: string, sp: string) => (es ? sp : en);
-  const { prices } = usePrices();
+  const { prices, status: priced } = usePrices();
   const [list, setList] = useState<Option[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "offline">("loading");
+  const [listed, setStatus] = useState<"loading" | "ready" | "offline">("loading");
+  // Wait for prices too, so a priced phone never flashes "decided in person".
+  const status = listed === "ready" && priced === "loading" ? "loading" : listed;
   const [type, setType] = useState<TypeKey>(initial);
   const [modelId, setModelId] = useState("");
   const [other, setOther] = useState("");
@@ -84,10 +86,10 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const info = TYPES.find((x) => x.key === type)!;
   const models = useMemo(
     () =>
-      list
+      (status === "ready" ? list : [])
         .filter((x) => x.category === info.category && (type !== "PS5" || /ps5|playstation 5/i.test(x.model)))
         .sort(newestFirst),
-    [list, info.category, type],
+    [list, status, info.category, type],
   );
   const choice = models.find((x) => x.id === modelId);
   const typed = type === "Other" || modelId === OTHER || status === "offline" || (status === "ready" && !models.length);
