@@ -1,6 +1,6 @@
 import { StorefrontShell } from "@/components/StorefrontShell";
 export const metadata = {
-  title: "Terms of Service — DigitalDen Austin",
+  title: "Terms of Service",
   description: "DigitalDen Austin terms: local cash buy/resell of used electronics, inspection before purchase, firm prices, service-area by appointment.",
   alternates: { canonical: "/terms" },
 };

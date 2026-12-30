@@ -1,41 +1,30 @@
 import type { Metadata } from "next";
-import { Camera, ClipboardCheck, Banknote } from "lucide-react";
-import { TradeWizard } from "@/components/TradeWizard";
 import { InstantQuote } from "@/components/InstantQuote";
+import { SellerFaq } from "@/components/IPhonePrices";
 import { StorefrontShell } from "@/components/StorefrontShell";
 import { T } from "@/components/Language";
 import type { StringKey } from "@/lib/i18n";
 export const metadata: Metadata = {
-  title: "Sell Your Device — Serving Austin and Surrounding Communities",
-  description: "Sell your iPhone, PS5, MacBook, camera or electronics locally. Serving Austin and surrounding communities within 60 miles, including Cedar Park, Hutto, Bastrop, Temple and Dripping Springs. Send model, condition and photos for a straightforward local offer.",
+  title: "Sell Your Device for Cash in Austin",
+  description: "See what your iPhone is worth in a minute, or ask for an offer on a PS5, MacBook, Samsung, camera or other electronics. Serving Austin and surrounding communities within 60 miles, including Cedar Park, Hutto, Bastrop, Temple and Dripping Springs. Cash in person.",
   alternates: { canonical: "/sell" } };
-const STEPS: {Icon:typeof Camera; title:StringKey; body:StringKey}[] = [
-  { Icon: Camera, title: "step1", body: "step1Body" },
-  { Icon: ClipboardCheck, title: "step2", body: "step2Body" },
-  { Icon: Banknote, title: "step3", body: "step3Body" },
+const STEPS: { title: StringKey; body: StringKey }[] = [
+  { title: "step1", body: "step1Body" },
+  { title: "step2", body: "step2Body" },
+  { title: "step3", body: "step3Body" },
 ];
-function SellContent() {
-  return (<div className="container py-10 md:py-14">
-    <div className="mx-auto max-w-3xl">
-      <p className="eyebrow"><T k="sellEyebrow"/></p>
-      <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
-        <T k="sellHeading"/></h1>
-      <p className="muted mt-4 text-lg leading-8"><T k="sellIntro"/></p>
-      <InstantQuote />
-      <TradeWizard />
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        {STEPS.map(({ Icon, title, body }, i) => (
-          <div key={title} className="card p-5">
-            <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-[var(--brand-soft)] text-[var(--brand)]">
-              <Icon size={20} strokeWidth={2} /></span>
-            <h2 className="mt-3.5 font-semibold tracking-tight">{i + 1}. <T k={title}/></h2>
-            <p className="muted mt-1 text-sm leading-6"><T k={body}/></p>
-          </div>))}
-      </div>
-
-    </div></div>);
-}
-
 export default function SellPage() {
-  return (<StorefrontShell><SellContent /></StorefrontShell>);
+  return (<StorefrontShell><div className="container py-8 md:py-12">
+    <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl"><T k="sellHeading" /></h1>
+    <p className="muted mt-3 text-[17px] leading-7"><T k="sellIntro" /></p>
+    <InstantQuote />
+    <div className="mt-12 grid gap-5 sm:grid-cols-3">
+      {STEPS.map(({ title, body }) => (
+        <div key={title} className="border-t-[3px] border-[#101828] pt-3.5">
+          <h2 className="text-[17px] font-bold"><T k={title} /></h2>
+          <p className="muted mt-1"><T k={body} /></p>
+        </div>))}
+    </div>
+    <SellerFaq />
+  </div></StorefrontShell>);
 }

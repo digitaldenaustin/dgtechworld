@@ -30,6 +30,10 @@ export function Header() {
           <Link href="/sell" aria-current={current("/sell")} className={navLink}>{t("sellTech")}</Link>
           <Link href="/request-device" aria-current={current("/request-device")} className={navLink}>
             {lang === "es" ? "Solicitar un equipo" : "Request a device"}</Link>
+          <Link href="/sell/iphone-austin" aria-current={current("/sell/iphone-austin")} className={navLink + " hidden xl:block"}>
+            {lang === "es" ? "Precios iPhone" : "iPhone prices"}</Link>
+          <Link href="/contact" aria-current={current("/contact")} className={navLink + " hidden xl:block"}>
+            {lang === "es" ? "Contacto" : "Contact"}</Link>
         </nav>
         <a href={CONTACT.tel} aria-label={`Call ${CONTACT.phoneDisplay}`}
           className="ml-auto hidden shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-semibold hover:text-[#1d4ed8] min-[900px]:flex lg:ml-0">

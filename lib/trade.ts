@@ -76,7 +76,7 @@ export const mayQuote = (item: Option | undefined, a: Answers) =>
   a.working === "yes" &&
   a.owned === "yes" &&
   a.damage === "no" &&
-  ["Fair", "Good", "Excellent", "Premium"].includes(a.grade) &&
+  ["Good", "Excellent", "Premium"].includes(a.grade) &&
   (item.kind !== "Phone" || (a.back === "no" && a.unlocked === "yes")) &&
   (!item.sizes.length || item.sizes.includes(a.size));
 export const norm = (s: string) =>
@@ -102,9 +102,9 @@ export function describe(t: Request) {
   const a = t.answers;
   const flags = [
     a.back === "yes"
-      ? "Broken back glass"
+      ? "Cracks reported"
       : a.back === "unsure"
-        ? "Back glass unknown"
+        ? "Cracks unknown"
         : "",
     a.damage === "yes"
       ? "Damage reported"

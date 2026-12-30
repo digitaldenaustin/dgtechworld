@@ -30,6 +30,8 @@ export function Footer() {
           <Link href="/privacy" className="hover:text-[var(--brand)]">{lang==="es"?"Privacidad":"Privacy"}</Link>
           <Link href="/sell" className="hover:text-[var(--brand)]">{t("sellTech")}</Link>
           <Link href="/inventory?category=Phones" className="hover:text-[var(--brand)]">{cat("Phones")}</Link>
+          <Link href="/sell/iphone-austin" className="hover:text-[var(--brand)]">{lang==="es"?"Precios iPhone":"iPhone prices"}</Link>
+          <Link href="/contact" className="hover:text-[var(--brand)]">{lang==="es"?"Contacto":"Contact"}</Link>
           <Link href="/inventory?category=Gaming" className="hover:text-[var(--brand)]">{cat("Gaming")}</Link>
         </nav>
         <div className="grid content-start gap-2.5 text-[15px]">
@@ -46,7 +48,7 @@ export function Footer() {
       <div className="container border-t border-[var(--line)] py-6">
         <p className="faint text-sm leading-6">
           <span className="font-semibold text-[var(--text-2)]">{t("serviceArea")}:</span>{" "}
-          {SERVICE_AREA_LIST} and surrounding areas, within a 60-mile radius of Austin.</p>
+          {SERVICE_AREA_LIST}{lang==="es"?" y zonas cercanas, a 60 millas de Austin.":" and surrounding areas, within a 60-mile radius of Austin."}</p>
       </div>
     </footer>);
 }

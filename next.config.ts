@@ -24,6 +24,13 @@ if (preview && (process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") !==
 }
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      // One iPhone price page per language instead of two competing ones.
+      { source: "/used-electronics/sell-iphone-austin", destination: "/sell/iphone-austin", permanent: true },
+      { source: "/contact.html", destination: "/contact", permanent: true },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }]

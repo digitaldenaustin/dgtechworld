@@ -22,7 +22,7 @@ for(const category of categories){
 assert.equal(n,397)
 assert.equal(catalog.iPhones.models.length,26)
 assert(!mayQuote(undefined,a))
-assert.match(describe({answers:{...a,back:'yes'}}).defects,/Broken back/)
+assert.match(describe({answers:{...a,back:'yes'}}).defects,/Cracks reported/)
 assert(validPair(null,null))
 assert(!validPair(null,100))
 assert(!validPair(101,100))

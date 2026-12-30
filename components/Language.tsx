@@ -6,11 +6,11 @@ const Ctx = createContext<{lang:Lang; setLang:(l:Lang)=>void; t:(k:StringKey)=>s
   { lang:"en", setLang:()=>{}, t:k=>STRINGS.en[k], cat:c=>c });
 export const useLang = () => useContext(Ctx);
 /** Storefront-only EN/ES. Persists in localStorage; admin stays English. */
-export function LanguageProvider({ children }:{children:React.ReactNode}) {
+export function LanguageProvider({ children, initial }:{children:React.ReactNode; initial?:Lang}) {
   useEffect(()=>{ currentChannel(); },[]);
-  const [lang,setLangState] = useState<Lang>("en");
-  useEffect(()=>{ try { const saved = localStorage.getItem("dda-lang");
-    if (saved==="es"||saved==="en") setLangState(saved); } catch {} },[]);
+  const [lang,setLangState] = useState<Lang>(initial ?? "en");
+  useEffect(()=>{ if(initial) return; try { const saved = localStorage.getItem("dda-lang");
+    if (saved==="es"||saved==="en") setLangState(saved); } catch {} },[initial]);
   useEffect(()=>{ document.documentElement.lang = lang; },[lang]);
   const setLang = (l:Lang) => { setLangState(l);
     try { localStorage.setItem("dda-lang",l); } catch {} };

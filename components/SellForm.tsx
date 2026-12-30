@@ -1,5 +1,4 @@
 "use client";
-import { Exchange } from "./Exchange";
 import { describe, type Request } from "@/lib/trade";
 import { sourceLabel } from "@/lib/acquisition";
 import { useState } from "react";
@@ -11,6 +10,7 @@ import { useLang } from "./Language";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 export function SellForm({ trade }: { trade: Request }) {
   const { t, lang } = useLang();
+  const L = (en: string, sp: string) => (lang === "es" ? sp : en);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
   );
@@ -46,35 +46,30 @@ export function SellForm({ trade }: { trade: Request }) {
       asking_price_cents: null,
       status: "new",
     };
-    if (!trade.id && !String(f.get("details") || "").trim()) {
-      setState("error");
-      setMsg("Please include a message.");
-      return;
-    }
     if (
       !payload.model ||
       !payload.customer_name ||
       !validContact(payload.customer_email, payload.customer_phone)
     ) {
       setState("error");
-      setMsg("Enter your name, exact model and a valid email or phone.");
+      setMsg(L("Enter your name and a valid email or phone.", "Escribe tu nombre y un correo o teléfono válido."));
       return;
     }
     if (String(f.get("website") || "")) {
       setState("done");
-      setMsg("Submission received.");
+      setMsg(L("Submission received.", "Datos recibidos."));
       return;
     }
     if (Date.now() - startedAt < 3000) {
       setState("error");
-      setMsg("Please take a moment to review, then submit again.");
+      setMsg(L("Please take a moment to review, then submit again.", "Revisa tus datos un momento y vuelve a enviar."));
       return;
     }
     try {
       const last = Number(localStorage.getItem("dda-sell-last") || 0);
       if (Date.now() - last < 60000) {
         setState("error");
-        setMsg("Please wait a minute between submissions, or email us.");
+        setMsg(L("Please wait a minute between submissions, or text us.", "Espera un minuto entre envíos, o mándanos un mensaje."));
         return;
       }
     } catch {}
@@ -87,7 +82,7 @@ export function SellForm({ trade }: { trade: Request }) {
     ];
     if (photos.length > 6) {
       setState("error");
-      setMsg("Maximum 6 photos.");
+      setMsg(L("Maximum 6 photos.", "Máximo 6 fotos."));
       return;
     }
     for (const file of photos) {
@@ -96,12 +91,12 @@ export function SellForm({ trade }: { trade: Request }) {
         !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)
       ) {
         setState("error");
-        setMsg(`"${file.name}" is not a supported image (JPG/PNG/WebP/HEIC).`);
+        setMsg(L(`"${file.name}" is not a supported image (JPG/PNG/WebP/HEIC).`, `"${file.name}" no es una imagen compatible (JPG/PNG/WebP/HEIC).`));
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
         setState("error");
-        setMsg(`"${file.name}" is over 5MB. Please use a smaller photo.`);
+        setMsg(L(`"${file.name}" is over 5MB. Please use a smaller photo.`, `"${file.name}" pesa más de 5 MB. Usa una foto más pequeña.`));
         return;
       }
     }
@@ -122,7 +117,7 @@ export function SellForm({ trade }: { trade: Request }) {
               .upload(path, file, { contentType: file.type || undefined });
             if (upErr) {
               setState("error");
-              setMsg(`Photo upload failed. Try a smaller photo or email us.`);
+              setMsg(L("Photo upload failed. Try a smaller photo or text us.", "No se pudo subir la foto. Prueba una más pequeña o mándanos un mensaje."));
               return;
             }
             photoPaths.push(path);
@@ -161,26 +156,22 @@ export function SellForm({ trade }: { trade: Request }) {
   return (
     <form
       onSubmit={onSubmit}
-      className="card mt-9 grid gap-4 min-w-0 p-4 md:p-8"
+      className="mt-4 grid gap-4 min-w-0"
     >
-      <h3 className="text-xl font-bold">Send details for review</h3>
+      <h3 className="text-xl font-bold">{L("Send details for review", "Envía los detalles")}</h3>
       <label className="grid gap-1">
-        <span className="label">Message for DigitalDen</span>
+        <span className="label">{L("Message for DigitalDen", "Mensaje para DigitalDen")}</span>
         <textarea
           className="input"
           rows={3}
           name="details"
           maxLength={1100}
-          required={!trade.id}
-          placeholder="Tell us about your item, damage, accessories or repairs…"
+          placeholder={L("Anything else we should know?", "¿Algo más que debamos saber?")}
         />
       </label>
-      <p className="muted text-sm">
-        Show the front, back, accessories and any damage. Hide personal details
-        and serial numbers.
-      </p>
+      <p className="muted text-sm">{L("Show the front, back, accessories and any damage. Hide personal details and serial numbers.", "Muestra el frente, la parte trasera, los accesorios y cualquier daño. Oculta datos personales y números de serie.")}</p>
       <label className="grid gap-1">
-        <span className="label">Photos</span>
+        <span className="label">{L("Photos", "Fotos")}</span>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -195,10 +186,7 @@ export function SellForm({ trade }: { trade: Request }) {
             {photos.map((f) => f.name).join(", ")}
           </span>
         )}
-        <span className="text-xs text-[var(--text-3)]">
-          Up to 6 photos, 5MB each. Photos are stored privately and only seen by
-          DigitalDen.
-        </span>
+        <span className="text-xs text-[var(--text-3)]">{L("Up to 6 photos, 5MB each. Photos are stored privately and only seen by DigitalDen.", "Hasta 6 fotos de 5 MB cada una. Se guardan en privado y solo las ve DigitalDen.")}</span>
       </label>
       <details className="rounded-2xl border border-[var(--border)] p-4">
         <summary className="cursor-pointer font-semibold">
@@ -206,17 +194,15 @@ export function SellForm({ trade }: { trade: Request }) {
         </summary>
         <div className="mt-4 grid gap-4">
           <label className="grid gap-1">
-            <span className="label">What is included</span>
+            <span className="label">{L("What is included", "Qué incluye")}</span>
             <input
               name="included"
               className="input"
-              placeholder="Box, charger, controller…"
+              placeholder={L("Box, charger, controller…", "Caja, cargador, control…")}
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label>
-              Pickup ZIP (optional)
-              <input
+            <label>{L("Pickup ZIP (optional)", "Código postal (opcional)")}<input
                 name="zip"
                 pattern="[0-9]{5}"
                 maxLength={5}
@@ -224,12 +210,10 @@ export function SellForm({ trade }: { trade: Request }) {
                 className="input"
               />
             </label>
-            <label>
-              When can you meet? (optional)
-              <input
+            <label>{L("When can you meet? (optional)", "¿Cuándo puedes vernos? (opcional)")}<input
                 name="availability"
                 maxLength={100}
-                placeholder="Saturday afternoon"
+                placeholder={L("Saturday afternoon", "Sábado por la tarde")}
                 className="input"
               />
             </label>
@@ -244,9 +228,9 @@ export function SellForm({ trade }: { trade: Request }) {
           />
         </div>
       </details>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4">
         <label className="grid gap-1">
-          <span className="label">Your name *</span>
+          <span className="label">{L("Your name *", "Tu nombre *")}</span>
           <input
             name="customer_name"
             maxLength={120}
@@ -256,7 +240,7 @@ export function SellForm({ trade }: { trade: Request }) {
           />
         </label>
         <label className="grid gap-1">
-          <span className="label">Email (or use phone below)</span>
+          <span className="label">{L("Email (or use phone below)", "Correo (o usa el teléfono)")}</span>
           <input
             name="customer_email"
             maxLength={200}
@@ -266,7 +250,7 @@ export function SellForm({ trade }: { trade: Request }) {
           />
         </label>
         <label className="grid gap-1">
-          <span className="label">Phone (or use email above)</span>
+          <span className="label">{L("Phone (or use email above)", "Teléfono (o usa el correo)")}</span>
           <input
             name="customer_phone"
             maxLength={40}
@@ -279,7 +263,6 @@ export function SellForm({ trade }: { trade: Request }) {
       {state === "error" && (
         <p className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{msg}</p>
       )}
-      <Exchange seller />
       <label className="flex gap-2 text-sm">
         <input
           type="checkbox"
@@ -287,9 +270,10 @@ export function SellForm({ trade }: { trade: Request }) {
           name="ownership"
           className="shrink-0 self-start mt-1"
         />
-        {lang === "es"
-          ? "Soy el propietario, está pagado y acepto las reglas de intercambio."
-          : "I own this item outright, have disclosed known defects and agree to the exchange rules."}
+        <span>
+          {L("It is mine, paid off, I shared any known defects, and I agree to the ", "Es mío, está pagado, informé los defectos conocidos y acepto los ")}
+          <a href="/safety" target="_blank" rel="noopener" className="underline">{L("terms", "términos")}</a>.
+        </span>
       </label>
       <ContactConsent
         purpose="selling your device"
@@ -299,10 +283,9 @@ export function SellForm({ trade }: { trade: Request }) {
         disabled={state === "sending"}
         className="btn justify-center py-4"
       >
-        {state === "sending" ? "Sending…" : "Send to DigitalDen"}
+        {state === "sending" ? L("Sending…", "Enviando…") : L("Send to DigitalDen", "Enviar a DigitalDen")}
       </button>
-      <p className="text-center text-sm text-[var(--text-3)]">
-        Prefer email?{" "}
+      <p className="text-center text-sm text-[var(--text-3)]">{L("Prefer email?", "¿Prefieres correo?")}{" "}
         <a className="font-bold text-[var(--brand)]" href={mailto}>
           digitaldenaustin@gmail.com
         </a>

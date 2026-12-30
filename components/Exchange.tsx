@@ -19,8 +19,8 @@ export function Exchange({
     ? "El rango es orientativo. Tras inspección podemos corregirlo o rechazar la compra. Solo aceptamos bienes propios, pagados y sin bloqueos de cuenta."
     : "Estimates may change after inspection. We can correct an error or decline a purchase. You must own the device outright and clear account locks before payment.";
   const safe = es
-    ? "Solo efectivo en persona en un sitio público acordado y con personal. Sin anticipos, envíos, enlaces de pago ni códigos."
-    : "Cash in person at an agreed, staffed public location only. No deposits, deliveries, payment links or verification codes.";
+    ? "Acordamos por mensaje un lugar cómodo y seguro. Pago en efectivo y en persona, sin nada por adelantado."
+    : "We agree on a convenient, safe place by text. Cash in person, with nothing to pay ahead.";
   if (!full)
     return (
       <aside className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 p-4 text-sm leading-6">
@@ -37,8 +37,8 @@ export function Exchange({
           className="underline font-semibold"
         >
           {es
-            ? "Reglas y prevención de estafas"
-            : "Exchange rules & scam prevention"}{" "}
+            ? "Cómo son los intercambios"
+            : "How exchanges work"}{" "}
           ↗
         </a>
       </aside>
@@ -53,11 +53,11 @@ export function Exchange({
         [
           "Lugar y pago",
           safe +
-            " Solo de día en una zona policial de intercambio con personal o dentro de un banco o tienda de telefonía abiertos con permiso. Nunca en domicilios ni vehículos. Cuenta y verifica el efectivo antes de entregar el artículo.",
+            " Las zonas de intercambio de la policía y los lugares públicos concurridos funcionan bien, sobre todo de día. Cuenta el efectivo antes de entregar el artículo.",
         ],
         [
-          "Si algo parece sospechoso",
-          "Rechaza cheques, capturas de pago, sobrepagos, reembolsos a terceros, tarjetas regalo, mensajeros y cambios de lugar de última hora. No escanees códigos QR ni compartas claves, códigos de acceso o documentos. Si te presionan, cancela.",
+          "Sencillo y seguro",
+          "Solo pagamos y cobramos en efectivo y en persona. Nunca pedimos contraseñas, códigos, tarjetas de regalo ni pagos por adelantado. Puedes parar en cualquier momento. Si recibes un mensaje inesperado en nuestro nombre, llama o escribe al (512) 593-7387.",
         ],
         [
           "Propiedad y privacidad",
@@ -78,11 +78,11 @@ export function Exchange({
         [
           "Meet and pay safely",
           safe +
-            " Daylight only. Use a staffed police exchange area or meet inside an open bank or carrier store with permission. No homes, vehicles or last-minute location changes. Count and verify cash before releasing the device.",
+            " Police exchange zones and busy public places work well, especially in daylight. Count the cash before handing over the device.",
         ],
         [
-          "Walk away from pressure",
-          "Reject checks, payment screenshots, overpayments, requests to refund a third party, gift cards and couriers. Never scan a stranger’s QR code, install remote access software or share passwords, one-time codes or identity documents. Stop if anything feels wrong. Verify unexpected requests directly at (512) 593-7387.",
+          "Keeping it simple and safe",
+          "We only pay and take cash in person. We never ask for passwords, one-time codes, gift cards or payment ahead. You can stop at any time. If you get an unexpected message in our name, call or text (512) 593-7387.",
         ],
         [
           "Ownership and privacy",

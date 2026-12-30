@@ -13,12 +13,18 @@ Deno.serve(async (req) => {
     const r = { ...p.record };
     if (
       p.type !== "INSERT" ||
-      !["device_requests", "sell_submissions", "pickup_requests"].includes(
-        table,
-      ) ||
+      ![
+        "device_requests",
+        "sell_submissions",
+        "pickup_requests",
+        "site_events",
+      ].includes(table) ||
       !/^[a-f0-9-]{36}$/i.test(r.id)
     )
       return new Response("ignored", { status: 400 });
+    // Website activity: a finished quote or a contact tap, with no contact details.
+    const activity = table === "site_events";
+    if (activity) r.message = r.summary;
     if (table === "device_requests") {
       r.model = r.wanted;
       r.details = r.notes;
@@ -36,8 +42,15 @@ Deno.serve(async (req) => {
       (table === "device_requests" && r.consent === true);
     const NL = String.fromCharCode(10);
     const firstLine = String(r.message ?? "").split(NL)[0];
-    const nType =
-      table === "device_requests"
+    const nType = activity
+      ? ({
+          quote: "Quote finished",
+          text: "Text button tapped",
+          call: "Call button tapped",
+          email: "Email button tapped",
+          social: "Instagram/Facebook button tapped",
+        }[r.kind as string] ?? "Website activity")
+      : table === "device_requests"
         ? "Device request"
         : table === "sell_submissions"
           ? "Sell Your Tech"
@@ -83,8 +96,9 @@ Deno.serve(async (req) => {
       : Array.isArray(r.photos)
         ? r.photos.length
         : Number(r.photo_count ?? 0) || 0;
-    const adminUrl =
-      table === "device_requests"
+    const adminUrl = activity
+      ? "https://dgtechworld.com/admin/traffic"
+      : table === "device_requests"
         ? "https://dgtechworld.com/admin/tools"
         : `https://dgtechworld.com/admin/marketing#inquiry-${r.id}`;
     const phoneDigits = nPhone.replace(/[^0-9]/g, "");
@@ -104,7 +118,11 @@ Deno.serve(async (req) => {
       nPrice ? `Price: ${nPrice}` : "",
       nMessage ? `Message: ${nMessage}` : "",
       nPickup ? `Pickup time: ${nPickup}` : "",
-      `Photos: ${nPhotos}`,
+      activity ? `Came from: ${r.source}` : `Photos: ${nPhotos}`,
+      activity ? `Language: ${r.lang === "es" ? "Spanish" : "English"}` : "",
+      activity && r.kind !== "quote"
+        ? "A tap does not mean a message was sent. Check your phone."
+        : "",
       `Admin: ${adminUrl}`,
     ]
       .filter(Boolean)
@@ -226,7 +244,7 @@ Deno.serve(async (req) => {
                       ],
                     ]
                   : []),
-                [{ text: "View Inquiry", url: adminUrl }],
+                [{ text: activity ? "View activity" : "View Inquiry", url: adminUrl }],
               ],
             },
           }),
@@ -266,7 +284,7 @@ Deno.serve(async (req) => {
                     " request.",
                   "Reference: " + r.id,
                   "We review requests individually. This receipt does not confirm an appointment, price, reservation or purchase.",
-                  "Meet only at a staffed public location. No deposits, shipping or verification codes. Questions? Call or text (512) 593-7387.",
+                  "We will agree on a convenient, safe place by text. There is nothing to pay ahead. Questions? Call or text (512) 593-7387.",
                   "If you did not submit this request, no action is required.",
                 ].join(NL),
               });

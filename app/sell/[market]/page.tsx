@@ -1,8 +1,15 @@
 import { markets } from "@/lib/sellMarkets";
 import { StorefrontShell } from "@/components/StorefrontShell";
-import { TradeWizard } from "@/components/TradeWizard";
+import { InstantQuote } from "@/components/InstantQuote";
+import { IPhonePrices, SellerFaq } from "@/components/IPhonePrices";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+const startWith = {
+  "samsung-austin": "Samsung",
+  "macbook-austin": "MacBook",
+  "ps5-austin": "PS5",
+  "gaming-laptop-austin": "Other",
+} as const;
 type Props = { params: Promise<{ market: string }> };
 async function guide({ params }: Props) {
   const { market } = await params;
@@ -18,20 +25,26 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Page(props: Props) {
   const m = await guide(props);
+  if (m.slug === "iphone-austin")
+    return (
+      <StorefrontShell>
+        <div className="container py-8 md:py-12">
+          <IPhonePrices />
+          <SellerFaq />
+        </div>
+      </StorefrontShell>
+    );
   return (
     <StorefrontShell>
       <div className="container py-10">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           <Link href="/sell" className="eyebrow">
             ← Sell your tech
           </Link>
           <h1 className="text-4xl font-bold tracking-tight mt-4">{m.title}</h1>
           <p className="my-4 leading-7">{m.first}</p>
           <p className="muted leading-7">{m.second}</p>
-          <p className="mt-4 font-semibold">
-            Final offers depend on inspection. No commitment to sell.
-          </p>
-          <TradeWizard market={m.slug} />
+          <InstantQuote initial={startWith[m.slug as keyof typeof startWith] ?? "iPhone"} />
           <nav
             aria-label="More seller guides"
             className="grid gap-3 mt-8 text-sm underline"
