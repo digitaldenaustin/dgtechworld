@@ -17,6 +17,7 @@ const NAV = [
   { href: "/admin/tools", label: "Phase 3 Tools", Icon: Wrench },
   { href: "/admin/marketing", label: "Marketing", Icon: Megaphone },
   { href: "/admin/inbox", label: "Inbox", Icon: Inbox },
+  { href: "/admin/waitlist", label: "Waitlist", Icon: Users },
   { href: "/admin/traffic", label: "Traffic", Icon: ChartNoAxesColumn },
   { href: "/admin/distribution", label: "Cross-posting", Icon: Megaphone },
   { href: "/admin/agents", label: "Agents", Icon: Bot },

@@ -116,7 +116,7 @@ export default function TodayPage() {
         <p className="text-2xl font-bold">{v}</p></div>)}
     </div>
 
-    <Link href="/admin/marketing#wanted" className="card p-4 font-semibold">
+    <Link href="/admin/waitlist" className="card p-4 font-semibold">
       {demand.length} open device requests · {demand.filter(m=>m.notifyReady).length} possible matches with consent → Review
     </Link>
     {daily.excluded>0&&<p>{daily.excluded} sale(s) excluded from profit pending cost review.</p>}

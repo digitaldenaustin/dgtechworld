@@ -12,8 +12,8 @@ export function RequestIntro() {
   const es = useLang().lang === "es";
   return <>
     <p className="eyebrow">{es ? "Solicitar equipo" : "Request a device"}</p>
-    <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{es ? "¿Buscas algo en especial?" : "Looking for something specific?"}</h1>
-    <p className="muted mt-4 text-lg leading-8">{es ? "Dinos qué quieres y tu presupuesto. Te contactaremos cuando haya un equipo probado que coincida." : "Tell us what you want and your budget. We will contact you when a matching tested device becomes available."}</p>
+    <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{es ? "Dinos qué buscas" : "Tell us what you want"}</h1>
+    <p className="muted mt-4 text-lg leading-8">{es ? "Cuando nos llegue, te avisamos primero, antes de publicarlo." : "When we get it, you hear first, before we list it."}</p>
   </>;
 }
 
@@ -34,7 +34,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
       p_category: String(data.get("category") || "").trim() || null,
       p_budget_cents: Number.isFinite(budget) && budget > 0 ? Math.round(budget * 100) : null,
       p_condition: String(data.get("condition") || "").trim() || null,
-      p_consent: data.get("contact_consent")==="yes", p_notes: String(data.get("notes") || "").trim() || null,
+      p_lang: es ? "es" : "en", p_consent: data.get("contact_consent")==="yes", p_notes: String(data.get("notes") || "").trim() || null,
     };
     const digits = payload.p_contact.replace(/\D/g, "").length;
     const phone = /^\+?[0-9\s().-]+$/.test(payload.p_contact) && digits >= 7 && digits <= 15;
@@ -70,7 +70,7 @@ export function DeviceRequestForm({ search = "", category = "", maxPrice = "", d
         <label className="text-sm font-semibold">{t("Condition", "Estado")}<select name="condition" className={field + " mt-1.5"}><option value="">{t("Any condition", "Cualquier estado")}</option><option value="Like new">{t("Like new", "Como nuevo")}</option><option value="Excellent">{t("Excellent", "Excelente")}</option><option value="Good">{t("Good", "Bueno")}</option><option value="Fair">{t("Fair", "Aceptable")}</option></select></label>
         <label className="text-sm font-semibold">{t("Notes", "Notas")}<input name="notes" placeholder={t("Storage, color, carrier...", "Capacidad, color, compañía...")} className={field + " mt-1.5"} /></label>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <ContactConsent purpose="this device request" purposeEs="esta solicitud de dispositivo" /><button disabled={status === "sending"} className="min-h-[44px] rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-700">{status === "sending" ? t("Sending...", "Enviando...") : t("Send request", "Enviar solicitud")}</button>
+          <ContactConsent purpose="this device request" purposeEs="esta solicitud de dispositivo" /><button disabled={status === "sending"} className="min-h-[44px] rounded-full bg-black px-6 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-700">{status === "sending" ? t("Sending...", "Enviando...") : t("Join the list", "Unirme a la lista")}</button>
           {message ? <p role="status" className={status === "error" ? "text-sm font-medium text-red-700" : "text-sm font-medium text-emerald-700"}>{message}</p> : null}
         </div>
       </form>

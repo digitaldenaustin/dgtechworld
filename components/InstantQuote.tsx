@@ -7,6 +7,7 @@ import { logActivity } from "@/lib/activity";
 import { empty, mayQuote, type Answers, type Option, type Request } from "@/lib/trade";
 import { newestFirst, usePrices } from "@/lib/usePrices";
 import { useLang } from "./Language";
+import { SaveQuote, goodThrough } from "./SaveQuote";
 import { SellForm } from "./SellForm";
 
 /* The one quote form. Ranges come only from admin pricing. Any crack, issue,
@@ -27,6 +28,7 @@ const GRADES = [
   { key: "Fair", en: "Fair", es: "Aceptable", enDef: "Dents, heavy wear or battery below 85%. Priced in person.", esDef: "Golpes, mucho desgaste o batería por debajo del 85 %. Precio en persona." },
   { key: "Damaged", en: "Damaged", es: "Dañado", enDef: "Cracks, faulty parts or liquid damage. Priced in person.", esDef: "Grietas, fallas o daño por líquido. Precio en persona." },
 ] as const;
+type Saved = { trade_id: string; model: string; answers: Answers; low: number; high: number; expires_at: string };
 type YesNo = "unlocked" | "working" | "back" | "damage" | "owned";
 const QUESTIONS: { key: YesNo; good: "yes" | "no"; phone?: boolean; en: string; es: string; enShort: string; esShort: string }[] = [
   { key: "unlocked", good: "yes", phone: true, en: "Unlocked for all carriers?", es: "¿Liberado para todas las compañías?", enShort: "Unlocked", esShort: "Liberado" },
@@ -42,6 +44,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const { lang } = useLang();
   const es = lang === "es";
   const t = (en: string, sp: string) => (es ? sp : en);
+  const [now] = useState(() => Date.now());
   const { prices, status: priced } = usePrices();
   const [list, setList] = useState<Option[]>([]);
   const [listed, setStatus] = useState<"loading" | "ready" | "offline">("loading");
@@ -53,6 +56,8 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const [a, setAnswers] = useState<Answers>(empty());
   const [meet, setMeet] = useState("");
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [ended, setEnded] = useState(false);
   const [ref, setRef] = useState("");
 
   useEffect(() => {
@@ -71,6 +76,19 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
         if (wanted && found) {
           setType(found.key);
           setModelId(wanted.id);
+        }
+        const savedId = q.get("quote") || "";
+        if (/^[0-9a-f-]{36}$/i.test(savedId)) {
+          const s = (await db()?.rpc("get_saved_quote", { p_id: savedId }))?.data?.[0] as Saved | undefined;
+          if (!live) return;
+          const row = s && rows.find((x) => x.id === s.trade_id);
+          const kind = row && TYPES.find((x) => x.category === row.category);
+          if (s && row && kind) {
+            setSaved(s);
+            setType(kind.key);
+            setModelId(row.id);
+            setAnswers({ ...empty(), ...s.answers });
+          } else setEnded(true);
         }
         const tag = q.get("ref") || "";
         if (/^[\w-]{1,32}$/.test(tag)) setRef(tag);
@@ -108,7 +126,13 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const complete = done === needed.length;
   const issue =
     a.size === "unsure" || a.grade === "Fair" || a.grade === "Damaged" || questions.some((q) => a[q.key] && a[q.key] !== q.good);
-  const quote = complete && price && !issue && mayQuote(choice, a) ? { low: price.low, high: price.high } : null;
+  /* A saved quote keeps its range until it ends, for the same phone and answers.
+     If prices went up since, the seller gets the better range. */
+  const same = !!saved && !!choice && saved.trade_id === choice.id && Date.parse(saved.expires_at) > now &&
+    (Object.keys(a) as (keyof Answers)[]).every((k) => (saved.answers[k] ?? "") === a[k]);
+  const held = same && (!price || saved!.high >= price.high) ? saved : null;
+  const best = held ?? price;
+  const quote = complete && best && !issue && mayQuote(choice, a) ? { low: best.low, high: best.high } : null;
   const range = (p: { low: number; high: number }) => `${dollars(p.low)}–${dollars(p.high)}`;
 
   const grade = GRADES.find((g) => g.key === a.grade);
@@ -121,7 +145,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
         ? (sp ? "¡Hola DigitalDen! Quiero vender mi " : "Hi DigitalDen! I want to sell my ") + device + "."
         : (sp ? "¡Hola DigitalDen! Quiero que revisen mi " : "Hi DigitalDen! Please review my ") + device + ".",
       quote
-        ? (sp ? "Estimación de la web: " : "Website estimate: ") + range(quote) + "."
+        ? (sp ? "Estimación de la web: " : "Website estimate: ") + range(quote) + "." + (held ? (sp ? ` Guardada, vale hasta el ${goodThrough(held.expires_at, true)}.` : ` Saved quote, good through ${goodThrough(held.expires_at, false)}.`) : "")
         : sp
           ? "Entiendo que el precio se decide en persona al revisarlo. Puedo enviar fotos antes."
           : "I understand the price is decided in person after you inspect it. I can send photos first.",
@@ -139,7 +163,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const text = complete ? message(es) : "";
   const summary =
     complete && grade
-      ? [device, quote ? "Estimate " + range(quote) : "Price in person", grade.en,
+      ? [device, quote ? (held ? "Saved quote " : "Estimate ") + range(quote) : "Price in person", grade.en,
           ...questions.filter((q) => a[q.key] !== q.good).map((q) => `${q.enShort}: ${answer(a[q.key], false)}`),
           a.size === "unsure" ? "Storage: not sure" : "", meet && meet !== "text" ? "Meet: " + meet : "",
         ].filter(Boolean).join(" · ")
@@ -178,12 +202,13 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const request: Request = {
     id: typed ? null : (choice?.id ?? null),
     category: info.category, kind: typed ? info.kind : (choice?.kind ?? info.kind), model: name.slice(0, 95), answers: a, quote,
-    spec: meet ? "Meet: " + (meet === "text" ? "decide by text" : meet) : "", referral: ref,
+    spec: [meet && "Meet: " + (meet === "text" ? "decide by text" : meet), held && `Saved quote ${range(held)}, good through ${goodThrough(held.expires_at, false)}`].filter(Boolean).join(" · "), referral: ref,
   };
 
   return (
     <div id="instant-quote" className="mt-7 grid scroll-mt-28 items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,1fr)] lg:gap-11">
       <form onSubmit={(e) => e.preventDefault()} className="grid min-w-0 gap-6">
+        {ended && <p role="status" className="rounded-xl bg-[#eff4ff] p-4 font-semibold">{t("That saved quote has ended. Here are today’s prices.", "Esa estimación guardada ya terminó. Estos son los precios de hoy.")}</p>}
         <fieldset className="min-w-0">
           <legend className={legend}>{t("What are you selling?", "¿Qué quieres vender?")}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -300,8 +325,9 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
             <>
               {quote ? (
                 <>
-                  <p className="text-[#d0d5dd]">{t("Your estimate", "Tu estimación")}: {device}</p>
+                  <p className="text-[#d0d5dd]">{held ? t("Your saved quote", "Tu estimación guardada") : t("Your estimate", "Tu estimación")}: {device}</p>
                   <p className="my-1 text-[42px] font-extrabold leading-tight tracking-tighter xl:text-5xl">{range(quote)}</p>
+                  {held && <p className="font-semibold">{t(`Good through ${goodThrough(held.expires_at, false)}.`, `Vale hasta el ${goodThrough(held.expires_at, true)} inclusive.`)}</p>}
                   <p className="text-[#d0d5dd]">{t("Final price is confirmed after we inspect it together. No obligation.", "El precio final se confirma al revisarlo juntos. Sin compromiso.")}</p>
                 </>
               ) : (
@@ -321,6 +347,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
                 {copied ? t("Copied", "Copiado") : t("Copy message", "Copiar mensaje")}
               </button>
               <p className="mt-3 text-[#d0d5dd]">{t("Or text", "O escribe al")} (512) 593-7387</p>
+              {quote && !held && <SaveQuote key={choice!.id + JSON.stringify(a)} device={choice!.id} answers={a} />}
             </>
           )}
         </div>

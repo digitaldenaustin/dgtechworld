@@ -18,7 +18,7 @@ export function RequestReceipt({kind,reference,close}:{
     pickup:es?"Solicitud de recogida recibida":"Pickup requested",
     inquiry:es?"Pregunta recibida":"Question received",
     sell:es?"Datos recibidos":"Device submitted for review",
-    device:es?"Solicitud recibida":"Device request received"
+    device:es?"Ya estás en la lista":"You’re on the list"
   }[kind];
   return <dialog ref={dialog} onCancel={close} aria-labelledby="receipt-title"
     className="m-auto w-[92vw] max-w-sm rounded-3xl bg-white p-6 text-center text-slate-900 shadow-xl backdrop:bg-black/60">

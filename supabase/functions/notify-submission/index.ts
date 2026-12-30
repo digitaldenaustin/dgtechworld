@@ -12,12 +12,14 @@ Deno.serve(async (req) => {
     const table = p.table;
     const r = { ...p.record };
     if (
-      p.type !== "INSERT" ||
+      !(p.type === "INSERT" || (p.type === "UPDATE" && table === "saved_quotes")) ||
       ![
         "device_requests",
         "sell_submissions",
         "pickup_requests",
         "site_events",
+        "saved_quotes",
+        "waitlist_messages",
       ].includes(table) ||
       !/^[a-f0-9-]{36}$/i.test(r.id)
     )
@@ -25,6 +27,24 @@ Deno.serve(async (req) => {
     // Website activity: a finished quote or a contact tap, with no contact details.
     const activity = table === "site_events";
     if (activity) r.message = r.summary;
+    const saved = table === "saved_quotes";
+    const waitlist = table === "waitlist_messages";
+    const reminder = saved && p.type === "UPDATE";
+    if (reminder && !(r.remind && r.reminded_at && !p.old_record?.reminded_at))
+      return new Response("ignored", { status: 400 });
+    const es = r.lang === "es";
+    const range = saved ? `$${r.low_cents / 100}–$${r.high_cents / 100}` : "";
+    // The quote ends at midnight, so show the last full day it is good for.
+    const goodUntil = saved
+      ? new Date(Date.parse(r.expires_at) - 60000).toLocaleDateString(es ? "es-US" : "en-US", {
+          timeZone: "America/Chicago", month: "long", day: "numeric" })
+      : "";
+    const device = saved ? [r.model, r.answers?.size].filter(Boolean).join(" ") : "";
+    if (saved) {
+      r.customer_email = r.email;
+      r.message = `${device}, ${range}, ${r.answers?.grade === "Premium" ? "Like New" : r.answers?.grade}. Held through ${new Date(Date.parse(r.expires_at) - 60000).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric" })}. Reminder: ${r.remind ? "yes" : "no"}`;
+    }
+    if (waitlist) r.customer_email = r.to_email;
     if (table === "device_requests") {
       r.model = r.wanted;
       r.details = r.notes;
@@ -38,6 +58,8 @@ Deno.serve(async (req) => {
     )
       r.customer_email = null;
     const consent =
+      saved ||
+      waitlist ||
       r.contact_consent === true ||
       (table === "device_requests" && r.consent === true);
     const NL = String.fromCharCode(10);
@@ -50,6 +72,8 @@ Deno.serve(async (req) => {
           email: "Email button tapped",
           social: "Instagram/Facebook button tapped",
         }[r.kind as string] ?? "Website activity")
+      : saved
+        ? "Quote saved"
       : table === "device_requests"
         ? "Device request"
         : table === "sell_submissions"
@@ -96,7 +120,7 @@ Deno.serve(async (req) => {
       : Array.isArray(r.photos)
         ? r.photos.length
         : Number(r.photo_count ?? 0) || 0;
-    const adminUrl = activity
+    const adminUrl = activity || saved
       ? "https://dgtechworld.com/admin/traffic"
       : table === "device_requests"
         ? "https://dgtechworld.com/admin/tools"
@@ -118,8 +142,8 @@ Deno.serve(async (req) => {
       nPrice ? `Price: ${nPrice}` : "",
       nMessage ? `Message: ${nMessage}` : "",
       nPickup ? `Pickup time: ${nPickup}` : "",
-      activity ? `Came from: ${r.source}` : `Photos: ${nPhotos}`,
-      activity ? `Language: ${r.lang === "es" ? "Spanish" : "English"}` : "",
+      activity || saved ? `Came from: ${r.source}` : `Photos: ${nPhotos}`,
+      activity || saved ? `Language: ${r.lang === "es" ? "Spanish" : "English"}` : "",
       activity && r.kind !== "quote"
         ? "A tap does not mean a message was sent. Check your phone."
         : "",
@@ -197,7 +221,9 @@ Deno.serve(async (req) => {
       }
       return status;
     };
-    const email = run("email", async () => {
+    // The owner's own alert is skipped for mail the owner approved or that is automatic.
+    const quiet = reminder || waitlist;
+    const email = quiet ? "skipped" : run("email", async () => {
       const pass = Deno.env.get("SMTP_PASS");
       if (!pass) throw new Error("SMTP_PASS not set");
       const client = new SMTPClient({
@@ -223,7 +249,7 @@ Deno.serve(async (req) => {
         } catch {}
       }
     });
-    const telegram = run("telegram", async () => {
+    const telegram = quiet ? "skipped" : run("telegram", async () => {
       const token = Deno.env.get("TELEGRAM_BOT_TOKEN"),
         chat = Deno.env.get("TELEGRAM_CHAT_ID");
       if (!token || !chat) throw Error("Owner setup missing");
@@ -249,7 +275,7 @@ Deno.serve(async (req) => {
                       ],
                     ]
                   : []),
-                [{ text: activity ? "View activity" : "View Inquiry", url: adminUrl }],
+                [{ text: activity || saved ? "View activity" : "View Inquiry", url: adminUrl }],
               ],
             },
           }),
@@ -261,9 +287,46 @@ Deno.serve(async (req) => {
           `Telegram sendMessage failed: ${res.status} ${data?.description ?? ""}`,
         );
     });
+    const link = `https://dgtechworld.com/sell?quote=${r.id}`;
+    const T = (en: string, sp: string) => (es ? sp : en);
+    const mail: { subject: string; lines: string[]; html?: string } = saved
+      ? {
+          subject: reminder
+            ? T("Your DigitalDen quote ends tomorrow", "Tu estimación de DigitalDen termina mañana")
+            : T("Your saved quote: ", "Tu estimación guardada: ") + device,
+          lines: [
+            reminder ? T("Your quote ends tomorrow.", "Tu estimación termina mañana.") : T("Here is the quote you saved.", "Aquí está la estimación que guardaste."),
+            `${device}: ${range}`,
+            T(`This range is good through ${goodUntil}. The final price is confirmed after we inspect the phone together. No obligation.`, `Este rango vale hasta el ${goodUntil} inclusive. El precio final se confirma al revisar el teléfono juntos. Sin compromiso.`),
+            T("Open your quote: ", "Abre tu estimación: ") + link,
+            T("Questions? Text (512) 593-7387.", "¿Preguntas? Escribe al (512) 593-7387."),
+            reminder
+              ? T("This is the only reminder. We won't email you about this quote again.", "Este es el único recordatorio. No te escribiremos más sobre esta estimación.")
+              : r.remind
+                ? T("You asked for one reminder. We'll send it the day before your quote ends.", "Pediste un recordatorio. Lo enviaremos el día antes de que termine.")
+                : T("If you did not ask for this quote, you can ignore this email.", "Si no pediste esta estimación, puedes ignorar este correo."),
+          ],
+        }
+      : waitlist
+        ? {
+            subject: T("The device you asked for is in", "Llegó el equipo que buscabas"),
+            lines: [String(r.body)],
+          }
+        : {
+            subject: `Request received - DigitalDen [Ref ${r.id}]`,
+            lines: [
+              "DigitalDen received your " + nType.toLowerCase().replace(/ request$/, "") + " request.",
+              "Reference: " + r.id,
+              "We review requests individually. This receipt does not confirm an appointment, price, reservation or purchase.",
+              "We will agree on a convenient, safe place by text. There is nothing to pay ahead. Questions? Call or text (512) 593-7387.",
+              "If you did not submit this request, no action is required.",
+            ],
+          };
+    if (saved)
+      mail.html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#101828;max-width:480px"><p>${esc(mail.lines[0])}</p><p style="margin:0"><b>${esc(device)}</b></p><p style="font-size:34px;font-weight:bold;margin:4px 0 12px">${esc(range)}</p><p>${esc(mail.lines[2])}</p><p><a href="${link}" style="background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold;display:inline-block">${T("Open my quote", "Abrir mi estimación")}</a></p><p>${esc(mail.lines[4])}</p><p style="color:#667085;font-size:14px">${esc(mail.lines[5])}</p></div>`;
     const customerEmail =
       consent && r.customer_email
-        ? run("customer_email", async () => {
+        ? run(reminder ? "reminder_email" : "customer_email", async () => {
             const pass = Deno.env.get("SMTP_PASS");
             if (!pass) throw new Error("SMTP_PASS not set");
             const client = new SMTPClient({
@@ -282,16 +345,9 @@ Deno.serve(async (req) => {
                 from: "DigitalDen <digitaldenaustin@gmail.com>",
                 to: r.customer_email,
                 replyTo: "digitaldenaustin@gmail.com",
-                subject: `Request received - DigitalDen [Ref ${r.id}]`,
-                content: [
-                  "DigitalDen received your " +
-                    nType.toLowerCase() +
-                    " request.",
-                  "Reference: " + r.id,
-                  "We review requests individually. This receipt does not confirm an appointment, price, reservation or purchase.",
-                  "We will agree on a convenient, safe place by text. There is nothing to pay ahead. Questions? Call or text (512) 593-7387.",
-                  "If you did not submit this request, no action is required.",
-                ].join(NL),
+                subject: mail.subject,
+                content: mail.lines.join(NL + NL),
+                html: mail.html,
               });
             } finally {
               try {

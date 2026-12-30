@@ -5,22 +5,27 @@ type Row = { source: string; visits: number; quotes: number; texts: number; call
 type Event = { id: string; created_at: string; kind: string; summary: string; source: string };
 const KINDS: Record<string, string> = { quote: "Finished a quote", text: "Tapped text", call: "Tapped call", email: "Tapped email", social: "Tapped social" };
 const nice = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+type Kept = { id: string; created_at: string; email: string; model: string; answers: { size?: string }; low_cents: number; high_cents: number; expires_at: string; remind: boolean };
 export default function TrafficPage() {
+  const [now] = useState(() => Date.now());
   const [days, setDays] = useState(7);
   const [rows, setRows] = useState<Row[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
+  const [kept, setKept] = useState<Kept[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     let live = true;
     (async () => {
       const sb = db();
-      const [summary, recent] = await Promise.all([
+      const [summary, recent, saved] = await Promise.all([
         sb?.rpc("traffic_summary", { p_days: days }),
         sb?.from("site_events").select("id,created_at,kind,summary,source").neq("kind", "visit").order("created_at", { ascending: false }).limit(50),
+        sb?.from("saved_quotes").select("id,created_at,email,model,answers,low_cents,high_cents,expires_at,remind").order("created_at", { ascending: false }).limit(50),
       ]);
       if (!live) return;
-      if (!summary || summary.error || !recent || recent.error) return setState("error");
+      if (!summary || summary.error || !recent || recent.error || !saved || saved.error) return setState("error");
       setRows(summary.data as Row[]);
+      setKept(saved.data as Kept[]);
       setEvents(recent.data as Event[]);
       setState("ready");
     })();
@@ -55,6 +60,18 @@ export default function TrafficPage() {
             {state === "ready" && !rows.length && <tr><td colSpan={5} className="!text-left">No visits recorded in this period yet.</td></tr>}
           </tbody>
         </table>
+      </section>
+      <section className="card p-4">
+        <h2 className="text-lg font-bold">Saved quotes</h2>
+        <ul className="mt-2">
+          {kept.map((q) => (
+            <li key={q.id} className="border-t border-[var(--line)] py-2.5 [overflow-wrap:anywhere]">
+              <strong>{q.model} {q.answers?.size}</strong> · ${q.low_cents / 100}–${q.high_cents / 100}
+              <span className="faint block text-sm">{q.email} · {Date.parse(q.expires_at) > now ? "good through " : "ended "}{new Date(Date.parse(q.expires_at) - 60000).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}{q.remind ? " · asked for a reminder" : ""}</span>
+            </li>
+          ))}
+          {state === "ready" && !kept.length && <li className="muted">No one has saved a quote yet.</li>}
+        </ul>
       </section>
       <section className="card p-4">
         <h2 className="text-lg font-bold">Latest activity</h2>
