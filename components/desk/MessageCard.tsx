@@ -6,6 +6,8 @@ import { smsTo } from "@/lib/waitlist";
 import { Problem, useDesk } from "./Desk";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** The website form puts product codes in front of what the buyer wrote. */
+const readable = (t: string) => t.replace(/^\[(Inquiry|Pickup request)\].*?\| id:\S+ \| price:.*?\(\/products\/[^)]*\)[\s·—-]*/, (_, k) => k === "Pickup request" ? "Wants to pick it up. " : "").trim();
 export function MessageCard({ m }: { m: Message }) {
   const { desk, reload, say } = useDesk();
   const item = desk.products.find((p) => p.id === m.product), selling = m.table === "sell_submissions";
@@ -28,7 +30,7 @@ export function MessageCard({ m }: { m: Message }) {
     <article className="card grid gap-3 p-4 [overflow-wrap:anywhere]">
       <div><h2 className="font-bold leading-snug">{selling ? `${m.name} wants to sell ${m.title}` : item ? `${m.name} is asking about ${item.title}` : `${m.name} sent a message`}</h2>
         <p className="muted text-sm">{when(m.at)}{m.quote ? ` · The website showed ${m.quote}` : ""}{m.photos ? ` · ${m.photos} photo${m.photos > 1 ? "s" : ""}` : ""}</p></div>
-      {m.detail && <p className="text-[15px]">{m.detail}</p>}
+      {readable(m.detail) && <p className="text-[15px]">{readable(m.detail)}</p>}
       {m.consent && (phone || email) ? <>
         <label className="grid gap-1.5"><span className="label">Your reply</span><textarea className="input" rows={4} maxLength={900} value={body} onChange={(e) => setBody(e.target.value)} /></label>
         <div className="flex flex-wrap gap-2">
