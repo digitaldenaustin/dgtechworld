@@ -7,15 +7,17 @@ import { shouldUnoptimizeImage } from "@/lib/supabase/images";
 import type { Product } from "@/lib/types";
 import { ShareButton } from "@/components/ShareButton";
 import { useLang } from "@/components/Language";
+import { toSpanish } from "@/lib/itemWords";
 export function ProductCard({ product }: { product: Product }) {
-  const { t, cat } = useLang();
+  const { t, cat, lang } = useLang();
+  const say = (s: string) => (lang === "es" ? toSpanish(s) ?? s : s);
   const pending = product.status === "pending";
   const facts = [
     product.batteryHealth && { Icon:BatteryMedium, text:`${t("battery")} ${product.batteryHealth}` },
     product.storage && { Icon:HardDrive, text:product.storage },
-    product.carrierLock && { Icon:Signal, text:product.carrierLock },
+    product.carrierLock && { Icon:Signal, text:say(product.carrierLock) },
     (product.included?.length || product.accessories) &&
-      { Icon:PackageCheck, text:`${t("included")}: ${product.included?.length ? product.included.slice(0,3).join(", ") : product.accessories}` },
+      { Icon:PackageCheck, text:`${t("included")}: ${product.included?.length ? product.included.slice(0,3).map(say).join(", ") : say(product.accessories!)}` },
   ].filter(Boolean) as {Icon:typeof BatteryMedium;text:string}[];
   const deal = product.price!=null && product.compareAtPrice!=null
     && product.compareAtPrice > product.price;
@@ -33,11 +35,11 @@ export function ProductCard({ product }: { product: Product }) {
           {pending ? t("salePending") : t("available")}</span>
       </Link>
       <div className="flex flex-1 flex-col p-3 sm:p-4 [overflow-wrap:anywhere]">
-        <div className="text-[12.5px] font-semibold uppercase tracking-[.07em] text-[var(--text-3)]">
-          {cat(product.category)} · {product.condition}</div>
+        <div className="text-[15px] font-medium text-[var(--text-2)]">
+          {cat(product.category)} · {say(product.condition)}</div>
         <Link href={`/products/${product.slug}`}>
-          <h3 className="mt-1.5 text-[15px] sm:text-[17px] font-bold leading-snug tracking-tight">{product.title}</h3></Link>
-        {facts.length>0 && <ul className="mt-2.5 grid gap-1 text-[13px] font-medium text-[var(--text-2)]">
+          <h3 className="flex min-h-11 items-center py-2 text-[17px] sm:text-[19px] font-bold leading-snug tracking-tight">{product.title}</h3></Link>
+        {facts.length>0 && <ul className="mt-2.5 grid gap-1 text-[15px] font-medium text-[var(--text-2)]">
           {facts.slice(0,2).map(({Icon,text})=>(
             <li key={text} className="flex items-center gap-1.5">
               <Icon size={14} className="shrink-0 text-[var(--brand)]"/>
@@ -45,7 +47,7 @@ export function ProductCard({ product }: { product: Product }) {
         </ul>}
         <div className="mt-auto flex items-end justify-between gap-1 pt-3">
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[21px] sm:text-[26px] font-extrabold leading-none tracking-tight">
+            <span className="text-[23px] sm:text-[27px] font-extrabold leading-none tracking-tight">
               {product.price==null ? t("contactForPrice") : formatPrice(product.price)}</span>
             {deal && <span className="faint text-sm font-semibold line-through">
               {formatPrice(product.compareAtPrice!)}</span>}
@@ -53,8 +55,7 @@ export function ProductCard({ product }: { product: Product }) {
           <ShareButton compact path={`/products/${product.slug}`} title={product.title}/>
         </div>
         <div className="mt-3 grid gap-2 [&_a]:min-h-11">
-          <Link href={`/products/${product.slug}`} className="btn btn-sm">{t("viewDetails")}</Link>
-          <Link href={`/products/${product.slug}#inquire`} className="btn-ghost btn-sm">{t("inquire")}</Link>
+          <Link href={`/products/${product.slug}`} className="btn">{t("viewDetails")}</Link>
         </div>
       </div>
     </article>);

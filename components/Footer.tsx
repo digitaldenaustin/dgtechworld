@@ -7,23 +7,23 @@ import { useLang } from "@/components/Language";
 export function Footer() {
   const { t, cat, lang } = useLang();
   return (
-    <footer className="page-pad-bottom mt-20 border-t border-[var(--line)] bg-[var(--surface)] md:pb-10">
+    <footer className="page-pad-bottom mt-12 border-t border-[var(--line)] bg-[var(--surface)] md:pb-10">
       <div className="container grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3">
             <Logo size={36} />
             <span className="text-lg font-bold tracking-tight">DigitalDen</span>
           </div>
-          <p className="muted mt-3 max-w-sm text-[15px]">
+          <p className="muted mt-3 max-w-sm text-[17px]">
             {t("footerTagline")}</p>
-          <div className="mt-5 grid gap-2 text-[14px] font-medium text-[var(--text-2)]">
+          <div className="mt-5 grid gap-2 text-[16px] font-medium text-[var(--text-2)]">
             <span className="flex items-center gap-2"><MapPin size={16} className="text-[var(--brand)]" />{t("footerServing")}</span>
             <span className="flex items-center gap-2"><ClipboardCheck size={16} className="text-[var(--brand)]" />{t("footerTested")}</span>
             <span className="flex items-center gap-2"><Eye size={16} className="text-[var(--brand)]" />{t("footerInspect")}</span>
           </div>
         </div>
-        <nav className="grid content-start gap-2.5 text-[15px] font-medium" aria-label="Footer">
-          <span className="label mb-1">{t("shop")}</span>
+        <nav className="grid grid-cols-2 content-start gap-x-4 text-[17px] font-medium md:grid-cols-1" aria-label="Footer">
+          <span className="label col-span-full mb-1">{t("shop")}</span>
           <Link href="/inventory" className="hover:text-[var(--brand)]">{t("buyTech")}</Link>
           <Link href="/safety">{lang==="es"?"Reglas de seguridad":"Safety & terms"}</Link>
           <Link href="/terms" className="hover:text-[var(--brand)]">{lang==="es"?"Términos":"Terms"}</Link>
@@ -34,7 +34,7 @@ export function Footer() {
           <Link href="/contact" className="hover:text-[var(--brand)]">{lang==="es"?"Contacto":"Contact"}</Link>
           <Link href="/inventory?category=Gaming" className="hover:text-[var(--brand)]">{cat("Gaming")}</Link>
         </nav>
-        <div className="grid content-start gap-2.5 text-[15px]">
+        <div className="grid content-start gap-x-4 gap-y-1 text-[17px]">
           <span className="label mb-1">{t("contact")}</span>
           <a href={CONTACT.tel} className="font-medium hover:text-[var(--brand)]">{lang === "es" ? "Llamar" : "Call"} {CONTACT.phoneDisplay}</a><a href={smsLink(lang === "es" ? "Hola, tengo una pregunta." : "Hi, I have a question.")} className="font-medium hover:text-[var(--brand)]">{lang === "es" ? "Escríbenos" : "Text Us"} {CONTACT.phoneDisplay}</a><a href={CONTACT.mailto} className="font-medium hover:text-[var(--brand)]">
             {CONTACT.email}</a>

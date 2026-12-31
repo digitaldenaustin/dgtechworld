@@ -229,3 +229,31 @@ button:disabled{cursor:not-allowed}
  .dd-day-hero-copy h1{font-size:clamp(36px,10.5vw,48px)}
  :lang(es) .dd-day-hero-copy h1{font-size:clamp(30px,9vw,42px)}
 }
+
+/* Easier reading for every age: the storefront uses larger text and larger
+   touch targets than the admin. Tailwind text sizes follow these variables. */
+.storefront-light{--text-xs:15px;--text-sm:16px;--text-base:18px;--text-lg:19px;--text-3:#596377;--dock:68px;font-size:18px}
+.storefront-light :is(.btn,.btn-ghost,.btn-soft){font-size:18px;min-height:52px}
+.storefront-light .btn-sm{font-size:16px;min-height:46px}
+.storefront-light .input{font-size:18px;min-height:52px}
+.storefront-light .label{font-size:17px;color:var(--text)}
+.storefront-light .chip{font-size:15px}
+.storefront-light .eyebrow{font-size:15px;letter-spacing:.02em;text-transform:none}
+.storefront-light .icon-btn{width:46px!important;height:46px!important}
+.storefront-light input[type=checkbox]{width:22px;height:22px;flex-shrink:0;margin-top:2px}
+.storefront-light footer :is(nav a,a){display:inline-flex;align-items:center;min-height:44px}
+.storefront-light .bottom-nav{height:calc(var(--dock) + env(safe-area-inset-bottom))}
+.storefront-light .bottom-nav a{font-size:15px;color:#344054;padding:9px 2px 7px;gap:3px}
+.storefront-light .bottom-nav [aria-current="page"]{color:var(--brand)}
+.storefront-light .page-pad-bottom{padding-bottom:calc(var(--dock) + 24px + env(safe-area-inset-bottom))}
+.storefront-light .dd-section-title a,.storefront-light .dd-categories a{font-size:17px}
+.storefront-light .dd-trust li,.storefront-light .dd-wanted p{font-size:17px}
+.storefront-light .dd-day-hero-sub{font-size:18px}
+.storefront-light .dd-section-title h2,.storefront-light .dd-market h2{font-size:clamp(23px,2.3vw,29px)}
+@media(max-width:767px){
+ .storefront-light .dd-section-title a{font-size:16px}
+ .storefront-light .dd-categories{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px}
+ .storefront-light .dd-categories a{font-size:16px}
+ .storefront-light .dd-trust li{font-size:16px}
+}
+@media(max-width:379px){.storefront-light .dd-products{grid-template-columns:1fr}}

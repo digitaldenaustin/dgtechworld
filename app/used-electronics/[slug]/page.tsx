@@ -62,7 +62,7 @@ export default async function LandingPage({params}:{params:Promise<{slug:string}
     </section>
     <nav className="mt-10 flex flex-wrap gap-2" aria-label={L("More pages","Más páginas")}>
       {LANDING_PAGES.filter(p=>p.slug!==page.slug&&p.slug.startsWith("vender-")===es).map(p=>
-        <Link key={p.slug} href={`/used-electronics/${p.slug}`} className="chip">{p.heading}</Link>)}
+        <Link key={p.slug} href={`/used-electronics/${p.slug}`} className="chip min-h-11 !px-4">{p.heading}</Link>)}
     </nav>
   </div></StorefrontShell>);
 }

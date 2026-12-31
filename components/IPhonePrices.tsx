@@ -37,11 +37,11 @@ export function PopularPrices() {
           {(picks.length ? picks : [null, null, null, null]).map((p, i) =>
             p ? (
               <Link key={p.id} href={quoteLink(p.model)} className="grid gap-1.5 rounded-2xl bg-[#101828] p-4 text-white hover:bg-[#1d2939] sm:p-5">
-                <span className="text-[15px] text-[#d0d5dd]">{p.model}</span>
+                <span className="text-[17px] text-[#d0d5dd]">{p.model}</span>
                 <strong className="text-[21px] leading-tight tracking-tight sm:text-[26px]">
                   {dollars(p.low)}–{dollars(p.high)}
                 </strong>
-                <span className="text-[15px] text-[#d0d5dd]">{L("Get my quote", "Ver mi estimación")} →</span>
+                <span className="text-[17px] text-[#d0d5dd]">{L("Get my quote", "Ver mi estimación")} →</span>
               </Link>
             ) : (
               <div key={i} aria-hidden className="h-[122px] rounded-2xl bg-[#f1f2f4]" />
@@ -49,7 +49,7 @@ export function PopularPrices() {
           )}
         </div>
       )}
-      <p className="faint mt-3 text-[14px]">
+      <p className="faint mt-3 text-[16px]">
         {L(
           "Estimates for unlocked, paid-off phones in good shape. Other phones are priced in person.",
           "Estimaciones para teléfonos liberados, pagados y en buen estado. Los demás se valoran en persona.",
@@ -96,13 +96,13 @@ export function IPhonePrices() {
                   <strong className="ml-auto whitespace-nowrap text-lg tabular-nums">
                     {dollars(p.low)}–{dollars(p.high)}
                   </strong>
-                  <span className="whitespace-nowrap text-[15px] font-semibold text-[#1d4ed8]">{L("Quote", "Ver")} →</span>
+                  <span className="whitespace-nowrap text-[17px] font-semibold text-[#1d4ed8]">{L("Quote", "Ver")} →</span>
                 </Link>
               ))}
           </section>
         ))}
       </div>
-      <p className="faint mt-4 text-[14px]">
+      <p className="faint mt-4 text-[16px]">
         {L(
           "Final price is confirmed after we look at the phone with you, and can go up or down.",
           "El precio final se confirma al revisar el teléfono contigo y puede subir o bajar.",

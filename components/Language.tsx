@@ -26,7 +26,7 @@ export function LangToggle({ dark=false }:{dark?:boolean}) {
       role="group" aria-label="Language / Idioma">
     {(["en","es"] as Lang[]).map(l=>(
       <button key={l} type="button" onClick={()=>setLang(l)} aria-pressed={lang===l}
-        className="min-h-[38px] px-2.5 text-[13px] font-bold uppercase"
+        className="min-h-11 px-2.5 text-[15px] font-bold uppercase"
         style={dark?(lang===l?{background:"#fff",color:"#0b0f16"}:{color:"#cbd5e1"}):(lang===l?{background:"var(--text)",color:"var(--surface)"}:{color:"var(--text-2)"})}>
         {l}</button>))}
   </div>);

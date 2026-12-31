@@ -21,7 +21,7 @@ export function ShareButton({ path, title, compact }:
   }
   if (compact) return (
     <button type="button" onClick={share} aria-label={`${t("share")}: ${title}`}
-      className="icon-btn !h-10 !w-10 shrink-0" style={{background:"var(--surface-2)"}}>
+      className="icon-btn shrink-0" style={{background:"var(--surface-2)"}}>
       {copied ? <Check size={17} className="text-[var(--success)]"/> : <Share2 size={17}/>}</button>);
   return (
     <button type="button" onClick={share} className="btn-ghost w-full">

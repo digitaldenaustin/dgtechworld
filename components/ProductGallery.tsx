@@ -87,9 +87,9 @@ export function ProductGallery({ images, title }: { images: string[]; title: str
         </button>
         {n > 1 && <>
           <button type="button" aria-label="Previous photo" onClick={prev}
-            className="absolute left-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"><ChevronLeft /></button>
+            className="absolute left-2 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"><ChevronLeft /></button>
           <button type="button" aria-label="Next photo" onClick={next}
-            className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"><ChevronRight /></button>
+            className="absolute right-2 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"><ChevronRight /></button>
         </>}
         <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">
           {index + 1} / {n}</span>

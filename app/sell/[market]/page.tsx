@@ -38,16 +38,16 @@ export default async function Page(props: Props) {
     <StorefrontShell>
       <div className="container py-10">
         <div className="max-w-6xl mx-auto">
-          <Link href="/sell" className="eyebrow">
+          <Link href="/sell" className="eyebrow inline-flex min-h-11 items-center">
             ← Sell your tech
           </Link>
           <h1 className="text-4xl font-bold tracking-tight mt-4">{m.title}</h1>
           <p className="my-4 leading-7">{m.first}</p>
           <p className="muted leading-7">{m.second}</p>
-          <InstantQuote initial={startWith[m.slug as keyof typeof startWith] ?? "iPhone"} />
+          <InstantQuote initial={startWith[m.slug as keyof typeof startWith]} />
           <nav
             aria-label="More seller guides"
-            className="grid gap-3 mt-8 text-sm underline"
+            className="mt-8 grid text-sm underline [&>a]:py-3"
           >
             {markets
               .filter((x) => x !== m)

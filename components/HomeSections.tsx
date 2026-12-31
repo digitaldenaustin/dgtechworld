@@ -7,7 +7,6 @@ import { FacebookIcon, InstagramIcon } from "./ContactIcons";
 import { ProductCard } from "./ProductCard";
 import { useLang } from "./Language";
 import { CATEGORY_TILES } from "@/lib/categoryPhotos";
-import { HERO_IMAGE } from "@/lib/heroImage";
 import { CONTACT } from "@/lib/brand";
 import type { Product } from "@/lib/types";
 
@@ -34,7 +33,10 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
       {/* Hero — reference: copy left, full photo right; mobile photo first */}
       <section className="dd-day-hero mt-4 sm:mt-6">
         <div className="dd-day-hero-photo">
-          <Image src={HERO_IMAGE} width={1440} height={810} priority unoptimized
+          {/* The small file is for phones, the large one for wider screens. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/home/hero-small.webp" srcSet="/images/home/hero-small.webp 820w, /images/home/hero.webp 1440w" sizes="(max-width: 767px) 270px, 720px"
+            width={1440} height={810} fetchPriority="high" decoding="async"
             alt={L("Premium phone, foldable phones, laptop, game console with controller and smartwatch on a light studio table (illustrative image, not current inventory)",
                    "Teléfono premium, teléfonos plegables, laptop, consola con control y reloj inteligente en una mesa clara (imagen ilustrativa, no es inventario actual)")} />
         </div>
@@ -49,10 +51,10 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
                "Compra equipo probado o recibe una estimación en efectivo por tu equipo. Encuentro local con cita.")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/sell" className="btn min-h-[52px] px-6 text-[15px]">
+            <Link href="/sell" className="btn min-h-[58px] px-6">
               {L("Get a cash quote", "Ver cuánto vale")} <ArrowRight size={17} aria-hidden />
             </Link>
-            <Link href="/inventory" className="btn-ghost min-h-[52px] px-6 text-[15px]">
+            <Link href="/inventory" className="btn-ghost min-h-[58px] px-6">
               <ShoppingBag size={17} aria-hidden /> {L("Shop inventory", "Ver inventario")}
             </Link>
           </div>
@@ -101,7 +103,7 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
             </Link>
           ))}
         </nav>
-        <p className="faint mt-3 text-[13px]">
+        <p className="muted mt-3 text-sm">
           {L("Category images are illustrative. Listings show the actual items.",
              "Las imágenes de categorías son ilustrativas. Cada anuncio muestra el artículo real.")}
         </p>
@@ -146,23 +148,23 @@ export function HomeSections({ products, unavailable }: { products: Product[]; u
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           <a href={`sms:${CONTACT.phoneE164}`} aria-label={`Text DigitalDen ${CONTACT.phoneDisplay}`} className="btn min-h-[56px] justify-start px-4">
             <MessageSquareText size={20} aria-hidden />
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-90">{L("Text message", "Mensaje de texto")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
+            <span className="text-left leading-tight"><span className="block text-[15px] font-medium opacity-90">{L("Text message", "Mensaje de texto")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
           </a>
           <a href={CONTACT.tel} aria-label={`Call DigitalDen ${CONTACT.phoneDisplay}`} className="btn-ghost min-h-[56px] justify-start px-4">
             <Phone size={20} aria-hidden />
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">{L("Call us", "Llámanos")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
+            <span className="text-left leading-tight"><span className="block text-[15px] font-medium opacity-70">{L("Call us", "Llámanos")}</span><span className="block">{CONTACT.phoneDisplay}</span></span>
           </a>
           <a href={CONTACT.mailto} aria-label={`Email DigitalDen ${CONTACT.email}`} className="btn-ghost min-h-[56px] justify-start px-4">
             <Mail size={20} aria-hidden />
-            <span className="min-w-0 text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">{L("Email", "Correo")}</span><span className="block break-all">{CONTACT.email}</span></span>
+            <span className="min-w-0 text-left leading-tight"><span className="block text-[15px] font-medium opacity-70">{L("Email", "Correo")}</span><span className="block break-all">{CONTACT.email}</span></span>
           </a>
           <a href="https://www.instagram.com/shopdigitaldenatx/" target="_blank" rel="noreferrer" aria-label="Message DigitalDen on Instagram @shopdigitaldenatx" className="btn-ghost min-h-[56px] justify-start px-4">
             <span className="text-fuchsia-600"><InstagramIcon size={22} /></span>
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">Instagram</span><span className="block">@shopdigitaldenatx</span></span>
+            <span className="text-left leading-tight"><span className="block text-[15px] font-medium opacity-70">Instagram</span><span className="block">@shopdigitaldenatx</span></span>
           </a>
           <a href="https://www.facebook.com/ShopDigitalDen" target="_blank" rel="noreferrer" aria-label="Message DigitalDen on Facebook ShopDigitalDen" className="btn-ghost min-h-[56px] justify-start px-4">
             <span className="text-[#1877f2]"><FacebookIcon size={22} /></span>
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold uppercase tracking-wider opacity-70">Facebook</span><span className="block">ShopDigitalDen</span></span>
+            <span className="text-left leading-tight"><span className="block text-[15px] font-medium opacity-70">Facebook</span><span className="block">ShopDigitalDen</span></span>
           </a>
         </div>
       </section>

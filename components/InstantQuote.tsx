@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, MessageSquareText } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronRight, Copy, MessageSquareText } from "lucide-react";
 import { db, dollars } from "@/lib/buyback";
 import { smsLink } from "@/lib/brand";
 import { logActivity } from "@/lib/activity";
@@ -10,7 +10,7 @@ import { useLang } from "./Language";
 import { SaveQuote, goodThrough } from "./SaveQuote";
 import { SellForm } from "./SellForm";
 
-/* The one quote form. Ranges come only from admin pricing. Any crack, issue,
+/* The one quote form: one question on screen at a time. Ranges come only from admin pricing. Any crack, issue,
    lock, "not sure", unlisted or unpriced device shows no price: it is priced
    in person. */
 const TYPES = [
@@ -29,6 +29,7 @@ const GRADES = [
   { key: "Damaged", en: "Damaged", es: "Dañado", enDef: "Cracks, faulty parts or liquid damage. Priced in person.", esDef: "Grietas, fallas o daño por líquido. Precio en persona." },
 ] as const;
 type Saved = { trade_id: string; model: string; answers: Answers; low: number; high: number; expires_at: string };
+type Step = "type" | "model" | "size" | YesNo | "grade";
 type YesNo = "unlocked" | "working" | "back" | "damage" | "owned";
 const QUESTIONS: { key: YesNo; good: "yes" | "no"; phone?: boolean; en: string; es: string; enShort: string; esShort: string }[] = [
   { key: "unlocked", good: "yes", phone: true, en: "Unlocked for all carriers?", es: "¿Liberado para todas las compañías?", enShort: "Unlocked", esShort: "Liberado" },
@@ -40,7 +41,8 @@ const QUESTIONS: { key: YesNo; good: "yes" | "no"; phone?: boolean; en: string; 
 const ZONES = ["Sunset Valley", "Round Rock", "Cedar Park", "Georgetown", "Pflugerville", "Leander", "Manor", "San Marcos"];
 const OTHER = "__other";
 
-export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
+/** `initial` skips the first question on pages about one kind of device. */
+export function InstantQuote({ initial }: { initial?: TypeKey }) {
   const { lang } = useLang();
   const es = lang === "es";
   const t = (en: string, sp: string) => (es ? sp : en);
@@ -50,7 +52,13 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const [listed, setStatus] = useState<"loading" | "ready" | "offline">("loading");
   // Wait for prices too, so a priced phone never flashes "decided in person".
   const status = listed === "ready" && priced === "loading" ? "loading" : listed;
-  const [type, setType] = useState<TypeKey>(initial);
+  const [type, setType] = useState<TypeKey>(initial ?? "iPhone");
+  const [picked, setPicked] = useState(!!initial);
+  const [named, setNamed] = useState(false); // the typed model was confirmed
+  const [find, setFind] = useState("");
+  const [back, setBack] = useState<Step | null>(null); // a step the seller went back to
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
   const [modelId, setModelId] = useState("");
   const [other, setOther] = useState("");
   const [a, setAnswers] = useState<Answers>(empty());
@@ -75,6 +83,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
         const found = wanted && TYPES.find((x) => x.category === wanted.category);
         if (wanted && found) {
           setType(found.key);
+          setPicked(true);
           setModelId(wanted.id);
         }
         const savedId = q.get("quote") || "";
@@ -86,6 +95,7 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
           if (s && row && kind) {
             setSaved(s);
             setType(kind.key);
+            setPicked(true);
             setModelId(row.id);
             setAnswers({ ...empty(), ...s.answers });
           } else setEnded(true);
@@ -121,9 +131,17 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   const price = !typed && choice ? prices.find((p) => p.id === choice.id) : undefined;
   const questions = QUESTIONS.filter((q) => !q.phone || isPhone);
 
-  const needed = [name, ...(sizes.length ? [a.size] : []), ...questions.map((q) => a[q.key]), a.grade];
-  const done = needed.filter(Boolean).length;
-  const complete = done === needed.length;
+  const steps: { id: Step; ok: boolean }[] = [
+    { id: "type", ok: picked },
+    { id: "model", ok: typed ? named && !!name : !!choice },
+    ...(sizes.length ? [{ id: "size" as const, ok: !!a.size }] : []),
+    ...questions.map((q) => ({ id: q.key, ok: !!a[q.key] })),
+    { id: "grade", ok: !!a.grade },
+  ];
+  const open = steps.find((x) => !x.ok)?.id;
+  const step = back && steps.some((x) => x.id === back) ? back : open;
+  const at = step ? steps.findIndex((x) => x.id === step) : steps.length;
+  const complete = !step;
   const issue =
     a.size === "unsure" || a.grade === "Fair" || a.grade === "Damaged" || questions.some((q) => a[q.key] && a[q.key] !== q.good);
   /* A saved quote keeps its range until it ends, for the same phone and answers.
@@ -176,29 +194,58 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
     return () => clearTimeout(id);
   }, [summary]);
 
+  // Move the reader to the new question, but never on first load.
+  useEffect(() => {
+    if (!moved.current) return;
+    heading.current?.focus({ preventScroll: true });
+    const top = document.getElementById("instant-quote")?.getBoundingClientRect().top ?? 0;
+    if (top < 60 || top > 180) document.getElementById("instant-quote")?.scrollIntoView({ block: "start" });
+  }, [step]);
+  const go = (to: Step | null) => {
+    moved.current = true;
+    setBack(to);
+    setCopied(false);
+  };
   const reset = () => {
     setAnswers(empty());
     setModelId("");
     setOther("");
+    setNamed(false);
+    setFind("");
   };
   const set = (p: Partial<Answers>) => {
     setAnswers((prev) => ({ ...prev, ...p }));
-    setCopied(false);
+    go(null);
   };
-  const seg = (key: keyof Answers, options: [string, string][], cls: string) => (
-    <div className={cls}>
-      {options.map(([value, label]) => (
-        <label key={value} className="relative cursor-pointer">
-          <input type="radio" name={key} value={value} checked={a[key] === value} onChange={() => set({ [key]: value })}
-            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-          <span className="flex min-h-[46px] items-center justify-center rounded-xl border border-[#d0d5dd] px-3 py-1.5 text-center text-[15px] font-semibold leading-tight peer-checked:border-[#1d4ed8] peer-checked:bg-[#eff4ff] peer-checked:text-[#1d4ed8] peer-focus-visible:ring-2">
-            {label}
-          </span>
-        </label>
-      ))}
-    </div>
+  const word = (v: string) => (v === "yes" ? t("Yes", "Sí") : v === "no" ? "No" : v === "unsure" ? t("Not sure", "No sé") : v);
+  const option = (on: boolean) =>
+    `flex min-h-[64px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 px-5 py-3 text-left text-[19px] font-semibold leading-snug transition ${on ? "border-[#1d4ed8] bg-[#eff4ff] text-[#1d4ed8]" : "border-[#d0d5dd] bg-white text-[#101828] hover:border-[#1d4ed8]"}`;
+  const pick = (key: string, on: boolean, act: () => void, label: React.ReactNode, note?: string) => (
+    <button key={key} type="button" aria-pressed={on} onClick={act} className={option(on)}>
+      <span className="min-w-0"><span className="block">{label}</span>{note && <span className="mt-0.5 block text-[17px] font-normal text-[#475467]">{note}</span>}</span>
+      {on ? <Check size={22} className="shrink-0" aria-hidden /> : <ChevronRight size={22} className="shrink-0 text-[#98a2b3]" aria-hidden />}
+    </button>
   );
-  const legend = "mb-2 block font-semibold";
+  const yesNo = QUESTIONS.find((q) => q.key === step);
+  const title: Record<Exclude<Step, YesNo>, string> = {
+    type: t("What are you selling?", "¿Qué quieres vender?"),
+    model: typed ? t("What model is it?", "¿Qué modelo es?") : t("Which model is it?", "¿Qué modelo es?"),
+    size: t("How much storage does it have?", "¿Cuánto almacenamiento tiene?"),
+    grade: t("What condition is it in?", "¿En qué estado está?"),
+  };
+  const hint: Partial<Record<Step, string>> = {
+    model: type === "iPhone" && !typed ? t("Not sure? On your iPhone, open Settings, General, then About.", "¿No sabes? En tu iPhone abre Ajustes, General y luego Información.") : undefined,
+    size: isPhone ? t("You can find it in Settings. If you don’t know, choose Not sure.", "Lo ves en Ajustes. Si no sabes, elige No sé.") : undefined,
+    unlocked: t("Unlocked means it works with any phone company.", "Liberado quiere decir que funciona con cualquier compañía."),
+    owned: t("Nothing left to pay, and you can sign out of your account.", "No debes nada y puedes cerrar tu cuenta."),
+  };
+  const shown = models.filter((m) => m.model.toLowerCase().replace(/\s+/g, "").includes(find.toLowerCase().replace(/\s+/g, "")));
+  const review: { id: Step; label: string; value: string }[] = complete ? [
+    { id: "model", label: t("Device", "Equipo"), value: name },
+    ...(sizes.length ? [{ id: "size" as const, label: t("Storage", "Almacenamiento"), value: word(a.size) }] : []),
+    ...questions.map((q) => ({ id: q.key as Step, label: es ? q.esShort : q.enShort, value: word(a[q.key]) })),
+    { id: "grade", label: t("Condition", "Estado"), value: grade ? (es ? grade.es : grade.en) : "" },
+  ] : [];
   const request: Request = {
     id: typed ? null : (choice?.id ?? null),
     category: info.category, kind: typed ? info.kind : (choice?.kind ?? info.kind), model: name.slice(0, 95), answers: a, quote,
@@ -206,158 +253,125 @@ export function InstantQuote({ initial = "iPhone" }: { initial?: TypeKey }) {
   };
 
   return (
-    <div id="instant-quote" className="mt-7 grid scroll-mt-28 items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,1fr)] lg:gap-11">
-      <form onSubmit={(e) => e.preventDefault()} className="grid min-w-0 gap-6">
-        {ended && <p role="status" className="rounded-xl bg-[#eff4ff] p-4 font-semibold">{t("That saved quote has ended. Here are today’s prices.", "Esa estimación guardada ya terminó. Estos son los precios de hoy.")}</p>}
-        <fieldset className="min-w-0">
-          <legend className={legend}>{t("What are you selling?", "¿Qué quieres vender?")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {TYPES.map((x) => (
-              <label key={x.key} className="relative cursor-pointer">
-                <input type="radio" name="device-type" value={x.key} checked={type === x.key}
-                  onChange={() => { setType(x.key); reset(); }}
-                  className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-                <span className="flex min-h-[46px] items-center justify-center rounded-xl border border-[#d0d5dd] px-2 text-[15px] font-semibold peer-checked:border-[#1d4ed8] peer-checked:bg-[#eff4ff] peer-checked:text-[#1d4ed8] peer-focus-visible:ring-2">
-                  {x.key === "Other" ? t("Other", "Otro") : x.key}
-                </span>
-              </label>
-            ))}
+    <div id="instant-quote" className="mt-6 scroll-mt-32 text-[18px]">
+      {ended && <p role="status" className="mb-5 max-w-2xl rounded-xl bg-[#eff4ff] p-4 font-semibold">{t("That saved quote has ended. Here are today’s prices.", "Esa estimación guardada ya terminó. Estos son los precios de hoy.")}</p>}
+      {step ? (
+        <div className="max-w-2xl rounded-3xl border border-[#d0d5dd] bg-white p-5 sm:p-8">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            {at > 0 ? (
+              <button type="button" onClick={() => go(steps[at - 1].id)} className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-2 font-semibold text-[#1d4ed8]">
+                <ArrowLeft size={20} aria-hidden /> {t("Back", "Atrás")}
+              </button>
+            ) : <span />}
+            <span className="text-[17px] text-[#475467]">{t(`Question ${at + 1} of ${steps.length}`, `Pregunta ${at + 1} de ${steps.length}`)}</span>
           </div>
-        </fieldset>
-        {type !== "Other" && status !== "offline" && !(status === "ready" && !models.length) && (
-          <label>
-            <span className={legend}>{t("Which model?", "¿Qué modelo?")}</span>
-            <select className="input !text-base" name="model" value={modelId} disabled={status === "loading"}
-              onChange={(e) => { setModelId(e.target.value); set({ size: "" }); }}>
-              <option value="">{status === "loading" ? t("Loading models…", "Cargando modelos…") : t("Choose a model", "Elige un modelo")}</option>
-              {models.map((m) => {
-                const p = prices.find((x) => x.id === m.id);
-                return <option key={m.id} value={m.id}>{m.model}{p ? ` (${range(p)})` : ""}</option>;
-              })}
-              <option value={OTHER}>{t("Not listed", "No está en la lista")}</option>
-            </select>
-          </label>
-        )}
-        {typed && (
-          <label>
-            <span className={legend}>{t("Type your model", "Escribe tu modelo")}</span>
-            <input className="input !text-base" name="other-model" value={other} maxLength={80} autoComplete="off"
-              placeholder={t("Brand and model", "Marca y modelo")} onChange={(e) => { setOther(e.target.value); setCopied(false); }} />
-          </label>
-        )}
-        {sizes.length > 0 && (
-          <fieldset className="min-w-0">
-            <legend className={legend}>{t("Storage", "Almacenamiento")}</legend>
-            {seg("size", [...sizes.map((s): [string, string] => [s, s]), ["unsure", t("Not sure", "No sé")]], "flex flex-wrap gap-2 [&>label]:min-w-[84px]")}
-          </fieldset>
-        )}
-        <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-          {questions.map((q) => (
-            <fieldset key={q.key} className="min-w-0">
-              <legend className={legend}>{es ? q.es : q.en}</legend>
-              {seg(q.key, [["yes", t("Yes", "Sí")], ["no", "No"], ["unsure", t("Not sure", "No sé")]], "grid grid-cols-3 gap-2")}
-            </fieldset>
-          ))}
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e8eaee]" aria-hidden>
+            <div className="h-full rounded-full bg-[#1d4ed8] transition-[width]" style={{ width: `${((at + 0.5) / steps.length) * 100}%` }} />
+          </div>
+          {at > 1 && !issue && price && (
+            <p className="mt-4 rounded-xl bg-[#ecfdf3] px-4 py-3 text-[17px] text-[#054f31]">{choice!.model}: <strong>{range(price)}</strong> {t("in good shape", "en buen estado")}</p>
+          )}
+          {at > 1 && issue && (
+            <p className="mt-4 rounded-xl bg-[#f1f2f4] px-4 py-3 text-[17px] text-[#344054]">{t("No problem. We’ll agree on a price together when we meet.", "No hay problema. Acordamos el precio juntos al vernos.")}</p>
+          )}
+          <h2 ref={heading} tabIndex={-1} className="mt-5 text-[26px] font-bold leading-tight tracking-tight outline-none sm:text-[30px]">
+            {yesNo ? (es ? yesNo.es : yesNo.en) : title[step as Exclude<Step, YesNo>]}
+          </h2>
+          {hint[step] && <p className="mt-2 text-[17px] text-[#475467]">{hint[step]}</p>}
+          <div className="mt-5 grid gap-3">
+            {step === "type" && TYPES.map((x) => pick(x.key, picked && type === x.key,
+              () => { if (type !== x.key || !picked) reset(); setType(x.key); setPicked(true); go(null); },
+              x.key === "Other" ? t("Something else", "Otra cosa") : x.key))}
+            {step === "model" && !typed && (status === "loading"
+              ? <p role="status" className="py-4 text-[#475467]">{t("Loading models…", "Cargando modelos…")}</p>
+              : <>
+                {models.length > 12 && (
+                  <input type="search" className="input !min-h-[54px] !text-[18px]" value={find} onChange={(e) => setFind(e.target.value)}
+                    aria-label={t("Find your model", "Busca tu modelo")} placeholder={t("Find your model, like 15 Pro", "Busca tu modelo, como 15 Pro")} />
+                )}
+                {shown.map((m) => {
+                  const p = prices.find((x) => x.id === m.id);
+                  return pick(m.id, modelId === m.id, () => { if (modelId !== m.id) setAnswers((v) => ({ ...v, size: "" })); setModelId(m.id); go(null); }, m.model, p ? range(p) : undefined);
+                })}
+                {pick(OTHER, false, () => { setModelId(OTHER); setAnswers((v) => ({ ...v, size: "" })); setNamed(false); go("model"); }, t("My model isn’t here", "Mi modelo no está aquí"))}
+              </>)}
+            {step === "model" && typed && (
+              <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (name) { setNamed(true); go(null); } }}>
+                <input className="input !min-h-[60px] !text-[19px]" name="other-model" value={other} maxLength={80} autoComplete="off" aria-label={title.model}
+                  placeholder={t("Brand and model", "Marca y modelo")} onChange={(e) => { setOther(e.target.value); setNamed(false); }} />
+                <button className="btn min-h-[60px] w-full !text-[19px]" disabled={!name}>{t("Next", "Siguiente")}</button>
+                {modelId === OTHER && models.length > 0 && (
+                  <button type="button" className="min-h-11 cursor-pointer font-semibold text-[#1d4ed8]" onClick={() => { setModelId(""); setOther(""); go("model"); }}>{t("Show the list again", "Ver la lista otra vez")}</button>
+                )}
+              </form>
+            )}
+            {step === "size" && [...sizes, "unsure"].map((v) => pick(v, a.size === v, () => set({ size: v }), word(v)))}
+            {yesNo && ["yes", "no", "unsure"].map((v) => pick(v, a[yesNo.key] === v, () => set({ [yesNo.key]: v }), word(v)))}
+            {step === "grade" && GRADES.map((g) => pick(g.key, a.grade === g.key, () => set({ grade: g.key }), es ? g.es : g.en, es ? g.esDef : g.enDef))}
+          </div>
         </div>
-        <fieldset className="min-w-0">
-          <legend className={legend}>{t("What condition is it in?", "¿En qué estado está?")}</legend>
-          <div className="grid gap-2">
-            {GRADES.map((g) => (
-              <label key={g.key} className="relative cursor-pointer">
-                <input type="radio" name="grade" value={g.key} checked={a.grade === g.key} onChange={() => set({ grade: g.key })}
-                  className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-                <span className="block rounded-xl border border-[#d0d5dd] px-3.5 py-2.5 text-[15px] leading-snug text-[#475467] peer-checked:border-[#1d4ed8] peer-checked:bg-[#eff4ff] peer-focus-visible:ring-2">
-                  <strong className="block text-[#101828]">{es ? g.es : g.en}</strong>
-                  {es ? g.esDef : g.enDef}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label>
-          <span className={legend}>{t("Where would you like to meet? (optional)", "¿Dónde prefieres vernos? (opcional)")}</span>
-          <select className="input !text-base" name="meet" value={meet} onChange={(e) => { setMeet(e.target.value); setCopied(false); }}>
-            <option value="">{t("No preference", "Sin preferencia")}</option>
-            {ZONES.map((z) => (
-              <option key={z} value={z}>
-                {t("Police exchange zone: ", "Zona de la policía: ")}{z}{z === "Sunset Valley" ? t(" (south Austin)", " (sur de Austin)") : ""}
-              </option>
-            ))}
-            <option value="text">{t("Another place, decide by text", "Otro lugar, lo acordamos por mensaje")}</option>
-          </select>
-        </label>
-      </form>
-      <div className="min-w-0 lg:sticky lg:top-24">
+      ) : (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,1fr)] lg:gap-10">
+        <div className="min-w-0">
         <div aria-live="polite" data-testid="quote" className="rounded-3xl bg-[#101828] p-5 text-white sm:p-7">
-          {!complete ? (
+          <h2 ref={heading} tabIndex={-1} className="sr-only">{t("Your result", "Tu resultado")}</h2>
+          {quote ? (
             <>
-              {issue ? (
-                <>
-                  <h2 className="text-2xl font-bold">{t("Price decided in person", "El precio se decide en persona")}</h2>
-                  <p className="mt-1.5 text-[#d0d5dd]">{t("We’ll take a look at it with you and agree on a price together.", "Lo revisamos contigo y acordamos el precio juntos.")}</p>
-                </>
-              ) : price ? (
-                <>
-                  <p className="text-[#d0d5dd]">{choice!.model}</p>
-                  <p className="my-1 text-[42px] font-extrabold leading-tight tracking-tighter xl:text-5xl">{range(price)}</p>
-                  <p className="text-[#d0d5dd]">{t("For an unlocked, paid-off phone in good shape.", "Para un teléfono liberado, pagado y en buen estado.")}</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-2xl font-bold">{t("Your cash estimate", "Tu estimación en efectivo")}</h2>
-                  <p className="mt-1.5 text-[#d0d5dd]">
-                    {typed || choice
-                      ? t("We price this one personally. Answer the questions and send them by text.", "Este lo valoramos personalmente. Responde y envíalo por mensaje.")
-                      : t("Choose your model to get started.", "Elige tu modelo para comenzar.")}
-                  </p>
-                </>
-              )}
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#344054]">
-                <div className="h-full bg-[#f59e0b]" style={{ width: `${(done / needed.length) * 100}%` }} />
-              </div>
-              <p className="mt-2 text-[#d0d5dd]">
-                {needed.length - done === 1
-                  ? t("1 answer left", "Falta 1 respuesta")
-                  : t(`${needed.length - done} answers left`, `Faltan ${needed.length - done} respuestas`)}
-              </p>
+              <p className="text-[#d0d5dd]">{held ? t("Your saved quote", "Tu estimación guardada") : t("Your estimate", "Tu estimación")}: {device}</p>
+              <p className="my-1 text-[42px] font-extrabold leading-tight tracking-tighter xl:text-5xl">{range(quote)}</p>
+              {held && <p className="font-semibold">{t(`Good through ${goodThrough(held.expires_at, false)}.`, `Vale hasta el ${goodThrough(held.expires_at, true)} inclusive.`)}</p>}
+              <p className="text-[#d0d5dd]">{t("Final price is confirmed after we inspect it together. No obligation.", "El precio final se confirma al revisarlo juntos. Sin compromiso.")}</p>
             </>
           ) : (
             <>
-              {quote ? (
-                <>
-                  <p className="text-[#d0d5dd]">{held ? t("Your saved quote", "Tu estimación guardada") : t("Your estimate", "Tu estimación")}: {device}</p>
-                  <p className="my-1 text-[42px] font-extrabold leading-tight tracking-tighter xl:text-5xl">{range(quote)}</p>
-                  {held && <p className="font-semibold">{t(`Good through ${goodThrough(held.expires_at, false)}.`, `Vale hasta el ${goodThrough(held.expires_at, true)} inclusive.`)}</p>}
-                  <p className="text-[#d0d5dd]">{t("Final price is confirmed after we inspect it together. No obligation.", "El precio final se confirma al revisarlo juntos. Sin compromiso.")}</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-2xl font-bold">{t("Price decided in person", "El precio se decide en persona")}</h2>
-                  <p className="mt-1.5 text-[#d0d5dd]">{t("We’ll take a look at it with you and agree on a price together. No obligation.", "Lo revisamos contigo y acordamos el precio juntos. Sin compromiso.")}</p>
-                </>
-              )}
-              <blockquote className="mt-4 whitespace-pre-line rounded-2xl rounded-br bg-white px-4 py-3 text-[15px] leading-relaxed text-[#101828] [overflow-wrap:anywhere]">{text}</blockquote>
-              <a href={smsLink(text)} data-activity={summary} className="btn mt-3 min-h-[52px] w-full text-base">
-                <MessageSquareText size={19} aria-hidden />
-                {quote ? t("Text this quote", "Enviar por mensaje") : t("Text for a review", "Pedir revisión por mensaje")}
-              </a>
-              <button type="button" className="btn-ghost mt-2.5 min-h-[48px] w-full text-base"
-                onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); } }}>
-                {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-                {copied ? t("Copied", "Copiado") : t("Copy message", "Copiar mensaje")}
-              </button>
-              <p className="mt-3 text-[#d0d5dd]">{t("Or text", "O escribe al")} (512) 593-7387</p>
-              {quote && !held && <SaveQuote key={choice!.id + JSON.stringify(a)} device={choice!.id} answers={a} />}
+              <h2 className="text-2xl font-bold">{t("Price decided in person", "El precio se decide en persona")}</h2>
+              <p className="mt-1.5 text-[#d0d5dd]">{t("We’ll take a look at it with you and agree on a price together. No obligation.", "Lo revisamos contigo y acordamos el precio juntos. Sin compromiso.")}</p>
             </>
           )}
+          <blockquote className="mt-4 whitespace-pre-line rounded-2xl rounded-br bg-white px-4 py-3 text-[17px] leading-relaxed text-[#101828] [overflow-wrap:anywhere]">{text}</blockquote>
+          <a href={smsLink(text)} data-activity={summary} className="btn mt-3 min-h-[60px] w-full !text-[19px]">
+            <MessageSquareText size={19} aria-hidden />
+            {quote ? t("Text this quote", "Enviar por mensaje") : t("Text for a review", "Pedir revisión por mensaje")}
+          </a>
+          <button type="button" className="btn-ghost mt-2.5 min-h-[54px] w-full !text-[18px]"
+            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); } }}>
+            {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+            {copied ? t("Copied", "Copiado") : t("Copy message", "Copiar mensaje")}
+          </button>
+          <p className="mt-3 text-[#d0d5dd]">{t("Or text", "O escribe al")} (512) 593-7387</p>
+          {quote && !held && <SaveQuote key={choice!.id + JSON.stringify(a)} device={choice!.id} answers={a} />}
         </div>
-        {complete && (
-          <details className="mt-4 rounded-2xl border border-[#d0d5dd] p-4">
-            <summary className="min-h-8 cursor-pointer font-semibold">{t("Want us to contact you? Send it with photos", "¿Prefieres que te contactemos? Envíalo con fotos")}</summary>
-            <SellForm trade={request} />
-          </details>
-        )}
+        <details className="mt-4 rounded-2xl border border-[#d0d5dd] p-4">
+          <summary className="min-h-8 cursor-pointer font-semibold">{t("Want us to contact you? Send it with photos", "¿Prefieres que te contactemos? Envíalo con fotos")}</summary>
+          <SellForm trade={request} />
+        </details>
+        </div>
+        <div className="min-w-0 rounded-3xl border border-[#d0d5dd] p-5 sm:p-6">
+          <h2 className="text-[22px] font-bold">{t("Your answers", "Tus respuestas")}</h2>
+          <dl className="mt-2">
+            {review.map((x) => (
+              <div key={x.id} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-[#e8eaee] py-1.5">
+                <div className="min-w-0"><dt className="text-[16px] text-[#475467]">{x.label}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{x.value}</dd></div>
+                <button type="button" onClick={() => go(x.id)} aria-label={`${t("Change", "Cambiar")}: ${x.label}`} className="min-h-11 shrink-0 cursor-pointer px-2 font-semibold text-[#1d4ed8]">{t("Change", "Cambiar")}</button>
+              </div>
+            ))}
+          </dl>
+          <label className="mt-5 block">
+            <span className="mb-2 block text-[17px] font-semibold">{t("Where would you like to meet? (optional)", "¿Dónde prefieres vernos? (opcional)")}</span>
+            <select className="input !min-h-[54px] !text-[18px]" name="meet" value={meet} onChange={(e) => { setMeet(e.target.value); setCopied(false); }}>
+              <option value="">{t("No preference", "Sin preferencia")}</option>
+              {ZONES.map((z) => (
+                <option key={z} value={z}>
+                  {t("Police exchange zone: ", "Zona de la policía: ")}{z}{z === "Sunset Valley" ? t(" (south Austin)", " (sur de Austin)") : ""}
+                </option>
+              ))}
+              <option value="text">{t("Another place, decide by text", "Otro lugar, lo acordamos por mensaje")}</option>
+            </select>
+          </label>
+          <button type="button" className="mt-4 min-h-11 cursor-pointer font-semibold text-[#1d4ed8]" onClick={() => { reset(); setPicked(false); setMeet(""); go(null); }}>{t("Start over", "Empezar de nuevo")}</button>
+        </div>
       </div>
+      )}
     </div>
   );
 }
